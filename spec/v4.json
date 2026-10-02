@@ -1003,7 +1003,8 @@
                           },
                           "content": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block."
                           },
                           "public": {
                             "type": "boolean"
@@ -1330,7 +1331,8 @@
                           "nullable": true
                         },
                         "public_url": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "email_address": {
                           "type": "string"
@@ -1416,8 +1418,8 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 64,
-                    "publication_id": 55,
+                    "id": 7,
+                    "publication_id": 7,
                     "created_at": "2023-02-17T11:43:55Z",
                     "subject": "Hello!",
                     "preview_text": "Pleased to meet you!",
@@ -1428,7 +1430,7 @@
                     "send_at": null,
                     "thumbnail_alt": null,
                     "thumbnail_url": null,
-                    "public_url": "https://kit-greetings.kit.com/posts/",
+                    "public_url": null,
                     "email_address": "greetings@kit.dev",
                     "email_template": {
                       "id": 2,
@@ -1440,7 +1442,7 @@
                           {
                             "type": "segment",
                             "ids": [
-                              18
+                              2
                             ]
                           }
                         ]
@@ -1549,7 +1551,7 @@
                   },
                   "content": {
                     "type": "string",
-                    "description": "The HTML content of the email."
+                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` also needs `allow_starting_point: true`. Omit `content` and name a `Starting point` template in `email_template_id` to create the broadcast with that template's own design."
                   },
                   "description": {
                     "type": "string"
@@ -1708,7 +1710,7 @@
                       {
                         "type": "segment",
                         "ids": [
-                          18
+                          2
                         ]
                       }
                     ],
@@ -2597,7 +2599,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 59
+            "example": 6
           }
         ],
         "responses": {
@@ -2634,7 +2636,8 @@
                         },
                         "content": {
                           "type": "string",
-                          "nullable": true
+                          "nullable": true,
+                          "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block."
                         },
                         "public": {
                           "type": "boolean"
@@ -2733,8 +2736,8 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 57,
-                    "publication_id": 48,
+                    "id": 5,
+                    "publication_id": 5,
                     "created_at": "2023-02-17T11:43:55Z",
                     "subject": "You'll never guess...",
                     "preview_text": null,
@@ -2845,7 +2848,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 106
+            "example": 12
           }
         ],
         "responses": {
@@ -2896,7 +2899,8 @@
                           "nullable": true
                         },
                         "public_url": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "email_address": {
                           "type": "string"
@@ -2978,8 +2982,8 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 92,
-                    "publication_id": 83,
+                    "id": 9,
+                    "publication_id": 9,
                     "created_at": "2023-02-17T11:43:55Z",
                     "subject": "Hello!",
                     "preview_text": "Pleased to meet you!",
@@ -2990,7 +2994,7 @@
                     "send_at": "2023-02-17T11:43:55Z",
                     "thumbnail_alt": null,
                     "thumbnail_url": null,
-                    "public_url": "https://kit-greetings.kit.com/posts/hello",
+                    "public_url": null,
                     "email_address": "greetings@kit.dev",
                     "email_template": {
                       "id": 2,
@@ -3002,7 +3006,7 @@
                           {
                             "type": "segment",
                             "ids": [
-                              54
+                              6
                             ]
                           }
                         ]
@@ -3137,7 +3141,7 @@
                   },
                   "content": {
                     "type": "string",
-                    "description": "The HTML content of the email."
+                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` also needs `allow_starting_point: true`."
                   },
                   "description": {
                     "type": "string"
@@ -3286,7 +3290,7 @@
                       {
                         "type": "segment",
                         "ids": [
-                          54
+                          6
                         ]
                       }
                     ],
@@ -6464,6 +6468,11 @@
                           "public_url": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "product_id": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "ID of the product subscribers purchase to access paid posts. It is the same for every post and `null` when no product is set up."
                           }
                         },
                         "required": [
@@ -6520,9 +6529,9 @@
                 "example": {
                   "posts": [
                     {
-                      "id": 3,
-                      "publication_id": 127,
-                      "created_at": "2026-07-28T03:01:00Z",
+                      "id": 5,
+                      "publication_id": 20,
+                      "created_at": "2026-09-29T09:51:41Z",
                       "title": "Draft Post",
                       "slug": null,
                       "description": null,
@@ -6533,46 +6542,49 @@
                       "thumbnail_alt": null,
                       "thumbnail_url": null,
                       "is_paid": false,
+                      "product_id": 1,
                       "public_url": null
                     },
                     {
-                      "id": 2,
-                      "publication_id": 126,
-                      "created_at": "2026-07-28T03:01:00Z",
+                      "id": 4,
+                      "publication_id": 19,
+                      "created_at": "2026-09-29T09:51:41Z",
                       "title": "Email and Web Post",
                       "slug": "email-and-web-post",
                       "description": null,
                       "meta_description": null,
                       "status": "published",
-                      "published_at": "2026-07-26T03:01:00Z",
-                      "sent_at": "2026-07-28T03:01:00Z",
+                      "published_at": "2026-09-27T09:51:41Z",
+                      "sent_at": "2026-09-29T09:51:41Z",
                       "thumbnail_alt": null,
                       "thumbnail_url": null,
                       "is_paid": false,
+                      "product_id": 1,
                       "public_url": "https://asdf.kit.com/posts/email-and-web-post"
                     },
                     {
-                      "id": 1,
-                      "publication_id": 125,
-                      "created_at": "2026-07-28T03:01:00Z",
+                      "id": 3,
+                      "publication_id": 18,
+                      "created_at": "2026-09-29T09:51:41Z",
                       "title": "Web Only Post",
                       "slug": "web-only-post",
                       "description": null,
                       "meta_description": null,
                       "status": "published",
-                      "published_at": "2026-07-27T03:01:00Z",
+                      "published_at": "2026-09-28T09:51:41Z",
                       "sent_at": null,
                       "thumbnail_alt": null,
                       "thumbnail_url": null,
                       "is_paid": false,
+                      "product_id": 1,
                       "public_url": "https://asdf.kit.com/posts/web-only-post"
                     }
                   ],
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzNd",
-                    "end_cursor": "WzFd",
+                    "start_cursor": "WzVd",
+                    "end_cursor": "WzNd",
                     "per_page": 500
                   }
                 }
@@ -6608,7 +6620,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 29
+            "example": 8
           }
         ],
         "responses": {
@@ -6667,6 +6679,11 @@
                         },
                         "content": {
                           "type": "string"
+                        },
+                        "product_id": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "ID of the product subscribers purchase to access paid posts. It is the same for every post and `null` when no product is set up."
                         }
                       },
                       "required": [
@@ -6694,21 +6711,22 @@
                 },
                 "example": {
                   "post": {
-                    "id": 25,
-                    "publication_id": 149,
-                    "created_at": "2026-07-28T03:01:04Z",
+                    "id": 6,
+                    "publication_id": 21,
+                    "created_at": "2026-09-29T09:51:41Z",
                     "title": "My Newsletter Post",
                     "slug": "my-newsletter-post",
                     "description": null,
                     "meta_description": null,
                     "status": "published",
-                    "published_at": "2026-07-27T03:01:04Z",
+                    "published_at": "2026-09-28T09:51:41Z",
                     "sent_at": null,
                     "thumbnail_alt": null,
                     "thumbnail_url": null,
                     "is_paid": false,
                     "public_url": "https://asdf.kit.com/posts/my-newsletter-post",
-                    "content": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<!-- -->\n"
+                    "content": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<!-- -->\n",
+                    "product_id": 2
                   }
                 }
               }
