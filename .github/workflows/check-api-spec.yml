@@ -5,12 +5,16 @@ on:
     - cron: '0 9 * * *'  # 9am UTC daily
   workflow_dispatch:       # allow manual runs
 
+concurrency:
+  group: check-api-spec
+  cancel-in-progress: false
+
 jobs:
   check-spec:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # to commit updated spec
-      issues: write     # to create issues
+      contents: write        # push the sync branch
+      pull-requests: write   # open and update the spec pull request
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,69 +30,29 @@ jobs:
         id: diff
         run: node scripts/check-spec-changes.js
 
-      - name: Create GitHub issue
+      - name: Stage the new spec
         if: steps.diff.outputs.has_changes == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        run: mv spec/v4.new.json spec/v4.json
+
+      # The signed-commits ruleset covers every branch, not only main, so the
+      # sync branch needs verified commits too. sign-commits has the action
+      # create them through the API as github-actions[bot].
+      #
+      # The branch name is fixed, so a spec that changes again before the PR is
+      # merged updates this PR instead of opening another one.
+      #
+      # A PR opened with GITHUB_TOKEN does not start the Tests workflow. Run
+      # `npm test` on the branch: spec-coverage.test.js fails on purpose until
+      # every new endpoint is covered.
+      - name: Open or update the spec pull request
+        if: steps.diff.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          script: |
-            const fs = require('fs');
-            const title = fs.readFileSync('spec/.issue-title.txt', 'utf8').trim();
-            const body  = fs.readFileSync('spec/.issue-body.md',   'utf8');
-
-            // Ensure label exists
-            try {
-              await github.rest.issues.getLabel({
-                owner: context.repo.owner,
-                repo:  context.repo.repo,
-                name:  'api-spec-change',
-              });
-            } catch {
-              await github.rest.issues.createLabel({
-                owner: context.repo.owner,
-                repo:  context.repo.repo,
-                name:  'api-spec-change',
-                color: '0075ca',
-                description: 'Kit API spec has changed — CLI support may be needed',
-              });
-            }
-
-            // Don't open a duplicate if an identical-title issue is already open
-            const { data: existing } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo:  context.repo.repo,
-              state: 'open',
-              labels: 'api-spec-change',
-              per_page: 10,
-            });
-            const duplicate = existing.find(i => i.title === title);
-            if (duplicate) {
-              core.info(`Issue already exists: ${duplicate.html_url}`);
-              return;
-            }
-
-            const { data: issue } = await github.rest.issues.create({
-              owner:  context.repo.owner,
-              repo:   context.repo.repo,
-              title,
-              body,
-              labels: ['api-spec-change'],
-            });
-            core.info(`Created issue: ${issue.html_url}`);
-
-      - name: Commit updated spec
-        if: steps.diff.outputs.has_changes == 'true'
-        run: |
-          mv spec/v4.new.json spec/v4.json
-          rm -f spec/.issue-title.txt spec/.issue-body.md
-          git config user.name  'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add spec/v4.json
-          # No [skip ci]. The spec snapshot feeds scripts/spec-coverage.test.js, so
-          # a new endpoint makes the suite fail on purpose. Skipping CI here once
-          # pushed a red main that nobody saw.
-          git commit -m "chore: update Kit API spec snapshot"
-          git push
-
-      - name: Clean up temp files (no changes case)
-        if: steps.diff.outputs.has_changes != 'true'
-        run: rm -f spec/v4.new.json spec/.issue-title.txt spec/.issue-body.md
+          branch: chore/api-spec-sync
+          delete-branch: true
+          add-paths: spec/v4.json
+          sign-commits: true
+          commit-message: 'chore: update Kit API spec snapshot'
+          title: 'chore: update Kit API spec snapshot'
+          body-path: spec/.issue-body.md
+          labels: api-spec-change
