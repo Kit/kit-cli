@@ -95,23 +95,30 @@ function readAnswer(stdin) {
  * Shows the y/N prompt on stderr when shouldAskForConsent() allows it and
  * saves the answer. Enter, or anything but y/yes, counts as no. A closed
  * stdin saves nothing, so the user is asked again next time.
+ *
+ * Never throws: if the answer can't be saved, the command still runs, with
+ * telemetry off.
  */
 export async function askForConsentIfNeeded(options = {}) {
-  if (!shouldAskForConsent(options)) return;
-  const { stdin = process.stdin, stderr = process.stderr } = options;
+  try {
+    if (!shouldAskForConsent(options)) return;
+    const { stdin = process.stdin, stderr = process.stderr } = options;
 
-  stderr.write(PROMPT);
-  const answer = await readAnswer(stdin);
-  if (answer === null) {
-    stderr.write('\n');
-    return;
+    stderr.write(PROMPT);
+    const answer = await readAnswer(stdin);
+    if (answer === null) {
+      stderr.write('\n');
+      return;
+    }
+
+    const granted = /^y(es)?$/i.test(answer.trim());
+    setTelemetryEnabled(granted);
+    stderr.write(
+      granted
+        ? 'Thanks. Usage data and error reports are on. Run `kit config set-telemetry false` to turn them off.\n\n'
+        : 'Usage data and error reports are off. Run `kit config set-telemetry true` to turn them on.\n\n'
+    );
+  } catch {
+    // Best-effort only, like the rest of telemetry.
   }
-
-  const granted = /^y(es)?$/i.test(answer.trim());
-  setTelemetryEnabled(granted);
-  stderr.write(
-    granted
-      ? 'Thanks. Usage data and error reports are on. Run `kit config set-telemetry false` to turn them off.\n\n'
-      : 'Usage data and error reports are off. Run `kit config set-telemetry true` to turn them on.\n\n'
-  );
 }
