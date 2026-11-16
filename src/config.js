@@ -52,9 +52,10 @@ const config = new Conf({
     updateCheckedAt: { type: 'number', default: 0 }, // unix ms
     updateLatestVersion: { type: 'string', default: '' },
     updateLatestPackage: { type: 'string', default: '' },
-    telemetry:      { type: 'boolean', default: true },
+    // '' until the user answers the first-run prompt or runs
+    // `kit config set-telemetry`. Telemetry stays off until 'granted'.
+    telemetryConsent: { type: 'string', default: '', enum: ['', 'granted', 'denied'] },
     installId:      { type: 'string', default: '' },
-    telemetryNoticeShown: { type: 'boolean', default: false },
   },
 });
 
@@ -65,10 +66,23 @@ try {
   // May fail on Windows or if file doesn't exist yet — non-fatal
 }
 
-// Earlier versions cached the Kit account ID here for telemetry. Telemetry no
-// longer sends it, so drop any copy left in an existing config file.
+// Cleans up keys that earlier versions wrote:
+//
+// - `telemetry` defaulted to true, so a stored true doesn't mean the user
+//   agreed to anything. Only an explicit false carries over, as a refusal.
+//   Every other install is asked again.
+// - `telemetryNoticeShown` belonged to the opt-out notice the prompt replaced.
+// - `accountId` was cached for telemetry, which no longer sends it.
 try {
-  if (config.has('accountId')) config.delete('accountId');
+  if (config.has('telemetry')) {
+    if (config.get('telemetry') === false && !config.get('telemetryConsent')) {
+      config.set('telemetryConsent', 'denied');
+    }
+    config.delete('telemetry');
+  }
+  for (const key of ['telemetryNoticeShown', 'accountId']) {
+    if (config.has(key)) config.delete(key);
+  }
 } catch {
   // A read-only config file shouldn't stop the CLI from running.
 }
@@ -334,25 +348,22 @@ export function setCachedLatestVersion(version, packageName) {
 
 // --- Telemetry ---
 //
-// One combined opt-out for both usage telemetry and error reporting (see
-// src/telemetry.js and src/error-reporting.js). Mirrors the updateCheck
-// preference above: a config key, plus KIT_NO_TELEMETRY for a single
-// invocation, CI, or containers — see telemetryAllowed() in telemetry.js.
+// One combined opt-in for both usage telemetry and error reporting (see
+// src/telemetry.js and src/error-reporting.js). Off until the user opts in;
+// KIT_NO_TELEMETRY, DO_NOT_TRACK and --no-telemetry still turn it off for a
+// single invocation — see telemetryAllowed() in telemetry-consent.js.
+
+/** '' (not asked yet), 'granted', or 'denied'. */
+export function getTelemetryConsent() {
+  return config.get('telemetryConsent');
+}
 
 export function getTelemetryEnabled() {
-  return config.get('telemetry');
+  return getTelemetryConsent() === 'granted';
 }
 
 export function setTelemetryEnabled(enabled) {
-  config.set('telemetry', Boolean(enabled));
-}
-
-export function getTelemetryNoticeShown() {
-  return config.get('telemetryNoticeShown');
-}
-
-export function setTelemetryNoticeShown() {
-  config.set('telemetryNoticeShown', true);
+  config.set('telemetryConsent', enabled ? 'granted' : 'denied');
 }
 
 /**
@@ -389,9 +400,15 @@ export function getAll() {
     defaultFormat:   getDefaultFormat(),
     perPage:         getPerPage(),
     updateCheck:     getUpdateCheckEnabled(),
-    telemetry:       getTelemetryEnabled(),
+    telemetry:       telemetryLabel(),
     configPath:      config.path,
   };
+}
+
+function telemetryLabel() {
+  const consent = getTelemetryConsent();
+  if (consent === 'granted') return 'on';
+  return consent === 'denied' ? 'off' : 'off (not asked yet)';
 }
 
 function credentialStoreLabel() {

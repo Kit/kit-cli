@@ -270,7 +270,7 @@ export function configCommand() {
 
   cmd
     .command('set-telemetry <enabled>')
-    .description('Turn usage telemetry and error reporting on or off (true, false)')
+    .description('Turn usage data and error reports on or off (true, false)')
     .action(
       withErrorHandler(async (enabled) => {
         if (!['true', 'false'].includes(enabled)) {

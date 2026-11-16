@@ -458,22 +458,33 @@ Installs the `/kit` skill to `~/.claude/skills/kit/`. Then in Claude Code:
 
 ## Telemetry
 
-kit sends usage data — which command ran, whether it succeeded, and basic
-environment info like CLI/Node version and OS — tied to a random install ID,
+Usage data and error reports are off unless you opt in. The first time you
+run a command in an interactive terminal, kit asks whether to share them, and
+the default answer is no. kit never asks in CI, or when its input or output
+isn't a terminal, and sends nothing there unless you've already opted in.
+
+If you opt in, kit sends which command ran, whether it succeeded, and basic
+environment info like CLI/Node version and OS, tied to a random install ID,
 and, on a crash, an error report. It never includes the arguments, flags,
 request/response bodies, or output of a command, which routinely carry
 subscriber emails and content.
 
-Turn it off:
+Change your answer any time:
 
 ```
-kit config set-telemetry false
-# or, for a single invocation or in CI:
+kit config set-telemetry true    # opt in
+kit config set-telemetry false   # opt out
+```
+
+Turn it off for a single invocation, even after opting in:
+
+```
+kit --no-telemetry <command>
+# or
 export KIT_NO_TELEMETRY=1
 ```
 
-It's also off automatically when `CI` is set, and respects the `DO_NOT_TRACK`
-convention some other CLIs use.
+kit also respects the `DO_NOT_TRACK` convention some other CLIs use.
 
 ## Security
 

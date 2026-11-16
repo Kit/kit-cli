@@ -1,6 +1,8 @@
 /**
- * Usage telemetry, sent to Segment. Events are tied to a random install ID,
- * never to a Kit account.
+ * Usage telemetry, sent to Segment only after the user opts in (see
+ * telemetry-consent.js). Events are tied to a random install ID, never to a
+ * Kit account. TELEMETRY.md lists everything an event carries; keep it in
+ * sync with trackCommand() below.
  *
  * Two invariants hold everywhere in this file:
  *
@@ -13,16 +15,13 @@
 import { Analytics } from '@segment/analytics-node';
 import { randomUUID } from 'node:crypto';
 import { platform } from 'node:os';
-import {
-  getTelemetryEnabled,
-  getTelemetryNoticeShown,
-  setTelemetryNoticeShown,
-  getOrCreateInstallId,
-} from './config.js';
+import { getOrCreateInstallId } from './config.js';
 import { VERSION } from './package-info.js';
 import { EVENT_NAMES } from './telemetry-events.js';
-import { isCI } from './update-check.js';
 import { freshKeys } from './telemetry-keys.js';
+import { telemetryAllowed } from './telemetry-consent.js';
+
+export { telemetryAllowed };
 
 // See freshKeys()'s own comment in telemetry-keys.js for why this can't be a
 // plain static `import { SEGMENT_WRITE_KEY } from './telemetry-keys.js'`.
@@ -34,21 +33,6 @@ import { freshKeys } from './telemetry-keys.js';
 const { SEGMENT_WRITE_KEY } = await freshKeys(import.meta.url);
 
 const SESSION_ID = randomUUID();
-
-// ── consent ──────────────────────────────────────────────────────────────
-//
-// One combined gate for telemetry and error reporting. Mirrors
-// updateCheckAllowed() in update-check.js: an env var for a single
-// invocation or CI, plus a persisted config preference.
-
-export function telemetryAllowed(env = process.env) {
-  if (env.KIT_NO_TELEMETRY && env.KIT_NO_TELEMETRY !== '0') return false;
-  // The convention (consoledonottrack.com) is: any value other than unset
-  // or an explicit "0" opts out — not just the literal "1".
-  if (env.DO_NOT_TRACK && env.DO_NOT_TRACK !== '0') return false;
-  if (isCI(env)) return false;
-  return getTelemetryEnabled();
-}
 
 // ── Segment client ───────────────────────────────────────────────────────
 
@@ -72,29 +56,18 @@ function getClient() {
   return _client;
 }
 
-function maybeShowFirstRunNotice() {
-  if (getTelemetryNoticeShown()) return;
-  setTelemetryNoticeShown();
-  console.error(
-    'kit collects usage data, tied to a random install ID, to help improve the CLI. Run ' +
-    '`kit config set-telemetry false` or set KIT_NO_TELEMETRY=1 to opt out.'
-  );
-}
-
 // ── tracking ─────────────────────────────────────────────────────────────
 
 export function trackCommand({ command, status, durationMs, statusCode }) {
   if (!telemetryAllowed()) return;
 
   // The whole body is one try/catch, not just the final client.track() call:
-  // getClient() and maybeShowFirstRunNotice() (which writes to the config
-  // file) can throw too, and per this module's own invariant #1, a
-  // telemetry failure must never be the reason a command exits non-zero.
+  // getClient() and getOrCreateInstallId() (which writes to the config file)
+  // can throw too, and per this module's own invariant #1, a telemetry
+  // failure must never be the reason a command exits non-zero.
   try {
     const client = getClient();
     if (!client) return;
-
-    maybeShowFirstRunNotice();
 
     client.track({
       anonymousId: getOrCreateInstallId(),

@@ -11,7 +11,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTelemetryEnabled } from '../src/config.js';
+import config, { setTelemetryEnabled } from '../src/config.js';
 
 const _originalFetch = globalThis.fetch;
 let _seq = 0;
@@ -40,16 +40,29 @@ describe('telemetryAllowed', () => {
     setTelemetryEnabled(true);
   });
 
-  test('true by default', async () => {
+  test('false by default, before the user opts in', async () => {
     delete process.env.KIT_NO_TELEMETRY;
     delete process.env.DO_NOT_TRACK;
     delete process.env.CI;
+    config.set('telemetryConsent', '');
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), false);
+  });
+
+  test('true once the user opts in', async () => {
     setTelemetryEnabled(true);
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), true);
   });
 
-  test('false when KIT_NO_TELEMETRY is set to a truthy value', async () => {
+  test('false when the user declined', async () => {
+    setTelemetryEnabled(false);
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), false);
+    setTelemetryEnabled(true);
+  });
+
+  test('false when KIT_NO_TELEMETRY is set to a truthy value, even after opting in', async () => {
     process.env.KIT_NO_TELEMETRY = '1';
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
@@ -63,25 +76,28 @@ describe('telemetryAllowed', () => {
     delete process.env.KIT_NO_TELEMETRY;
   });
 
-  test('false when DO_NOT_TRACK=1', async () => {
+  test('false when DO_NOT_TRACK=1, even after opting in', async () => {
     process.env.DO_NOT_TRACK = '1';
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
     delete process.env.DO_NOT_TRACK;
   });
 
-  test('false when CI is set to a truthy value', async () => {
+  test('false in CI when the user never opted in', async () => {
     process.env.CI = 'true';
-    const { telemetryAllowed } = await freshTelemetry();
-    assert.equal(telemetryAllowed(), false);
-    delete process.env.CI;
-  });
-
-  test('false when the telemetry config key is off', async () => {
-    setTelemetryEnabled(false);
+    config.set('telemetryConsent', '');
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
     setTelemetryEnabled(true);
+    delete process.env.CI;
+  });
+
+  test('true in CI when the user opted in explicitly', async () => {
+    process.env.CI = 'true';
+    setTelemetryEnabled(true);
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), true);
+    delete process.env.CI;
   });
 });
 
@@ -157,6 +173,17 @@ describe('trackCommand', () => {
     assert.ok(!('userId' in event), 'events identify the install, not a user');
     assert.match(event.anonymousId, /^[0-9a-f-]{36}$/);
     assert.deepEqual(urls.filter((u) => !u.includes('segment.io')), []);
+  });
+
+  test('sends nothing before the user opts in', async () => {
+    let called = false;
+    globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
+    config.set('telemetryConsent', '');
+    const { trackCommand, flushTelemetry } = await freshTelemetry();
+    trackCommand({ command: 'account', status: 'success', durationMs: 1 });
+    await flushTelemetry({ timeout: 300 });
+    assert.equal(called, false);
+    setTelemetryEnabled(true);
   });
 
   test('sends nothing when telemetry is disabled', async () => {
