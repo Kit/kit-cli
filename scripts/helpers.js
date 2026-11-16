@@ -7,7 +7,9 @@
  * with `fetch` mocked, so tests assert on the HTTP request the CLI would send
  * (method, path, query, body) and on what it prints.
  */
+import { PassThrough } from 'node:stream';
 import config from '../src/config.js';
+import { setPromptStreams } from '../src/confirm.js';
 
 const TEST_BASE = 'https://api.test.invalid/v4';
 
@@ -59,6 +61,25 @@ export function capture() {
   };
 }
 
+// ── confirmation prompt ────────────────────────────────────────────────────
+
+/**
+ * Stands in for the terminal that src/confirm.js prompts on.
+ *
+ * With no `answer`, it is not a TTY, like a pipe, CI, or an agent's shell.
+ * With an `answer`, it is a TTY and the person types that answer. `prompt()`
+ * returns whatever the CLI wrote to it.
+ */
+export function fakeTerminal(answer) {
+  const isTTY = answer !== undefined;
+  const input = Object.assign(new PassThrough(), { isTTY });
+  const output = Object.assign(new PassThrough(), { isTTY });
+  let written = '';
+  output.on('data', (chunk) => (written += chunk));
+  if (isTTY) input.end(`${answer}\n`);
+  return { streams: { input, output }, prompt: () => written };
+}
+
 // ── command harness ────────────────────────────────────────────────────────
 
 /**
@@ -69,9 +90,11 @@ export function capture() {
  * @param {object} [options]
  * @param {object|object[]} [options.responses] response body (or bodies, in call
  *   order) to return. Use `{ __status: 204 }` for an empty response.
- * @returns {Promise<{calls: object[], logs: string[], errors: string[], out: string, err: string, exitCode: number|undefined}>}
+ * @param {string} [options.answer] what a person types at the confirmation
+ *   prompt. Leave it out to run with no terminal, as a script or agent would.
+ * @returns {Promise<{calls: object[], logs: string[], errors: string[], out: string, err: string, prompt: string, exitCode: number|undefined}>}
  */
-export async function runCommand(factory, argv, { responses = {} } = {}) {
+export async function runCommand(factory, argv, { responses = {}, answer } = {}) {
   const bodies = Array.isArray(responses) ? responses : [responses];
   const calls = [];
 
@@ -84,6 +107,9 @@ export async function runCommand(factory, argv, { responses = {} } = {}) {
   process.env.KIT_API_KEY = 'test-api-key';
   process.env.KIT_API_BASE = TEST_BASE;
   clearOAuth();
+
+  const terminal = fakeTerminal(answer);
+  setPromptStreams(terminal.streams);
 
   let exitCode;
   process.exit = (code) => {
@@ -129,6 +155,7 @@ export async function runCommand(factory, argv, { responses = {} } = {}) {
   }
 
   function restoreState() {
+    setPromptStreams(null);
     globalThis.fetch = origFetch;
     process.exit = origExit;
     restoreOAuth(snap);
@@ -144,6 +171,7 @@ export async function runCommand(factory, argv, { responses = {} } = {}) {
     errors: cap.errors,
     out: cap.logs.join('\n'),
     err: cap.errors.join('\n'),
+    prompt: terminal.prompt(),
     exitCode,
   };
 }

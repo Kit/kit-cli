@@ -7,6 +7,7 @@ import {
   addFormatOption,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 import {
   getAll,
   setApiKey,
@@ -123,9 +124,18 @@ export function accountCommand() {
     .command('set-colors <colors...>')
     .description(`Replace your account brand colors with up to ${MAX_COLORS} hex codes`);
   addFormatOption(setColors);
+  addForceOption(setColors);
   setColors.action(
     withErrorHandler(async (values, opts) => {
-      const res = await put('/account/colors', { colors: validateColors(values) });
+      const colors = validateColors(values);
+      await confirmOrExit(
+        {
+          action: `replace all your brand colors with ${colors.join(', ')}`,
+          warning: 'The current colors are not kept.',
+        },
+        opts
+      );
+      const res = await put('/account/colors', { colors });
       if ((opts.format || 'table') === 'json') {
         formatOutput(res.colors, COLOR_COLUMNS, opts);
       } else {

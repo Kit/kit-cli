@@ -9,6 +9,7 @@ import {
   addSlimOption,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const SUB_STATUSES = ['active', 'inactive', 'bounced', 'complained', 'cancelled', 'all'];
 
@@ -137,30 +138,32 @@ export function tagsCommand() {
     );
 
   // Remove tag from subscriber by ID
-  cmd
+  const remove = cmd
     .command('remove <tagId> <subscriberId>')
-    .description('Remove tag from a subscriber by subscriber ID')
-    .action(
-      withErrorHandler(async (tagId, subscriberId) => {
-        const safeTagId = validatePathSegment(tagId, 'tag ID');
-        const safeSubId = validatePathSegment(subscriberId, 'subscriber ID');
-        await del(`/tags/${safeTagId}/subscribers/${safeSubId}`);
-        printSuccess(`Tag ${tagId} removed from subscriber ${subscriberId}.`);
-      })
-    );
+    .description('Remove tag from a subscriber by subscriber ID');
+  addForceOption(remove).action(
+    withErrorHandler(async (tagId, subscriberId, opts) => {
+      const safeTagId = validatePathSegment(tagId, 'tag ID');
+      const safeSubId = validatePathSegment(subscriberId, 'subscriber ID');
+      await confirmOrExit({ action: `remove tag ${tagId} from subscriber ${subscriberId}` }, opts);
+      await del(`/tags/${safeTagId}/subscribers/${safeSubId}`);
+      printSuccess(`Tag ${tagId} removed from subscriber ${subscriberId}.`);
+    })
+  );
 
   // Remove tag from subscriber by email. The API identifies the subscriber
   // with an email_address query parameter rather than a request body.
-  cmd
+  const removeByEmail = cmd
     .command('remove-by-email <tagId> <email>')
-    .description('Remove tag from a subscriber by email address')
-    .action(
-      withErrorHandler(async (tagId, email) => {
-        const safeTagId = validatePathSegment(tagId, 'tag ID');
-        await del(`/tags/${safeTagId}/subscribers`, undefined, { email_address: email });
-        printSuccess(`Tag ${tagId} removed from subscriber ${email}.`);
-      })
-    );
+    .description('Remove tag from a subscriber by email address');
+  addForceOption(removeByEmail).action(
+    withErrorHandler(async (tagId, email, opts) => {
+      const safeTagId = validatePathSegment(tagId, 'tag ID');
+      await confirmOrExit({ action: `remove tag ${tagId} from subscriber ${email}` }, opts);
+      await del(`/tags/${safeTagId}/subscribers`, undefined, { email_address: email });
+      printSuccess(`Tag ${tagId} removed from subscriber ${email}.`);
+    })
+  );
 
   return cmd;
 }

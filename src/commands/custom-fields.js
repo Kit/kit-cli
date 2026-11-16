@@ -8,6 +8,7 @@ import {
   addPaginationOptions,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const CF_COLUMNS = [
   { header: 'ID', accessor: (d) => d.id },
@@ -58,16 +59,23 @@ export function customFieldsCommand() {
     );
 
   // Delete custom field
-  cmd
+  const remove = cmd
     .command('delete <id>')
-    .description('Delete a custom field (removes all subscriber data for this field)')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'custom field ID');
-        await del(`/custom_fields/${safeId}`);
-        printSuccess(`Custom field ${id} deleted.`);
-      })
-    );
+    .description('Delete a custom field (removes all subscriber data for this field)');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'custom field ID');
+      await confirmOrExit(
+        {
+          action: `delete custom field ${id}`,
+          warning: "Every subscriber's value for this field is deleted too. This cannot be undone.",
+        },
+        opts
+      );
+      await del(`/custom_fields/${safeId}`);
+      printSuccess(`Custom field ${id} deleted.`);
+    })
+  );
 
   return cmd;
 }

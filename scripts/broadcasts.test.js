@@ -266,7 +266,7 @@ describe('broadcasts create and update still work', () => {
   });
 
   test('delete DELETEs the broadcast', async () => {
-    const res = await run(['delete', '12'], { __status: 204 });
+    const res = await run(['delete', '12', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/broadcasts/12');

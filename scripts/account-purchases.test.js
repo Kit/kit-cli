@@ -121,7 +121,7 @@ describe('account colors', () => {
 
 describe('account set-colors', () => {
   test('PUTs the colors to /account/colors', async () => {
-    const res = await account(['set-colors', '#fff', '#123456'], { colors: ['#fff', '#123456'] });
+    const res = await account(['set-colors', '#fff', '#123456', '--force'], { colors: ['#fff', '#123456'] });
     const call = onlyCall(res);
     assert.equal(call.method, 'PUT');
     assert.equal(call.path, '/v4/account/colors');
@@ -129,7 +129,7 @@ describe('account set-colors', () => {
   });
 
   test('accepts three-digit and six-digit hex codes', async () => {
-    const res = await account(['set-colors', '#ABC', '#aabbcc'], { colors: [] });
+    const res = await account(['set-colors', '#ABC', '#aabbcc', '--force'], { colors: [] });
     assert.equal(res.calls.length, 1);
   });
 
@@ -156,12 +156,12 @@ describe('account set-colors', () => {
 
   test('accepts exactly ten colors', async () => {
     const ten = Array.from({ length: 10 }, (_, i) => `#00000${i}`);
-    const res = await account(['set-colors', ...ten], { colors: ten });
+    const res = await account(['set-colors', ...ten, '--force'], { colors: ten });
     assert.equal(res.calls.length, 1);
   });
 
   test('confirms the update', async () => {
-    const res = await account(['set-colors', '#fff'], { colors: ['#fff'] });
+    const res = await account(['set-colors', '#fff', '--force'], { colors: ['#fff'] });
     assert.match(res.out, /Brand colors updated/);
   });
 });

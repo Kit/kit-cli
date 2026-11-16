@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import chalk from 'chalk';
 import { post, del } from '../client.js';
 import { withErrorHandler } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 function readJsonFile(filePath) {
   try {
@@ -14,9 +15,16 @@ function readJsonFile(filePath) {
 }
 
 function addBulkOptions(cmd) {
-  return cmd
+  cmd
     .requiredOption('--file <path>', 'path to JSON file containing array of items')
     .option('--callback-url <url>', 'URL to POST results to when processing asynchronously');
+  return addForceOption(cmd);
+}
+
+/** "3 tags", "1 tag", or just "tags" when the file does not hold an array. */
+function countOf(items, singular, plural) {
+  if (!Array.isArray(items)) return plural;
+  return `${items.length} ${items.length === 1 ? singular : plural}`;
 }
 
 function printResult(result, itemKey) {
@@ -47,6 +55,13 @@ export function bulkCommand() {
       .description('Create or upsert up to 100+ subscribers from a JSON file (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      {
+        action: `create or update ${countOf(items, 'subscriber', 'subscribers')} from ${opts.file}`,
+        warning: 'Existing subscribers with a matching email address are updated.',
+      },
+      opts
+    );
     const body = { subscribers: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/subscribers', body);
@@ -64,6 +79,7 @@ export function bulkCommand() {
       .description('Create up to 100+ tags from a JSON file (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit({ action: `create ${countOf(items, 'tag', 'tags')} from ${opts.file}` }, opts);
     const body = { tags: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/tags', body);
@@ -76,6 +92,10 @@ export function bulkCommand() {
       .description('Tag multiple subscribers. JSON: [{tag_id, subscriber_id}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      { action: `tag subscribers with the ${countOf(items, 'tagging', 'taggings')} in ${opts.file}` },
+      opts
+    );
     const body = { taggings: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/tags/subscribers', body);
@@ -88,6 +108,10 @@ export function bulkCommand() {
       .description('Remove tags from multiple subscribers. JSON: [{tag_id, subscriber_id}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      { action: `remove the ${countOf(items, 'tagging', 'taggings')} in ${opts.file} from subscribers` },
+      opts
+    );
     const body = { taggings: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await del('/bulk/tags/subscribers', body);
@@ -100,6 +124,13 @@ export function bulkCommand() {
       .description('Delete multiple tags. JSON: [{id}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      {
+        action: `delete ${countOf(items, 'tag', 'tags')} listed in ${opts.file}`,
+        warning: 'This cannot be undone.',
+      },
+      opts
+    );
     const body = { tags: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await del('/bulk/tags', body);
@@ -117,6 +148,10 @@ export function bulkCommand() {
       .description('Add multiple subscribers to forms. JSON: [{form_id, subscriber_id, referrer?}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      { action: `add subscribers to forms with the ${countOf(items, 'entry', 'entries')} in ${opts.file}` },
+      opts
+    );
     const body = { additions: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/forms/subscribers', body);
@@ -134,6 +169,10 @@ export function bulkCommand() {
       .description('Create multiple custom fields. JSON: [{label}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      { action: `create ${countOf(items, 'custom field', 'custom fields')} from ${opts.file}` },
+      opts
+    );
     const body = { custom_fields: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/custom_fields', body);
@@ -146,6 +185,13 @@ export function bulkCommand() {
       .description('Update custom field values for multiple subscribers. JSON: [{subscriber_id, subscriber_custom_field_id, value}, ...] (sync ≤100, async >100)')
   ).action(withErrorHandler(async (opts) => {
     const items = readJsonFile(opts.file);
+    await confirmOrExit(
+      {
+        action: `update ${countOf(items, 'custom field value', 'custom field values')} from ${opts.file}`,
+        warning: 'Existing values are overwritten.',
+      },
+      opts
+    );
     const body = { custom_field_values: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await post('/bulk/custom_fields/subscribers', body);

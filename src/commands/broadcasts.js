@@ -19,6 +19,7 @@ import {
   addSlimOption,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const BROADCAST_STATUSES = ['draft', 'scheduled', 'sending', 'completed', 'aborted'];
 
@@ -196,16 +197,15 @@ export function broadcastsCommand() {
     );
 
   // Delete broadcast
-  cmd
-    .command('delete <id>')
-    .description('Delete a draft or scheduled broadcast')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'broadcast ID');
-        await del(`/broadcasts/${safeId}`);
-        printSuccess(`Broadcast ${id} deleted.`);
-      })
-    );
+  const remove = cmd.command('delete <id>').description('Delete a draft or scheduled broadcast');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'broadcast ID');
+      await confirmOrExit({ action: `delete broadcast ${id}`, warning: 'This cannot be undone.' }, opts);
+      await del(`/broadcasts/${safeId}`);
+      printSuccess(`Broadcast ${id} deleted.`);
+    })
+  );
 
   // Broadcast stats, for one broadcast or across the account
   const stats = cmd

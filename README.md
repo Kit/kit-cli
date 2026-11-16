@@ -164,6 +164,41 @@ Advanced:     api, bulk
 Maintenance:  doctor, upgrade, help
 ```
 
+### Confirming destructive and bulk commands
+
+Commands that delete, unsubscribe, replace, or act in bulk ask before they
+change anything:
+
+```
+$ kit broadcasts delete 12
+Delete broadcast 12? This cannot be undone. [y/N]
+```
+
+Only `y` or `yes` goes ahead. Anything else cancels, exits 1, and sends nothing.
+The prompt is written to stderr, so `--format json` output on stdout stays clean.
+
+Pass `--force` to skip the prompt. Without a terminal to ask, as in a pipe, a
+script, CI, or an AI agent's shell, these commands refuse to run and exit 1
+unless `--force` is passed. They never go ahead silently.
+
+These commands ask:
+
+```
+account set-colors
+api <method> <path>               every method except GET
+broadcasts delete
+bulk ...                          every bulk command
+custom-fields delete
+sequences delete
+sequences emails delete
+subscribers unsubscribe
+subscribers location delete
+tags remove
+tags remove-by-email
+webhooks delete
+webhooks revoke-previous-secret
+```
+
 ### Setup
 
 ```
@@ -184,7 +219,7 @@ last two commands.
 ```
 account                       View account info
 account colors
-account set-colors <hex...>   Replace brand colors (up to 10)
+account set-colors <hex...>   Replace brand colors (up to 10). Asks first, --force skips
 account creator-profile
 account email-stats
 account growth-stats [options]
@@ -199,7 +234,7 @@ list [options]
 get [options] <id>
 create [options]
 update [options] <id>
-delete <id>
+delete [--force] <id>         Asks first
 stats [options] [id]          One broadcast, or every broadcast with no ID
 clicks [options] <id>         Link click stats
 ```
@@ -213,7 +248,7 @@ clicks [options] <id>         Link click stats
 list [options]
 create <label>
 update <id> <label>
-delete <id>
+delete [--force] <id>         Asks first. Deletes every subscriber's value too
 ```
 
 #### email-templates
@@ -259,7 +294,7 @@ list [options]
 get [options] <id>
 create [options] --name <name>
 update [options] <id>
-delete <id>
+delete [--force] <id>         Asks first
 subscribers [options] <sequenceId>
 add <sequenceId> <subscriberId>
 add-by-email <sequenceId> <email>
@@ -267,7 +302,7 @@ emails list [options] <sequenceId>
 emails get [options] <sequenceId> <id>
 emails create [options] <sequenceId> --subject <s> --delay-value <n> --delay-unit <days|hours>
 emails update [options] <sequenceId> <id>
-emails delete <sequenceId> <id>
+emails delete [--force] <sequenceId> <id>   Asks first
 ```
 
 `list` and `get` take `--include stats`. `emails list` also takes
@@ -293,12 +328,12 @@ get [options] <id>
 filter [options]              Filter by engagement, sign-up date, state, tags
 create [options] <email>
 update [options] <id>
-unsubscribe <id>
+unsubscribe [--force] <id>      Asks first
 tags [options] <id>
 stats [options] <id>
 location pin [options] <id>     Pin an explicit location
 location update [options] <id>  Replace a pinned location
-location delete <id>            Remove a pinned location
+location delete [--force] <id>  Remove a pinned location. Asks first
 ```
 
 Kit infers a subscriber's location from open events. `location pin` overrides that
@@ -333,8 +368,8 @@ update <id> <name>            Rename a tag
 subscribers [options] <tagId>
 add <tagId> <subscriberId>
 add-by-email <tagId> <email>
-remove <tagId> <subscriberId>
-remove-by-email <tagId> <email>
+remove [--force] <tagId> <subscriberId>          Asks first
+remove-by-email [--force] <tagId> <email>        Asks first
 ```
 
 `subscribers` filters on `--state`, `--created-after`, `--created-before`,
@@ -352,14 +387,18 @@ list [options]                 --status <active|disabled>
 get [options] <id>
 create [options] <url> <events>   events is comma-separated, e.g. subscriber.created,custom_field.created
 update [options] <id>          --name, --url, --description, --status, --events
-delete <id>
+delete [--force] <id>          Asks first
 rotate-secret [options] <id>   --force
-revoke-previous-secret [options] <id>
+revoke-previous-secret [options] <id>   Asks first, --force skips
 ```
 
 `create` and `rotate-secret` are the only two responses that ever include the
 signing `secret` in plaintext — store it right away. `update --events`
 replaces the webhook's entire subscription list, not just the additions.
+
+`rotate-secret` does not ask. Its `--force` tells the API to rotate even while a
+previous rotation's overlap window is open, which expires the older secret
+immediately.
 
 ### Advanced
 
@@ -369,11 +408,13 @@ replaces the webhook's entire subscription list, not just the additions.
 api <method> <path>           Send a raw request to the Kit API
   --data <json>               JSON request body (ignored for GET)
   --query <pairs>             &-separated key=value query parameters
+  --force                     skip the confirmation prompt
 ```
 
 `kit api` is the escape hatch for endpoints without a dedicated command. The
 method is one of GET, POST, PUT, PATCH, or DELETE. The path is the part after
-`/v4`, such as `/subscribers` or `/tags/123`.
+`/v4`, such as `/subscribers` or `/tags/123`. It can reach any endpoint, so every
+method except GET asks for confirmation first.
 
 ```
 kit api GET /subscribers --query per_page=10
@@ -383,6 +424,9 @@ kit api POST /tags --data '{"name":"VIP"}'
 #### bulk (requires OAuth)
 
 All bulk commands take `--file <path>` (JSON array) and optional `--callback-url <url>`. Batches of ≤100 are processed synchronously (results returned immediately); larger batches are queued asynchronously and POSTed to the callback URL when complete.
+
+Every bulk command reads the file, says how many items it holds, and asks before
+it sends them. Pass `--force` to skip the prompt.
 
 ```
 bulk subscribers create --file <path>           [{email_address, first_name?, state?}, ...]

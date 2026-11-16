@@ -206,19 +206,19 @@ describe('subscribers location update', () => {
 
 describe('subscribers location delete', () => {
   test('DELETEs /subscribers/{id}/location', async () => {
-    const res = await run(['location', 'delete', '1100'], { __status: 204 });
+    const res = await run(['location', 'delete', '1100', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/subscribers/1100/location');
   });
 
   test('sends no request body', async () => {
-    const res = await run(['location', 'delete', '1100'], { __status: 204 });
+    const res = await run(['location', 'delete', '1100', '--force'], { __status: 204 });
     assert.equal(onlyCall(res).body, undefined);
   });
 
   test('confirms the removal', async () => {
-    const res = await run(['location', 'delete', '1100'], { __status: 204 });
+    const res = await run(['location', 'delete', '1100', '--force'], { __status: 204 });
     assert.match(res.out, /Location removed for subscriber 1100/);
   });
 });

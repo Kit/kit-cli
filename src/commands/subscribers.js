@@ -25,6 +25,7 @@ import {
   addSlimOption,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 // Statuses accepted by the list filter, which allows `all` on top of the
 // lifecycle states.
@@ -188,16 +189,17 @@ function locationCommand() {
     })
   );
 
-  cmd
+  const remove = cmd
     .command('delete <id>')
-    .description('Remove a pinned location, letting Kit infer one again')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'subscriber ID');
-        await del(`/subscribers/${safeId}/location`);
-        printSuccess(`Location removed for subscriber ${id}.`);
-      })
-    );
+    .description('Remove a pinned location, letting Kit infer one again');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'subscriber ID');
+      await confirmOrExit({ action: `remove the pinned location for subscriber ${id}` }, opts);
+      await del(`/subscribers/${safeId}/location`);
+      printSuccess(`Location removed for subscriber ${id}.`);
+    })
+  );
 
   return cmd;
 }
@@ -332,16 +334,18 @@ export function subscribersCommand() {
     );
 
   // Unsubscribe
-  cmd
-    .command('unsubscribe <id>')
-    .description('Unsubscribe a subscriber by ID')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'subscriber ID');
-        await post(`/subscribers/${safeId}/unsubscribe`);
-        printSuccess(`Subscriber ${id} unsubscribed.`);
-      })
-    );
+  const unsubscribe = cmd.command('unsubscribe <id>').description('Unsubscribe a subscriber by ID');
+  addForceOption(unsubscribe).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'subscriber ID');
+      await confirmOrExit(
+        { action: `unsubscribe subscriber ${id}`, warning: 'They will stop receiving your emails.' },
+        opts
+      );
+      await post(`/subscribers/${safeId}/unsubscribe`);
+      printSuccess(`Subscriber ${id} unsubscribed.`);
+    })
+  );
 
   // List tags for subscriber
   const tags = cmd
