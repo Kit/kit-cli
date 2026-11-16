@@ -491,12 +491,29 @@ convention some other CLIs use.
 
 ## Support
 
+Support for the CLI is best-effort and goes through GitHub issues. There is no
+SLA.
+
 Found a bug or have a feature request for the CLI itself? [Open an
 issue](https://github.com/imjohnbo/kit-cli/issues).
 
 For help with your Kit account, subscribers, or the API, use Kit's own
 support channels — this project isn't an official Kit product (yet).
 
+## Using with AI agents
+
+> **Warning:** An AI agent that runs `kit` commands, such as through the Claude
+> Code skill, acts with your credentials.
+>
+> - Actions an agent takes with your API key or OAuth login are your actions.
+> - Deletions can be permanent.
+> - If your agent sends subscriber data to a third-party AI provider, you are
+>   responsible for the privacy obligations that apply to that data.
+
 ## License
 
-MIT
+This software is licensed under the [MIT License](LICENSE). Your use of the Kit
+API and Kit services through this tool is governed by Kit's [Terms of
+Service](https://kit.com/terms) and [Privacy Policy](https://kit.com/privacy).
+
+The MIT license covers the code, not the Kit or ConvertKit names or logos.
