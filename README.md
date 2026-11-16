@@ -486,6 +486,9 @@ export KIT_NO_TELEMETRY=1
 
 kit also respects the `DO_NOT_TRACK` convention some other CLIs use.
 
+[TELEMETRY.md](TELEMETRY.md) lists exactly what kit sends, which services
+receive it, and how Kit uses it.
+
 ## Security
 
 - Config file is stored with `600` permissions (owner-only). Contains API key and OAuth tokens.

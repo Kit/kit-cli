@@ -11,6 +11,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import config, { setTelemetryEnabled } from '../src/config.js';
 
 const _originalFetch = globalThis.fetch;
@@ -144,6 +145,18 @@ describe('trackCommand', () => {
     assert.equal(typeof props.cli_version, 'string');
     assert.equal(typeof props.os, 'string');
     assert.equal(typeof props.node_version, 'string');
+  });
+
+  test('TELEMETRY.md documents every field an event carries', async () => {
+    const getCaptured = mockSegmentFetch();
+    const { trackCommand, flushTelemetry } = await freshTelemetry();
+    trackCommand({ command: 'tags create', status: 'failure', durationMs: 7, statusCode: 422 });
+    await flushTelemetry({ timeout: 2000 });
+    const event = getCaptured().batch[0];
+    const notice = readFileSync(new URL('../TELEMETRY.md', import.meta.url), 'utf8');
+    for (const field of ['anonymousId', ...Object.keys(event.properties)]) {
+      assert.ok(notice.includes(`| \`${field}\` |`), `TELEMETRY.md has no row for \`${field}\``);
+    }
   });
 
   test('falls back to a generic event name for an unmapped command', async () => {
