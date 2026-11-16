@@ -458,11 +458,11 @@ Installs the `/kit` skill to `~/.claude/skills/kit/`. Then in Claude Code:
 
 ## Telemetry
 
-kit sends anonymous usage data — which command ran, whether it succeeded,
-and basic environment info like CLI/Node version and OS — and, on a crash,
-an error report. It never includes the arguments, flags, request/response
-bodies, or output of a command, which routinely carry subscriber emails and
-content.
+kit sends usage data — which command ran, whether it succeeded, and basic
+environment info like CLI/Node version and OS — tied to a random install ID,
+and, on a crash, an error report. It never includes the arguments, flags,
+request/response bodies, or output of a command, which routinely carry
+subscriber emails and content.
 
 Turn it off:
 

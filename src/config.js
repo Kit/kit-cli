@@ -54,7 +54,6 @@ const config = new Conf({
     updateLatestPackage: { type: 'string', default: '' },
     telemetry:      { type: 'boolean', default: true },
     installId:      { type: 'string', default: '' },
-    accountId:      { type: 'string', default: '' },
     telemetryNoticeShown: { type: 'boolean', default: false },
   },
 });
@@ -64,6 +63,14 @@ try {
   chmodSync(config.path, 0o600);
 } catch {
   // May fail on Windows or if file doesn't exist yet — non-fatal
+}
+
+// Earlier versions cached the Kit account ID here for telemetry. Telemetry no
+// longer sends it, so drop any copy left in an existing config file.
+try {
+  if (config.has('accountId')) config.delete('accountId');
+} catch {
+  // A read-only config file shouldn't stop the CLI from running.
 }
 
 /** One Keychain item per config profile: the resolved config directory
@@ -202,7 +209,6 @@ export function setBaseUrl(url) {
     throw new Error('Base URL must use http or https.');
   }
   config.set('baseUrl', normalizeBaseUrl(url));
-  clearCachedAccountId();
 }
 
 // --- API key ---
@@ -222,9 +228,7 @@ export function setApiKey(key) {
     throw new Error('API key contains invalid control characters.');
   }
   writeSecretField('apiKey', key.trim());
-  // clearCachedAccountId() already calls secureConfig() itself; no need to
-  // repeat the chmod here.
-  clearCachedAccountId();
+  secureConfig();
 }
 
 // --- OAuth client ID ---
@@ -274,9 +278,7 @@ export function setTokens(accessToken, refreshToken, createdAt, expiresIn) {
 export function clearTokens() {
   writeSecretFields({ accessToken: '', refreshToken: '' });
   config.set('tokenExpiresAt', 0);
-  // clearCachedAccountId() already calls secureConfig() itself; no need to
-  // repeat the chmod here.
-  clearCachedAccountId();
+  secureConfig();
 }
 
 // --- Preferences ---
@@ -364,50 +366,6 @@ export function getOrCreateInstallId() {
   const id = randomUUID();
   config.set('installId', id);
   return id;
-}
-
-/**
- * The authenticated account's ID, cached so telemetry looks it up at most
- * once per set of credentials rather than on every command. Cleared by
- * setApiKey, setBaseUrl, clearTokens, and login() (in auth.js) — covering a
- * new API key, a new target environment, an explicit logout, and a fresh
- * OAuth login.
- *
- * Known gap, accepted rather than engineered around: switching accounts via
- * the KIT_API_KEY env var, or switching environments via the KIT_API_BASE
- * env var, does not clear this cache — env vars for a single invocation
- * bypass every setter in this module, including setApiKey/setBaseUrl above,
- * so there is no function call to hook. A cached ID could then be
- * misattributed until the cache is next cleared by one of the paths above.
- * Low-harm since this only affects anonymous usage-analytics attribution,
- * never anything the CLI itself does with the value — but real, so it's
- * written down here rather than implied away.
- */
-export function getCachedAccountId() {
-  return config.get('accountId') || '';
-}
-
-export function setCachedAccountId(id) {
-  config.set('accountId', id == null ? '' : String(id));
-  secureConfig();
-}
-
-/**
- * Exported (unlike the module-private uses in setApiKey/clearTokens above)
- * so login() in auth.js can call it too — starting a fresh OAuth flow is the
- * one case setTokens() itself deliberately doesn't cover, since setTokens()
- * also runs on routine token refresh, where clearing would be wrong.
- *
- * Calls secureConfig() itself, deliberately, rather than trusting every
- * present and future call site to remember to call it last: an earlier
- * version of this function didn't, and a config.set() after it silently
- * undid a chmod a caller had already made. Making this function respect its
- * own security invariant instead of depending on caller ordering is what
- * actually closes that class of bug, not getting the order right once.
- */
-export function clearCachedAccountId() {
-  config.set('accountId', '');
-  secureConfig();
 }
 
 // --- Misc ---

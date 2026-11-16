@@ -11,7 +11,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTelemetryEnabled, setCachedAccountId } from '../src/config.js';
+import { setTelemetryEnabled } from '../src/config.js';
 
 const _originalFetch = globalThis.fetch;
 let _seq = 0;
@@ -92,7 +92,6 @@ describe('trackCommand', () => {
     delete process.env.CI;
     delete process.env.KIT_API_KEY;
     setTelemetryEnabled(true);
-    setCachedAccountId('');
   });
   after(() => { globalThis.fetch = _originalFetch; });
 
@@ -139,24 +138,25 @@ describe('trackCommand', () => {
     assert.equal(getCaptured().batch[0].event, 'Unknown Command Run');
   });
 
-  test('includes the cached account_id when one is already known', async () => {
-    setCachedAccountId('acct_42');
-    const getCaptured = mockSegmentFetch();
+  test('never sends a Kit account ID or looks one up, even when credentials exist', async () => {
+    process.env.KIT_API_KEY = 'test-api-key';
+    const urls = [];
+    let captured;
+    globalThis.fetch = async (url, opts) => {
+      urls.push(String(url));
+      captured = JSON.parse(opts.body);
+      return { ok: true, status: 200, statusText: 'OK', text: async () => '{}', json: async () => ({}) };
+    };
     const { trackCommand, flushTelemetry } = await freshTelemetry();
     trackCommand({ command: 'account', status: 'success', durationMs: 1 });
     await flushTelemetry({ timeout: 2000 });
-    assert.equal(getCaptured().batch[0].properties.account_id, 'acct_42');
-    setCachedAccountId('');
-  });
-
-  test('omits account_id when none is cached and no credentials exist', async () => {
-    setCachedAccountId('');
     delete process.env.KIT_API_KEY;
-    const getCaptured = mockSegmentFetch();
-    const { trackCommand, flushTelemetry } = await freshTelemetry();
-    trackCommand({ command: 'account', status: 'success', durationMs: 1 });
-    await flushTelemetry({ timeout: 2000 });
-    assert.ok(!('account_id' in getCaptured().batch[0].properties));
+
+    const event = captured.batch[0];
+    assert.ok(!('account_id' in event.properties));
+    assert.ok(!('userId' in event), 'events identify the install, not a user');
+    assert.match(event.anonymousId, /^[0-9a-f-]{36}$/);
+    assert.deepEqual(urls.filter((u) => !u.includes('segment.io')), []);
   });
 
   test('sends nothing when telemetry is disabled', async () => {
