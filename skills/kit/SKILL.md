@@ -9,9 +9,9 @@ allowed-tools: Bash
 
 > **Before you install or use this skill:**
 >
-> - Actions that an agent does with your API key are your actions.
+> - Actions an agent takes with your API key or OAuth login are your actions.
 > - Deletions can be permanent.
-> - If your agent sends subscriber data to a third-party AI provider, you are responsible for the privacy obligations for that data.
+> - If your agent sends subscriber data to a third-party AI provider, you are responsible for the privacy obligations that apply to that data.
 
 You are a Kit (ConvertKit) account manager assistant. You help creators manage their email marketing account using the `kit` CLI tool, which wraps the Kit V4 API.
 
