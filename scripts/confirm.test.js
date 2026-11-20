@@ -1,8 +1,8 @@
 /**
  * Tests for src/confirm.js and the commands it guards.
  *
- * Every command that deletes, unsubscribes, replaces, or acts in bulk asks a
- * person before it sends anything. With no terminal to ask, it refuses unless
+ * Every command that deletes, unsubscribes, replaces, acts in bulk, or
+ * schedules a broadcast asks a person before it sends anything. With no terminal to ask, it refuses unless
  * --force is passed. The table below lists each guarded command, so a new one
  * has to be added here on purpose.
  */
@@ -28,6 +28,7 @@ function tempJson(value) {
 }
 
 const ITEMS = tempJson([{ id: 1 }, { id: 2 }, { id: 3 }]);
+const SEND_AT = '2026-12-01T10:00:00Z';
 
 const GUARDED = [
   { argv: ['account', 'set-colors', '#fff', '#000'], method: 'PUT', path: '/v4/account/colors', mentions: /#fff, #000/ },
@@ -35,7 +36,9 @@ const GUARDED = [
   { argv: ['api', 'PUT', '/tags/5', '--data', '{"name":"vip"}'], method: 'PUT', path: '/v4/tags/5', mentions: /PUT \/tags\/5/ },
   { argv: ['api', 'PATCH', '/subscribers/1/location', '--data', '{}'], method: 'PATCH', path: '/v4/subscribers/1/location', mentions: /PATCH/ },
   { argv: ['api', 'DELETE', '/tags/5'], method: 'DELETE', path: '/v4/tags/5', mentions: /DELETE \/tags\/5/ },
+  { argv: ['broadcasts', 'create', '--subject', 'Hi', '--send-at', SEND_AT], method: 'POST', path: '/v4/broadcasts', mentions: /send at 2026-12-01T10:00:00Z/ },
   { argv: ['broadcasts', 'delete', '12'], method: 'DELETE', path: '/v4/broadcasts/12', mentions: /broadcast 12/ },
+  { argv: ['broadcasts', 'update', '12', '--send-at', SEND_AT], method: 'PUT', path: '/v4/broadcasts/12', mentions: /broadcast 12 to send at 2026-12-01T10:00:00Z/ },
   { argv: ['bulk', 'subscribers', 'create', '--file', ITEMS], method: 'POST', path: '/v4/bulk/subscribers', mentions: /3 subscribers/ },
   { argv: ['bulk', 'tags', 'create', '--file', ITEMS], method: 'POST', path: '/v4/bulk/tags', mentions: /3 tags/ },
   { argv: ['bulk', 'tags', 'add', '--file', ITEMS], method: 'POST', path: '/v4/bulk/tags/subscribers', mentions: /3 taggings/ },
@@ -177,6 +180,31 @@ describe('output', () => {
     assert.equal(res.exitCode, 1);
   });
 
+  test('scheduling a new broadcast says it will email all subscribers when no filter is given', async () => {
+    const res = await kit(['broadcasts', 'create', '--subject', 'Hi', '--send-at', SEND_AT], { answer: 'n' });
+    assert.equal(res.prompt, `Schedule this broadcast to send at ${SEND_AT}? It will email all subscribers. [y/N] `);
+  });
+
+  test('scheduling a new broadcast names the tags or segments it targets', async () => {
+    const oneTag = await kit(['broadcasts', 'create', '--subject', 'Hi', '--send-at', SEND_AT, '--tag-ids', '3'], { answer: 'n' });
+    assert.match(oneTag.prompt, /It will email subscribers with tag 3\. /);
+
+    const segments = await kit(['broadcasts', 'create', '--subject', 'Hi', '--send-at', SEND_AT, '--segment-ids', '5,6'], { answer: 'n' });
+    assert.match(segments.prompt, /It will email subscribers in segments 5, 6\. /);
+  });
+
+  test('rescheduling a broadcast warns that no filter means all subscribers', async () => {
+    const res = await kit(['broadcasts', 'update', '12', '--send-at', SEND_AT], { answer: 'n' });
+    assert.match(res.prompt, /or all subscribers if it has no tag or segment filter\. \[y\/N\] $/);
+  });
+
+  test('a scheduled broadcast with a bad tag ID fails before the prompt', async () => {
+    const res = await kit(['broadcasts', 'create', '--subject', 'Hi', '--send-at', SEND_AT, '--tag-ids', 'vip'], { answer: 'y' });
+    assert.equal(res.prompt, '');
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
   test('a bulk command reads its file before it asks', async () => {
     const res = await kit(['bulk', 'tags', 'delete', '--file', '/nope/missing.json'], { answer: 'y' });
     assert.equal(res.prompt, '');
@@ -193,6 +221,16 @@ describe('commands that are not guarded', () => {
   test('a single-record add needs no confirmation', async () => {
     const res = await kit(['tags', 'add', '8', '41']);
     assert.equal(onlyCall(res).method, 'POST');
+  });
+
+  test('a broadcast draft or edit without --send-at needs no confirmation', async () => {
+    const draft = await kit(['broadcasts', 'create', '--subject', 'Hi']);
+    assert.equal(onlyCall(draft).method, 'POST');
+    assert.equal(draft.prompt, '');
+
+    const edit = await kit(['broadcasts', 'update', '12', '--subject', 'New']);
+    assert.equal(onlyCall(edit).method, 'PUT');
+    assert.equal(edit.prompt, '');
   });
 
   test('webhooks rotate-secret keeps --force as the API override and does not prompt', async () => {

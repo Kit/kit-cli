@@ -166,8 +166,8 @@ Maintenance:  doctor, upgrade, help
 
 ### Confirming destructive and bulk commands
 
-Commands that delete, unsubscribe, replace, or act in bulk ask before they
-change anything:
+Commands that delete, unsubscribe, replace, act in bulk, or schedule a
+broadcast ask before they change anything:
 
 ```
 $ kit broadcasts delete 12
@@ -186,7 +186,9 @@ These commands ask:
 ```
 account set-colors
 api <method> <path>               every method except GET
+broadcasts create                 only with --send-at
 broadcasts delete
+broadcasts update                 only with --send-at
 bulk ...                          every bulk command
 custom-fields delete
 sequences delete
@@ -232,8 +234,8 @@ account growth-stats [options]
 ```
 list [options]
 get [options] <id>
-create [options]
-update [options] <id>
+create [options]              Asks first with --send-at
+update [options] <id>         Asks first with --send-at
 delete [--force] <id>         Asks first
 stats [options] [id]          One broadcast, or every broadcast with no ID
 clicks [options] <id>         Link click stats

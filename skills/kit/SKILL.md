@@ -146,8 +146,8 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 **Broadcasts:**
 - `kit broadcasts list` — List all broadcasts (filters: `-s/--status <draft|scheduled|sending|completed|aborted>`, `--sent-after`, `--sent-before`). Add `--no-slim` for content and targeting.
 - `kit broadcasts get <id>` — Get broadcast details
-- `kit broadcasts create --subject "..." --content "..." [--send-at ISO8601] [--public] [--tag-ids 1,2] [--segment-ids 1,2]` — Create broadcast
-- `kit broadcasts update <id> [--subject] [--content] [--send-at] [--public/--no-public]` — Update broadcast
+- `kit broadcasts create --subject "..." --content "..." [--send-at ISO8601] [--public] [--tag-ids 1,2] [--segment-ids 1,2]` — Create broadcast. Confirm first with `--send-at`, which emails all subscribers unless tag or segment IDs are given
+- `kit broadcasts update <id> [--subject] [--content] [--send-at] [--public/--no-public]` — Update broadcast. Confirm first with `--send-at`
 - `kit broadcasts delete <id>` — Delete a draft/scheduled broadcast. Confirm first
 - `kit broadcasts stats <id>` — Get engagement stats for one broadcast
 - `kit broadcasts stats` — Get stats for every broadcast (filters: `-s/--status`, `--sent-after`, `--sent-before`, `--include-total-count`)
