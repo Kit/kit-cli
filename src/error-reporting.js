@@ -55,7 +55,10 @@ function parseStackFrame(line) {
   const trimmed = line.trim();
   const m = trimmed.match(/^at\s+(?:(.+?)\s+\()?(.+?)\)?$/);
   if (!m) return { filename: trimmed };
-  const [, fn, location] = m;
+  const [, fn, rawLocation] = m;
+  // V8 writes an anonymous async frame as "at async file:///…:1:2", with no
+  // parentheses, so the keyword lands in front of the location.
+  const location = rawLocation.replace(/^async\s+/, '');
   const loc = location.match(/^(.*):(\d+):(\d+)$/);
   if (!loc) return { function: fn, filename: location };
   const [, filename, lineno, colno] = loc;

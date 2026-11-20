@@ -226,6 +226,24 @@ describe('maybeReportError', () => {
     }
   });
 
+  test('an anonymous async frame keeps its package-relative path, without the async keyword', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    const { maybeReportError } = await freshErrorReporting();
+
+    async function failsAfterAwait() { await null; throw new Error('async frame check'); }
+    async function callWith(fn) { await fn(); }
+    let thrown;
+    try { await callWith(async () => { await failsAfterAwait(); }); } catch (err) { thrown = err; }
+    assert.match(thrown.stack, /^\s*at async file:/m, 'precondition: V8 writes an anonymous async frame');
+
+    await maybeReportError(thrown, { command: 'subscribers list' });
+    const frames = JSON.parse(captured.body.trim().split('\n')[2]).exception.values[0].stacktrace.frames;
+    const anonymous = frames.filter((f) => f.function === undefined && f.filename === 'scripts/error-reporting.test.js');
+    assert.ok(anonymous.length > 0, JSON.stringify(frames));
+    for (const { filename } of frames) assert.ok(!filename.startsWith('async '), `async keyword in filename: ${filename}`);
+  });
+
   test('the event carries no user, IP, server name, request, or environment data', async () => {
     let captured;
     globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
