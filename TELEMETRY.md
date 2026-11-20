@@ -87,12 +87,33 @@ authentication problem. It does report server errors from the Kit API (HTTP
 
 Each error report carries:
 
-- the error's type and message
-- the stack trace: function names, file paths, and line and column numbers
+- the error's type and message, with sensitive values removed as described
+  below. For a Kit API server error, the message is only the HTTP status, such
+  as `Kit API returned HTTP 503`, and never the API's own error text.
+- the stack trace: function names, line and column numbers, and file paths
+  inside kit or its dependencies, such as `src/client.js` or
+  `node_modules/commander/lib/command.js`. Any other file path is removed.
 - the command that ran, without its arguments or flags
 - the version of kit, the time, and a random report ID
 - an HTTP `User-Agent` header with the version of kit, your operating system
   and CPU architecture, and the version of Node.js
+
+Before kit sends an error report, it removes these from the error's message:
+
+- email addresses
+- file paths, and your username on your computer
+- API keys, OAuth tokens, passwords, and other credentials
+- the values of your command's arguments and flags
+- quoted values, which is how kit and Node.js usually show input, such as a
+  name or part of an API response
+- a URL's query string, and any username or password in the URL
+- the values of kit's own environment variables, and of any environment
+  variable whose name suggests a secret, such as one containing `KEY`,
+  `TOKEN`, or `SECRET`
+
+Error reports never include your Kit account ID, name, or email address,
+your computer's name, your environment variables, or the API requests and
+responses behind the failure.
 
 ## Install ID
 

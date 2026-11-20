@@ -7,14 +7,16 @@
  * solve. See the design doc for the full tradeoff.
  *
  * Same invariant as telemetry.js: nothing here can throw past its own
- * boundary, and reports never carry argv, headers, tokens, or API keys —
- * only the exception itself, the command name, and version info.
+ * boundary. Reports carry only the exception type, its scrubbed message and
+ * stack, the command name, and version info. Every event goes through
+ * scrubEvent() in error-scrubbing.js before it's serialized.
  */
 import { randomUUID } from 'node:crypto';
 import { VERSION, USER_AGENT } from './package-info.js';
 import { telemetryAllowed } from './telemetry.js';
 import { KitApiError } from './client.js';
 import { freshKeys } from './telemetry-keys.js';
+import { scrubEvent } from './error-scrubbing.js';
 
 // See freshKeys()'s own comment in telemetry-keys.js for why this can't be a
 // plain static `import { SENTRY_DSN } from './telemetry-keys.js'`.
@@ -53,7 +55,10 @@ function parseStackFrame(line) {
   const trimmed = line.trim();
   const m = trimmed.match(/^at\s+(?:(.+?)\s+\()?(.+?)\)?$/);
   if (!m) return { filename: trimmed };
-  const [, fn, location] = m;
+  const [, fn, rawLocation] = m;
+  // V8 writes an anonymous async frame as "at async file:///…:1:2", with no
+  // parentheses, so the keyword lands in front of the location.
+  const location = rawLocation.replace(/^async\s+/, '');
   const loc = location.match(/^(.*):(\d+):(\d+)$/);
   if (!loc) return { function: fn, filename: location };
   const [, filename, lineno, colno] = loc;
@@ -78,6 +83,18 @@ function parseStackFrames(stack) {
   return frames.length ? frames : undefined;
 }
 
+/**
+ * A KitApiError's message is the API's own error payload, which can echo
+ * subscriber data back. Only the status code goes to Sentry.
+ */
+function errorMessage(err) {
+  if (err instanceof KitApiError) return `Kit API returned HTTP ${err.status}`;
+  // err.message can be undefined for a non-Error thrown value (a string, a
+  // plain object). String(err) still gives Sentry something to show rather
+  // than a content-free report.
+  return err?.message || String(err);
+}
+
 export async function maybeReportError(err, { command } = {}) {
   if (!telemetryAllowed()) return;
   if (!shouldReport(err)) return;
@@ -91,7 +108,7 @@ export async function maybeReportError(err, { command } = {}) {
 
     const frames = parseStackFrames(err?.stack);
 
-    const event = {
+    const event = scrubEvent({
       event_id: eventId,
       timestamp,
       platform: 'node',
@@ -101,15 +118,12 @@ export async function maybeReportError(err, { command } = {}) {
         values: [
           {
             type: err?.name || 'Error',
-            // err.message can be undefined for a non-Error thrown value (a
-            // string, a plain object) — String(err) still gives Sentry
-            // something to show rather than a content-free report.
-            value: err?.message || String(err),
+            value: errorMessage(err),
             stacktrace: frames ? { frames } : undefined,
           },
         ],
       },
-    };
+    });
 
     const envelopeHeader = JSON.stringify({ event_id: eventId, sent_at: timestamp, dsn: SENTRY_DSN });
     const itemHeader = JSON.stringify({ type: 'event' });

@@ -3,8 +3,10 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { homedir } from 'node:os';
 import { setTelemetryEnabled } from '../src/config.js';
 import { KitApiError } from '../src/client.js';
+import { VERSION } from '../src/package-info.js';
 
 const _originalFetch = globalThis.fetch;
 let _seq = 0;
@@ -165,5 +167,91 @@ describe('maybeReportError', () => {
     await maybeReportError('a plain string was thrown', { command: 'tags create' });
     const event = JSON.parse(captured.body.trim().split('\n')[2]);
     assert.equal(event.exception.values[0].value, 'a plain string was thrown');
+  });
+
+  test('sends only the status of a 5xx KitApiError, never its payload', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    const { maybeReportError } = await freshErrorReporting();
+    const payload = ['Could not process fake.subscriber@example.com', 'first_name Zelda is reserved'];
+    await maybeReportError(new KitApiError(503, payload), { command: 'subscribers create' });
+
+    const event = JSON.parse(captured.body.trim().split('\n')[2]);
+    assert.equal(event.exception.values[0].type, 'KitApiError');
+    assert.equal(event.exception.values[0].value, 'Kit API returned HTTP 503');
+    assert.ok(!captured.body.includes('fake.subscriber@example.com'));
+    assert.ok(!captured.body.includes('Zelda'));
+  });
+
+  test('scrubs tokens, emails, home paths and secret env values from the message', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    process.env.KIT_API_KEY = 'fake-env-api-key-0000';
+    try {
+      const { maybeReportError } = await freshErrorReporting();
+      const sensitive = ['FAKEoauth0123456789abcdefTOKEN', 'jane.doe@example.com', homedir(), 'fake-env-api-key-0000'];
+      const message = `Bearer ${sensitive[0]} failed for ${sensitive[1]} reading ${sensitive[2]}/exports/list.csv with ${sensitive[3]}`;
+      await maybeReportError(new Error(message), { command: 'subscribers list' });
+
+      const eventLine = captured.body.trim().split('\n')[2];
+      for (const value of sensitive) assert.ok(!eventLine.includes(value), `${value} leaked: ${eventLine}`);
+
+      const event = JSON.parse(eventLine);
+      assert.equal(event.exception.values[0].type, 'Error');
+      assert.match(event.exception.values[0].value, /^Bearer \[REDACTED\] failed for \[EMAIL\] reading \[PATH\]/);
+      assert.equal(event.release, `kit-cli@${VERSION}`);
+      assert.equal(event.tags.command, 'subscribers list');
+    } finally {
+      delete process.env.KIT_API_KEY;
+    }
+  });
+
+  test('stack frames carry package-relative paths, never the home directory', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    const { maybeReportError } = await freshErrorReporting();
+
+    function willThrow() { throw new Error('frame path check'); }
+    let thrown;
+    try { willThrow(); } catch (err) { thrown = err; }
+
+    await maybeReportError(thrown, { command: 'tags create' });
+    const eventLine = captured.body.trim().split('\n')[2];
+    assert.ok(!eventLine.includes(homedir()), eventLine);
+
+    const frames = JSON.parse(eventLine).exception.values[0].stacktrace.frames;
+    assert.equal(frames.find((f) => f.function === 'willThrow').filename, 'scripts/error-reporting.test.js');
+    for (const { filename } of frames) {
+      assert.ok(!filename.startsWith('/') && !filename.startsWith('file:'), `absolute path in frame: ${filename}`);
+    }
+  });
+
+  test('an anonymous async frame keeps its package-relative path, without the async keyword', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    const { maybeReportError } = await freshErrorReporting();
+
+    async function failsAfterAwait() { await null; throw new Error('async frame check'); }
+    async function callWith(fn) { await fn(); }
+    let thrown;
+    try { await callWith(async () => { await failsAfterAwait(); }); } catch (err) { thrown = err; }
+    assert.match(thrown.stack, /^\s*at async file:/m, 'precondition: V8 writes an anonymous async frame');
+
+    await maybeReportError(thrown, { command: 'subscribers list' });
+    const frames = JSON.parse(captured.body.trim().split('\n')[2]).exception.values[0].stacktrace.frames;
+    const anonymous = frames.filter((f) => f.function === undefined && f.filename === 'scripts/error-reporting.test.js');
+    assert.ok(anonymous.length > 0, JSON.stringify(frames));
+    for (const { filename } of frames) assert.ok(!filename.startsWith('async '), `async keyword in filename: ${filename}`);
+  });
+
+  test('the event carries no user, IP, server name, request, or environment data', async () => {
+    let captured;
+    globalThis.fetch = async (url, opts) => { captured = opts; return { ok: true, status: 200, text: async () => '{}' }; };
+    const { maybeReportError } = await freshErrorReporting();
+    await maybeReportError(new Error('Boom'), { command: 'tags create' });
+
+    const event = JSON.parse(captured.body.trim().split('\n')[2]);
+    assert.deepEqual(Object.keys(event).sort(), ['event_id', 'exception', 'platform', 'release', 'tags', 'timestamp']);
+    assert.deepEqual(Object.keys(event.tags), ['command']);
   });
 });
