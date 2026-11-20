@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { login } from '../auth.js';
 import { setApiKey, setOAuthClientId, setOAuthRedirectUri, getOAuthRedirectUri } from '../config.js';
-import { printSuccess, withErrorHandler } from '../output.js';
+import { withErrorHandler } from '../output.js';
 import { runChecks, printChecks } from './doctor.js';
 
 /**
@@ -86,7 +86,7 @@ export async function runInit({ input = stdin, output = stdout, loginFn = login 
     rl.close();
   }
 
-  if (authenticated) printSuccess('Authentication configured.');
+  if (authenticated) output.write(`${chalk.green('✓ Authentication configured.')}\n`);
 
   output.write('\n');
   output.write(`${chalk.dim('Checking your setup...')}\n`);
