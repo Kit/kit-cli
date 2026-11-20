@@ -93,22 +93,26 @@ function readAnswer(stdin) {
 
 /**
  * Shows the y/N prompt on stderr when shouldAskForConsent() allows it and
- * saves the answer. Enter, or anything but y/yes, counts as no. A closed
- * stdin saves nothing, so the user is asked again next time.
+ * saves the answer. Enter, or anything but y/yes, counts as no.
+ *
+ * Ctrl+D ends stdin for the rest of the process, so a command that reads
+ * input afterwards, like `kit init`, would never get any. A closed stdin
+ * therefore saves nothing and returns { cancelled: true }, and the caller
+ * ends the run. The user is asked again next time.
  *
  * Never throws: if the answer can't be saved, the command still runs, with
  * telemetry off.
  */
 export async function askForConsentIfNeeded(options = {}) {
   try {
-    if (!shouldAskForConsent(options)) return;
+    if (!shouldAskForConsent(options)) return { cancelled: false };
     const { stdin = process.stdin, stderr = process.stderr } = options;
 
     stderr.write(PROMPT);
     const answer = await readAnswer(stdin);
     if (answer === null) {
-      stderr.write('\n');
-      return;
+      stderr.write('\nCancelled. kit will ask again next time.\n');
+      return { cancelled: true };
     }
 
     const granted = /^y(es)?$/i.test(answer.trim());
@@ -121,4 +125,5 @@ export async function askForConsentIfNeeded(options = {}) {
   } catch {
     // Best-effort only, like the rest of telemetry.
   }
+  return { cancelled: false };
 }

@@ -48,7 +48,8 @@ export function buildProgram() {
     if (thisCommand.opts().telemetry === false) process.env.KIT_NO_TELEMETRY = '1';
     // Imported here, not statically, so --help and --version never load it.
     const { askForConsentIfNeeded } = await import('./telemetry-consent.js');
-    await askForConsentIfNeeded({ command });
+    const { cancelled } = await askForConsentIfNeeded({ command });
+    if (cancelled) process.exit(1);
   });
 
   program

@@ -134,7 +134,8 @@ describe('askForConsentIfNeeded', () => {
   test('records consent on "y", writing the prompt to stderr only', async () => {
     const { askForConsentIfNeeded, TELEMETRY_NOTICE_URL } = await freshConsent();
     const streams = terminal({ typed: 'y' });
-    await askForConsentIfNeeded({ ...FIRST_RUN, ...streams });
+    const result = await askForConsentIfNeeded({ ...FIRST_RUN, ...streams });
+    assert.deepEqual(result, { cancelled: false });
     assert.equal(getTelemetryConsent(), 'granted');
     assert.equal(streams.stdout.text(), '');
     assert.match(streams.stderr.text(), /\[y\/N\]/);
@@ -156,18 +157,79 @@ describe('askForConsentIfNeeded', () => {
     });
   }
 
-  test('records nothing when stdin closes without an answer', async () => {
+  test('cancels and records nothing when stdin closes without an answer', async () => {
     const { askForConsentIfNeeded } = await freshConsent();
-    await askForConsentIfNeeded({ ...FIRST_RUN, ...terminal({ typed: null }) });
+    const streams = terminal({ typed: null });
+    const result = await askForConsentIfNeeded({ ...FIRST_RUN, ...streams });
+    assert.deepEqual(result, { cancelled: true });
     assert.equal(getTelemetryConsent(), '');
+    assert.match(streams.stderr.text(), /Cancelled\. kit will ask again next time\.\n$/);
   });
 
   test('prints nothing and records nothing when it should not ask', async () => {
     const { askForConsentIfNeeded } = await freshConsent();
     const streams = terminal({ typed: 'y', stdinTTY: false });
-    await askForConsentIfNeeded({ ...FIRST_RUN, ...streams });
+    const result = await askForConsentIfNeeded({ ...FIRST_RUN, ...streams });
+    assert.deepEqual(result, { cancelled: false });
     assert.equal(getTelemetryConsent(), '');
     assert.equal(streams.stderr.text(), '');
+  });
+});
+
+describe('Ctrl+D at the prompt', () => {
+  // The real program reads process.stdin and checks process.stdout and
+  // process.stderr, so this swaps in a closed terminal stdin for one run.
+  test('ends the run with exit code 1 before the command does anything', async () => {
+    const savedEnv = { ...process.env };
+    const stdinDescriptor = Object.getOwnPropertyDescriptor(process, 'stdin');
+    const saved = {
+      exit: process.exit,
+      stderrWrite: process.stderr.write,
+      stdoutTTY: process.stdout.isTTY,
+      stderrTTY: process.stderr.isTTY,
+    };
+
+    const closedStdin = new PassThrough();
+    closedStdin.isTTY = true;
+    closedStdin.end();
+    let stderrText = '';
+    let exitCode;
+
+    for (const k of ['CI', 'KIT_NO_TELEMETRY', 'DO_NOT_TRACK']) delete process.env[k];
+    process.env.KIT_API_KEY = 'test-api-key';
+    process.env.KIT_API_BASE = 'https://api.test.invalid/v4';
+    config.set('telemetryConsent', '');
+    requests.length = 0;
+
+    Object.defineProperty(process, 'stdin', { value: closedStdin, configurable: true, enumerable: true });
+    process.stdout.isTTY = true;
+    process.stderr.isTTY = true;
+    process.stderr.write = (chunk) => {
+      stderrText += chunk;
+      return true;
+    };
+    process.exit = (code) => {
+      exitCode = code;
+      throw new Error('process.exit called');
+    };
+
+    try {
+      await assert.rejects(buildProgram().parseAsync(['tags', 'list'], { from: 'user' }), /process\.exit called/);
+    } finally {
+      process.exit = saved.exit;
+      process.stderr.write = saved.stderrWrite;
+      process.stdout.isTTY = saved.stdoutTTY;
+      process.stderr.isTTY = saved.stderrTTY;
+      Object.defineProperty(process, 'stdin', stdinDescriptor);
+      for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];
+      Object.assign(process.env, savedEnv);
+    }
+
+    assert.equal(exitCode, 1);
+    assert.match(stderrText, /\[y\/N\]/);
+    assert.match(stderrText, /Cancelled/);
+    assert.equal(getTelemetryConsent(), '');
+    assert.deepEqual(requests, [], 'the command never ran and nothing was sent');
   });
 });
 
