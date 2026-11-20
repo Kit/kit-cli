@@ -10,6 +10,7 @@ import {
   addPaginationOptions,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const STATUSES = ['active', 'disabled'];
 
@@ -152,16 +153,15 @@ export function webhooksCommand() {
   );
 
   // Delete webhook
-  cmd
-    .command('delete <id>')
-    .description('Delete a webhook')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'webhook ID');
-        await del(`/webhook_endpoints/${safeId}`);
-        printSuccess(`Webhook ${id} deleted.`);
-      })
-    );
+  const remove = cmd.command('delete <id>').description('Delete a webhook');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'webhook ID');
+      await confirmOrExit({ action: `delete webhook ${id}`, warning: 'This cannot be undone.' }, opts);
+      await del(`/webhook_endpoints/${safeId}`);
+      printSuccess(`Webhook ${id} deleted.`);
+    })
+  );
 
   // Rotate secret
   const rotate = cmd
@@ -189,9 +189,17 @@ export function webhooksCommand() {
     .command('revoke-previous-secret <id>')
     .description("Revoke a webhook's previous signing secret, closing the rotation window early");
   addFormatOption(revoke);
+  addForceOption(revoke);
   revoke.action(
     withErrorHandler(async (id, opts) => {
       const safeId = validatePathSegment(id, 'webhook ID');
+      await confirmOrExit(
+        {
+          action: `revoke the previous signing secret for webhook ${id}`,
+          warning: 'Receivers that still verify with it will reject new deliveries.',
+        },
+        opts
+      );
       const res = await post(`/webhook_endpoints/${safeId}/revoke_previous_secret`);
       const webhook = res.webhook_endpoint || res;
       printSuccess(`Previous secret revoked for webhook ${id}.`, opts);

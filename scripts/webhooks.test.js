@@ -186,14 +186,14 @@ describe('webhooks update', () => {
 
 describe('webhooks delete', () => {
   test('DELETEs /webhook_endpoints/{id}', async () => {
-    const res = await run(['delete', '13'], { __status: 204 });
+    const res = await run(['delete', '13', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/webhook_endpoints/13');
   });
 
   test('confirms the deletion', async () => {
-    const res = await run(['delete', '13'], { __status: 204 });
+    const res = await run(['delete', '13', '--force'], { __status: 204 });
     assert.match(res.out, /Webhook 13 deleted/);
   });
 });
@@ -236,7 +236,7 @@ describe('webhooks rotate-secret', () => {
 
 describe('webhooks revoke-previous-secret', () => {
   test('POSTs to the revoke_previous_secret endpoint with no body', async () => {
-    const res = await run(['revoke-previous-secret', '13'], { webhook_endpoint: WE });
+    const res = await run(['revoke-previous-secret', '13', '--force'], { webhook_endpoint: WE });
     const call = onlyCall(res);
     assert.equal(call.method, 'POST');
     assert.equal(call.path, '/v4/webhook_endpoints/13/revoke_previous_secret');
@@ -244,7 +244,7 @@ describe('webhooks revoke-previous-secret', () => {
   });
 
   test('confirms the revocation', async () => {
-    const res = await run(['revoke-previous-secret', '13'], { webhook_endpoint: WE });
+    const res = await run(['revoke-previous-secret', '13', '--force'], { webhook_endpoint: WE });
     assert.match(res.out, /Previous secret revoked for webhook 13/);
   });
 });

@@ -31,6 +31,7 @@
         }
       ],
       "options": [
+        "--force",
         "--format"
       ]
     },
@@ -234,7 +235,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "subscribers tags": {
       "arguments": [
@@ -313,7 +316,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "tags": {
       "arguments": [],
@@ -422,7 +427,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "tags remove-by-email": {
       "arguments": [
@@ -437,7 +444,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "forms": {
       "arguments": [],
@@ -586,7 +595,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "sequences subscribers": {
       "arguments": [
@@ -734,7 +745,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "broadcasts": {
       "arguments": [],
@@ -772,6 +785,7 @@
         "--content",
         "--description",
         "--email-template-id",
+        "--force",
         "--public",
         "--segment-ids",
         "--send-at",
@@ -791,6 +805,7 @@
         "--content",
         "--description",
         "--email-template-id",
+        "--force",
         "--no-public",
         "--public",
         "--send-at",
@@ -805,7 +820,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "broadcasts stats": {
       "arguments": [
@@ -884,7 +901,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "purchases": {
       "arguments": [],
@@ -988,7 +1007,9 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": [
+        "--force"
+      ]
     },
     "webhooks rotate-secret": {
       "arguments": [
@@ -1012,6 +1033,7 @@
         }
       ],
       "options": [
+        "--force",
         "--format"
       ]
     },
@@ -1139,7 +1161,8 @@
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk tags": {
@@ -1150,28 +1173,32 @@
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk tags add": {
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk tags remove": {
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk tags delete": {
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk forms": {
@@ -1182,7 +1209,8 @@
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk custom-fields": {
@@ -1193,14 +1221,16 @@
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "bulk custom-fields update-values": {
       "arguments": [],
       "options": [
         "--callback-url",
-        "--file"
+        "--file",
+        "--force"
       ]
     },
     "upgrade": {
@@ -1225,6 +1255,7 @@
       ],
       "options": [
         "--data",
+        "--force",
         "--query"
       ]
     },

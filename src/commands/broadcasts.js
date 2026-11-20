@@ -19,8 +19,20 @@ import {
   addSlimOption,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const BROADCAST_STATUSES = ['draft', 'scheduled', 'sending', 'completed', 'aborted'];
+
+const SCHEDULE_FORCE_DESCRIPTION =
+  'skip the confirmation prompt for --send-at (required with --send-at outside an interactive terminal)';
+
+/** The API sends to every subscriber when a broadcast has no subscriber filter. */
+function describeAudience(subscriberFilter) {
+  if (!subscriberFilter) return 'all subscribers';
+  const [{ type, ids }] = subscriberFilter;
+  const noun = type === 'tag' ? 'with tag' : 'in segment';
+  return `subscribers ${noun}${ids.length === 1 ? '' : 's'} ${ids.join(', ')}`;
+}
 
 const BROADCAST_COLUMNS = [
   { header: 'ID', accessor: (d) => d.id },
@@ -133,7 +145,7 @@ export function broadcastsCommand() {
   );
 
   // Create broadcast
-  cmd
+  const create = cmd
     .command('create')
     .description('Create a new broadcast (draft or scheduled)')
     .requiredOption('--subject <subject>', 'email subject line')
@@ -143,31 +155,41 @@ export function broadcastsCommand() {
     .option('--send-at <datetime>', 'schedule send time (ISO8601)')
     .option('--email-template-id <id>', 'email template ID')
     .option('--segment-ids <ids>', 'comma-separated segment IDs to target')
-    .option('--tag-ids <ids>', 'comma-separated tag IDs to target')
-    .action(
-      withErrorHandler(async (opts) => {
-        const body = {
-          subject: opts.subject,
-          content: opts.content,
-          description: opts.description,
-          public: opts.public || false,
-          send_at: opts.sendAt || null,
-        };
-        if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
-        if (opts.segmentIds)
-          body.subscriber_filter = [{ type: 'segment', ids: parseIdList(opts.segmentIds, 'segment ID') }];
-        if (opts.tagIds)
-          body.subscriber_filter = [{ type: 'tag', ids: parseIdList(opts.tagIds, 'tag ID') }];
+    .option('--tag-ids <ids>', 'comma-separated tag IDs to target');
+  addForceOption(create, SCHEDULE_FORCE_DESCRIPTION).action(
+    withErrorHandler(async (opts) => {
+      const body = {
+        subject: opts.subject,
+        content: opts.content,
+        description: opts.description,
+        public: opts.public || false,
+        send_at: opts.sendAt || null,
+      };
+      if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
+      if (opts.segmentIds)
+        body.subscriber_filter = [{ type: 'segment', ids: parseIdList(opts.segmentIds, 'segment ID') }];
+      if (opts.tagIds)
+        body.subscriber_filter = [{ type: 'tag', ids: parseIdList(opts.tagIds, 'tag ID') }];
 
-        const res = await post('/broadcasts', body);
-        const bc = res.broadcast || res;
-        printSuccess(`Broadcast created: ${bc.id}`);
-        printDetail(bc, DETAIL_FIELDS, opts);
-      })
-    );
+      if (opts.sendAt) {
+        await confirmOrExit(
+          {
+            action: `schedule this broadcast to send at ${opts.sendAt}`,
+            warning: `It will email ${describeAudience(body.subscriber_filter)}.`,
+          },
+          opts
+        );
+      }
+
+      const res = await post('/broadcasts', body);
+      const bc = res.broadcast || res;
+      printSuccess(`Broadcast created: ${bc.id}`);
+      printDetail(bc, DETAIL_FIELDS, opts);
+    })
+  );
 
   // Update broadcast
-  cmd
+  const update = cmd
     .command('update <id>')
     .description('Update a broadcast')
     .option('--subject <subject>', 'email subject line')
@@ -176,36 +198,45 @@ export function broadcastsCommand() {
     .option('--public', 'publish to the web')
     .option('--no-public', 'save as draft')
     .option('--send-at <datetime>', 'schedule send time (ISO8601)')
-    .option('--email-template-id <id>', 'email template ID')
-    .action(
-      withErrorHandler(async (id, opts) => {
-        const safeId = validatePathSegment(id, 'broadcast ID');
-        const body = {};
-        if (opts.subject) body.subject = opts.subject;
-        if (opts.content) body.content = opts.content;
-        if (opts.description) body.description = opts.description;
-        if (opts.public !== undefined) body.public = opts.public;
-        if (opts.sendAt) body.send_at = opts.sendAt;
-        if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
+    .option('--email-template-id <id>', 'email template ID');
+  addForceOption(update, SCHEDULE_FORCE_DESCRIPTION).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'broadcast ID');
+      const body = {};
+      if (opts.subject) body.subject = opts.subject;
+      if (opts.content) body.content = opts.content;
+      if (opts.description) body.description = opts.description;
+      if (opts.public !== undefined) body.public = opts.public;
+      if (opts.sendAt) body.send_at = opts.sendAt;
+      if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
 
-        const res = await put(`/broadcasts/${safeId}`, body);
-        const bc = res.broadcast || res;
-        printSuccess(`Broadcast ${id} updated.`);
-        printDetail(bc, DETAIL_FIELDS, opts);
-      })
-    );
+      if (opts.sendAt) {
+        await confirmOrExit(
+          {
+            action: `schedule broadcast ${id} to send at ${opts.sendAt}`,
+            warning: 'It will email its recipients, or all subscribers if it has no tag or segment filter.',
+          },
+          opts
+        );
+      }
+
+      const res = await put(`/broadcasts/${safeId}`, body);
+      const bc = res.broadcast || res;
+      printSuccess(`Broadcast ${id} updated.`);
+      printDetail(bc, DETAIL_FIELDS, opts);
+    })
+  );
 
   // Delete broadcast
-  cmd
-    .command('delete <id>')
-    .description('Delete a draft or scheduled broadcast')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'broadcast ID');
-        await del(`/broadcasts/${safeId}`);
-        printSuccess(`Broadcast ${id} deleted.`);
-      })
-    );
+  const remove = cmd.command('delete <id>').description('Delete a draft or scheduled broadcast');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'broadcast ID');
+      await confirmOrExit({ action: `delete broadcast ${id}`, warning: 'This cannot be undone.' }, opts);
+      await del(`/broadcasts/${safeId}`);
+      printSuccess(`Broadcast ${id} deleted.`);
+    })
+  );
 
   // Broadcast stats, for one broadcast or across the account
   const stats = cmd

@@ -19,6 +19,7 @@ import {
   addPaginationOptions,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 import { sequenceEmailsCommand } from './sequence-emails.js';
 
 const SEND_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -233,16 +234,15 @@ export function sequencesCommand() {
   );
 
   // Delete sequence
-  cmd
-    .command('delete <id>')
-    .description('Delete a sequence')
-    .action(
-      withErrorHandler(async (id) => {
-        const safeId = validatePathSegment(id, 'sequence ID');
-        await del(`/sequences/${safeId}`);
-        printSuccess(`Sequence ${id} deleted.`);
-      })
-    );
+  const remove = cmd.command('delete <id>').description('Delete a sequence');
+  addForceOption(remove).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'sequence ID');
+      await confirmOrExit({ action: `delete sequence ${id}`, warning: 'This cannot be undone.' }, opts);
+      await del(`/sequences/${safeId}`);
+      printSuccess(`Sequence ${id} deleted.`);
+    })
+  );
 
   // List subscribers for sequence
   const subs = cmd

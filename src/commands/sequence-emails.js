@@ -19,6 +19,7 @@ import {
   addPaginationOptions,
   withErrorHandler,
 } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const DELAY_UNITS = ['days', 'hours'];
 const SEND_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -195,17 +196,19 @@ export function sequenceEmailsCommand() {
   );
 
   // Delete sequence email
-  cmd
-    .command('delete <sequenceId> <id>')
-    .description('Delete an email from a sequence')
-    .action(
-      withErrorHandler(async (sequenceId, id) => {
-        const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
-        const safeId = validatePathSegment(id, 'email ID');
-        await del(`/sequences/${safeSeqId}/emails/${safeId}`);
-        printSuccess(`Sequence email ${id} deleted from sequence ${sequenceId}.`);
-      })
-    );
+  const remove = cmd.command('delete <sequenceId> <id>').description('Delete an email from a sequence');
+  addForceOption(remove).action(
+    withErrorHandler(async (sequenceId, id, opts) => {
+      const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
+      const safeId = validatePathSegment(id, 'email ID');
+      await confirmOrExit(
+        { action: `delete email ${id} from sequence ${sequenceId}`, warning: 'This cannot be undone.' },
+        opts
+      );
+      await del(`/sequences/${safeSeqId}/emails/${safeId}`);
+      printSuccess(`Sequence email ${id} deleted from sequence ${sequenceId}.`);
+    })
+  );
 
   return cmd;
 }

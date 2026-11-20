@@ -27,19 +27,19 @@ describe('kit api', () => {
   });
 
   test('POST sends the --data body as JSON', async () => {
-    const res = await api(['POST', '/tags', '--data', '{"name":"vip"}'], { tag: { id: 1, name: 'vip' } });
+    const res = await api(['POST', '/tags', '--data', '{"name":"vip"}', '--force'], { tag: { id: 1, name: 'vip' } });
     const call = onlyCall(res);
     assert.equal(call.method, 'POST');
     assert.deepEqual(call.body, { name: 'vip' });
   });
 
   test('PUT sends the --data body as JSON', async () => {
-    const res = await api(['PUT', '/tags/5', '--data', '{"name":"vip2"}'], { tag: { id: 5, name: 'vip2' } });
+    const res = await api(['PUT', '/tags/5', '--data', '{"name":"vip2"}', '--force'], { tag: { id: 5, name: 'vip2' } });
     assert.equal(onlyCall(res).method, 'PUT');
   });
 
   test('PATCH sends the --data body as JSON', async () => {
-    const res = await api(['PATCH', '/subscribers/1/location', '--data', '{"location":{}}'], { subscriber: {} });
+    const res = await api(['PATCH', '/subscribers/1/location', '--data', '{"location":{}}', '--force'], { subscriber: {} });
     assert.equal(onlyCall(res).method, 'PATCH');
   });
 
@@ -56,7 +56,7 @@ describe('kit api', () => {
   });
 
   test('DELETE sends no body when --data is omitted', async () => {
-    const res = await api(['DELETE', '/tags/5'], { __status: 204 });
+    const res = await api(['DELETE', '/tags/5', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.body, undefined);
@@ -92,7 +92,7 @@ describe('kit api', () => {
     ['false', 'false', false],
   ]) {
     test(`sends a falsy JSON --data value (${label}) rather than silently dropping it`, async () => {
-      const res = await api(['POST', '/tags', '--data', raw], { tag: {} });
+      const res = await api(['POST', '/tags', '--data', raw, '--force'], { tag: {} });
       const call = onlyCall(res);
       assert.equal(call.body, parsed);
     });

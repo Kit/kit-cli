@@ -84,6 +84,20 @@ describe('runInit — API key path', () => {
     assert.match(getOutput(), /API reachability/);
   });
 
+  test('writes the success message to the given output, never to the real stdout', async () => {
+    const { input, output, getOutput } = scriptedSession(['2', 'test-api-key-123']);
+    const originalLog = console.log;
+    const logged = [];
+    console.log = (...args) => logged.push(args.join(' '));
+    try {
+      await runInit({ input, output });
+    } finally {
+      console.log = originalLog;
+    }
+    assert.match(getOutput(), /Authentication configured\./);
+    assert.deepEqual(logged, []);
+  });
+
   test('rejects an empty API key', async () => {
     const { input, output } = scriptedSession(['2', '']);
     await assert.rejects(() => runInit({ input, output }), /API key is required/);

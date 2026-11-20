@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { get, post, put, patch, del, safeJsonParse, validateEnum } from '../client.js';
 import { withErrorHandler } from '../output.js';
+import { addForceOption, confirmOrExit } from '../confirm.js';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
@@ -41,17 +42,20 @@ export function apiCommand() {
     .argument('<method>', 'HTTP method: GET, POST, PUT, PATCH, or DELETE')
     .argument('<path>', 'API path, e.g. /subscribers or /tags/123')
     .option('--data <json>', 'JSON request body (ignored for GET)')
-    .option('--query <pairs>', "'&'-separated key=value query parameters, e.g. per_page=10&include=stats,subscriber_count")
-    .addHelpText(
-      'after',
-      `
-An escape hatch for endpoints without a dedicated command.
+    .option('--query <pairs>', "'&'-separated key=value query parameters, e.g. per_page=10&include=stats,subscriber_count");
+
+  addForceOption(cmd, 'skip the confirmation prompt that every method except GET shows');
+  cmd.addHelpText(
+    'after',
+    `
+An escape hatch for endpoints without a dedicated command. It can reach
+any endpoint, so every method except GET asks for confirmation first.
 
 Examples:
   kit api GET /subscribers --query per_page=10
   kit api POST /tags --data '{"name":"VIP"}'
 `
-    );
+  );
 
   cmd.action(
     withErrorHandler(async (method, path, opts) => {
@@ -66,6 +70,10 @@ Examples:
         throw new Error('--data has no effect on a GET request — GET requests never send a body.');
       }
       const body = opts.data ? safeJsonParse(opts.data, 'request body') : undefined;
+
+      if (verb !== 'GET') {
+        await confirmOrExit({ action: `send ${verb} ${fullPath} to the Kit API` }, opts);
+      }
 
       const result = await callMethod(verb, fullPath, body, query);
       console.log(JSON.stringify(result, null, 2));

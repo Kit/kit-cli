@@ -227,19 +227,19 @@ describe('sequences update', () => {
 
 describe('sequences delete', () => {
   test('DELETEs /sequences/{id}', async () => {
-    const res = await run(['delete', '23'], { __status: 204 });
+    const res = await run(['delete', '23', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/sequences/23');
   });
 
   test('confirms the deletion', async () => {
-    const res = await run(['delete', '23'], { __status: 204 });
+    const res = await run(['delete', '23', '--force'], { __status: 204 });
     assert.match(res.out, /Sequence 23 deleted/);
   });
 
   test('sends no request body', async () => {
-    const res = await run(['delete', '23'], { __status: 204 });
+    const res = await run(['delete', '23', '--force'], { __status: 204 });
     assert.equal(onlyCall(res).body, undefined);
   });
 });
@@ -377,7 +377,7 @@ describe('sequences emails update', () => {
 
 describe('sequences emails delete', () => {
   test('DELETEs /sequences/{sequenceId}/emails/{id}', async () => {
-    const res = await run(['emails', 'delete', '23', '7'], { __status: 204 });
+    const res = await run(['emails', 'delete', '23', '7', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/sequences/23/emails/7');

@@ -62,29 +62,29 @@ describe('tags update', () => {
 
 describe('tags remove-by-email', () => {
   test('DELETEs /tags/{tagId}/subscribers', async () => {
-    const res = await tags(['remove-by-email', '8', 'ada@example.com'], { __status: 204 });
+    const res = await tags(['remove-by-email', '8', 'ada@example.com', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/tags/8/subscribers');
   });
 
   test('identifies the subscriber with an email_address query parameter', async () => {
-    const res = await tags(['remove-by-email', '8', 'ada@example.com'], { __status: 204 });
+    const res = await tags(['remove-by-email', '8', 'ada@example.com', '--force'], { __status: 204 });
     assert.equal(onlyCall(res).query.email_address, 'ada@example.com');
   });
 
   test('sends no request body', async () => {
-    const res = await tags(['remove-by-email', '8', 'ada@example.com'], { __status: 204 });
+    const res = await tags(['remove-by-email', '8', 'ada@example.com', '--force'], { __status: 204 });
     assert.equal(onlyCall(res).body, undefined);
   });
 
   test('confirms the removal', async () => {
-    const res = await tags(['remove-by-email', '8', 'ada@example.com'], { __status: 204 });
+    const res = await tags(['remove-by-email', '8', 'ada@example.com', '--force'], { __status: 204 });
     assert.match(res.out, /removed from subscriber ada@example.com/);
   });
 
   test('leaves the by-ID variant on its own path', async () => {
-    const res = await tags(['remove', '8', '41'], { __status: 204 });
+    const res = await tags(['remove', '8', '41', '--force'], { __status: 204 });
     const call = onlyCall(res);
     assert.equal(call.path, '/v4/tags/8/subscribers/41');
     assert.deepEqual(call.query, {});
@@ -142,7 +142,7 @@ describe('tags subscribers', () => {
 describe('bulk tags delete', () => {
   test('DELETEs /bulk/tags', async () => {
     const path = tempJson([{ id: 1 }, { id: 2 }]);
-    const res = await bulk(['tags', 'delete', '--file', path], { tags: [{ id: 1 }, { id: 2 }] });
+    const res = await bulk(['tags', 'delete', '--file', path, '--force'], { tags: [{ id: 1 }, { id: 2 }] });
     const call = onlyCall(res);
     assert.equal(call.method, 'DELETE');
     assert.equal(call.path, '/v4/bulk/tags');
@@ -150,14 +150,14 @@ describe('bulk tags delete', () => {
 
   test('sends the file contents under a tags key', async () => {
     const path = tempJson([{ id: 1 }, { id: 2 }]);
-    const res = await bulk(['tags', 'delete', '--file', path], { tags: [] });
+    const res = await bulk(['tags', 'delete', '--file', path, '--force'], { tags: [] });
     assert.deepEqual(onlyCall(res).body, { tags: [{ id: 1 }, { id: 2 }] });
   });
 
   test('includes the callback URL when given', async () => {
     const path = tempJson([{ id: 1 }]);
     const res = await bulk(
-      ['tags', 'delete', '--file', path, '--callback-url', 'https://example.com/hook'],
+      ['tags', 'delete', '--file', path, '--callback-url', 'https://example.com/hook', '--force'],
       { tags: [] }
     );
     assert.equal(onlyCall(res).body.callback_url, 'https://example.com/hook');
@@ -165,13 +165,13 @@ describe('bulk tags delete', () => {
 
   test('omits the callback URL when not given', async () => {
     const path = tempJson([{ id: 1 }]);
-    const res = await bulk(['tags', 'delete', '--file', path], { tags: [] });
+    const res = await bulk(['tags', 'delete', '--file', path, '--force'], { tags: [] });
     assert.ok(!('callback_url' in onlyCall(res).body));
   });
 
   test('reports the success and failure counts', async () => {
     const path = tempJson([{ id: 1 }, { id: 2 }]);
-    const res = await bulk(['tags', 'delete', '--file', path], {
+    const res = await bulk(['tags', 'delete', '--file', path, '--force'], {
       tags: [{ id: 1 }],
       failures: [{ id: 2, errors: ['Not found'] }],
     });
@@ -181,12 +181,12 @@ describe('bulk tags delete', () => {
 
   test('reports an async queue when the response is empty', async () => {
     const path = tempJson([{ id: 1 }]);
-    const res = await bulk(['tags', 'delete', '--file', path], {});
+    const res = await bulk(['tags', 'delete', '--file', path, '--force'], {});
     assert.match(res.out, /Queued for async processing/);
   });
 
   test('reports a missing file clearly', async () => {
-    const res = await bulk(['tags', 'delete', '--file', '/nope/missing.json'], {});
+    const res = await bulk(['tags', 'delete', '--file', '/nope/missing.json', '--force'], {});
     assert.equal(res.calls.length, 0);
     assert.equal(res.exitCode, 1);
     assert.match(res.err, /Failed to read/);
@@ -194,7 +194,7 @@ describe('bulk tags delete', () => {
 
   test('does not disturb bulk tags create', async () => {
     const path = tempJson([{ name: 'vip' }]);
-    const res = await bulk(['tags', 'create', '--file', path], { tags: [{ id: 1, name: 'vip' }] });
+    const res = await bulk(['tags', 'create', '--file', path, '--force'], { tags: [{ id: 1, name: 'vip' }] });
     const call = onlyCall(res);
     assert.equal(call.method, 'POST');
     assert.equal(call.path, '/v4/bulk/tags');
