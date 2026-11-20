@@ -40,7 +40,7 @@ if (!process.env.KIT_CONFIG_DIR) {
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setApiKey, getApiKey, getOAuthClientId, getOAuthRedirectUri, setBaseUrl, getBaseUrl, getTelemetryEnabled } from '../src/config.js';
+import { setApiKey, getApiKey, getOAuthClientId, getOAuthRedirectUri, setBaseUrl, getBaseUrl, getTelemetryEnabled, getTelemetryConsent } from '../src/config.js';
 
 // ── setApiKey – validation (throws before writing to disk) ─────────────────
 
@@ -309,7 +309,8 @@ describe('getOAuthRedirectUri', () => {
 // ── getTelemetryEnabled – default value (read-only, no write) ──────────────
 
 describe('getTelemetryEnabled', () => {
-  test('defaults to true when never set', () => {
-    assert.equal(getTelemetryEnabled(), true);
+  test('defaults to false, with no consent recorded, when never set', () => {
+    assert.equal(getTelemetryEnabled(), false);
+    assert.equal(getTelemetryConsent(), '');
   });
 });

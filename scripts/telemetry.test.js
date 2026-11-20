@@ -11,7 +11,8 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTelemetryEnabled, setCachedAccountId } from '../src/config.js';
+import { readFileSync } from 'node:fs';
+import config, { setTelemetryEnabled } from '../src/config.js';
 
 const _originalFetch = globalThis.fetch;
 let _seq = 0;
@@ -40,16 +41,29 @@ describe('telemetryAllowed', () => {
     setTelemetryEnabled(true);
   });
 
-  test('true by default', async () => {
+  test('false by default, before the user opts in', async () => {
     delete process.env.KIT_NO_TELEMETRY;
     delete process.env.DO_NOT_TRACK;
     delete process.env.CI;
+    config.set('telemetryConsent', '');
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), false);
+  });
+
+  test('true once the user opts in', async () => {
     setTelemetryEnabled(true);
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), true);
   });
 
-  test('false when KIT_NO_TELEMETRY is set to a truthy value', async () => {
+  test('false when the user declined', async () => {
+    setTelemetryEnabled(false);
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), false);
+    setTelemetryEnabled(true);
+  });
+
+  test('false when KIT_NO_TELEMETRY is set to a truthy value, even after opting in', async () => {
     process.env.KIT_NO_TELEMETRY = '1';
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
@@ -63,25 +77,28 @@ describe('telemetryAllowed', () => {
     delete process.env.KIT_NO_TELEMETRY;
   });
 
-  test('false when DO_NOT_TRACK=1', async () => {
+  test('false when DO_NOT_TRACK=1, even after opting in', async () => {
     process.env.DO_NOT_TRACK = '1';
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
     delete process.env.DO_NOT_TRACK;
   });
 
-  test('false when CI is set to a truthy value', async () => {
+  test('false in CI when the user never opted in', async () => {
     process.env.CI = 'true';
-    const { telemetryAllowed } = await freshTelemetry();
-    assert.equal(telemetryAllowed(), false);
-    delete process.env.CI;
-  });
-
-  test('false when the telemetry config key is off', async () => {
-    setTelemetryEnabled(false);
+    config.set('telemetryConsent', '');
     const { telemetryAllowed } = await freshTelemetry();
     assert.equal(telemetryAllowed(), false);
     setTelemetryEnabled(true);
+    delete process.env.CI;
+  });
+
+  test('true in CI when the user opted in explicitly', async () => {
+    process.env.CI = 'true';
+    setTelemetryEnabled(true);
+    const { telemetryAllowed } = await freshTelemetry();
+    assert.equal(telemetryAllowed(), true);
+    delete process.env.CI;
   });
 });
 
@@ -92,7 +109,6 @@ describe('trackCommand', () => {
     delete process.env.CI;
     delete process.env.KIT_API_KEY;
     setTelemetryEnabled(true);
-    setCachedAccountId('');
   });
   after(() => { globalThis.fetch = _originalFetch; });
 
@@ -131,6 +147,18 @@ describe('trackCommand', () => {
     assert.equal(typeof props.node_version, 'string');
   });
 
+  test('TELEMETRY.md documents every field an event carries', async () => {
+    const getCaptured = mockSegmentFetch();
+    const { trackCommand, flushTelemetry } = await freshTelemetry();
+    trackCommand({ command: 'tags create', status: 'failure', durationMs: 7, statusCode: 422 });
+    await flushTelemetry({ timeout: 2000 });
+    const event = getCaptured().batch[0];
+    const notice = readFileSync(new URL('../TELEMETRY.md', import.meta.url), 'utf8');
+    for (const field of ['anonymousId', ...Object.keys(event.properties)]) {
+      assert.ok(notice.includes(`| \`${field}\` |`), `TELEMETRY.md has no row for \`${field}\``);
+    }
+  });
+
   test('falls back to a generic event name for an unmapped command', async () => {
     const getCaptured = mockSegmentFetch();
     const { trackCommand, flushTelemetry } = await freshTelemetry();
@@ -139,24 +167,36 @@ describe('trackCommand', () => {
     assert.equal(getCaptured().batch[0].event, 'Unknown Command Run');
   });
 
-  test('includes the cached account_id when one is already known', async () => {
-    setCachedAccountId('acct_42');
-    const getCaptured = mockSegmentFetch();
+  test('never sends a Kit account ID or looks one up, even when credentials exist', async () => {
+    process.env.KIT_API_KEY = 'test-api-key';
+    const urls = [];
+    let captured;
+    globalThis.fetch = async (url, opts) => {
+      urls.push(String(url));
+      captured = JSON.parse(opts.body);
+      return { ok: true, status: 200, statusText: 'OK', text: async () => '{}', json: async () => ({}) };
+    };
     const { trackCommand, flushTelemetry } = await freshTelemetry();
     trackCommand({ command: 'account', status: 'success', durationMs: 1 });
     await flushTelemetry({ timeout: 2000 });
-    assert.equal(getCaptured().batch[0].properties.account_id, 'acct_42');
-    setCachedAccountId('');
+    delete process.env.KIT_API_KEY;
+
+    const event = captured.batch[0];
+    assert.ok(!('account_id' in event.properties));
+    assert.ok(!('userId' in event), 'events identify the install, not a user');
+    assert.match(event.anonymousId, /^[0-9a-f-]{36}$/);
+    assert.deepEqual(urls.filter((u) => !u.includes('segment.io')), []);
   });
 
-  test('omits account_id when none is cached and no credentials exist', async () => {
-    setCachedAccountId('');
-    delete process.env.KIT_API_KEY;
-    const getCaptured = mockSegmentFetch();
+  test('sends nothing before the user opts in', async () => {
+    let called = false;
+    globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
+    config.set('telemetryConsent', '');
     const { trackCommand, flushTelemetry } = await freshTelemetry();
     trackCommand({ command: 'account', status: 'success', durationMs: 1 });
-    await flushTelemetry({ timeout: 2000 });
-    assert.ok(!('account_id' in getCaptured().batch[0].properties));
+    await flushTelemetry({ timeout: 300 });
+    assert.equal(called, false);
+    setTelemetryEnabled(true);
   });
 
   test('sends nothing when telemetry is disabled', async () => {

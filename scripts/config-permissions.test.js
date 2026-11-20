@@ -1,7 +1,6 @@
 /**
- * Tests for the cached-account-ID wiring in src/config.js: setApiKey() and
- * clearTokens() both clear it, and neither leaves the config file world-
- * readable in the process.
+ * Tests that config writes in src/config.js keep the config file owner-only,
+ * and that a Kit account ID cached by an earlier version is dropped on load.
  *
  * scripts/config.test.js states a "no writing tests" policy for itself, so
  * these live in their own file instead of there. Like every config-writing
@@ -10,13 +9,22 @@
  * and scripts/run-single-test.js (npm test / npm run test:file --) provide
  * — always use one of those two entry points, never a bare `node --test`,
  * for any file that writes to config.
+ *
+ * config.js is imported dynamically, after the stale config file below is
+ * written, because its cleanup runs once at module load.
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
-import config, { setApiKey, setBaseUrl, clearTokens, setCachedAccountId, getCachedAccountId } from '../src/config.js';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-describe('account ID cache clearing', () => {
+const configDir = process.env.KIT_CONFIG_DIR;
+mkdirSync(configDir, { recursive: true });
+writeFileSync(join(configDir, 'config.json'), JSON.stringify({ accountId: 'acct_legacy', installId: 'install-1' }));
+
+const { default: config, setApiKey, clearTokens } = await import('../src/config.js');
+
+describe('config file permissions', () => {
   let snap;
 
   before(() => {
@@ -25,7 +33,6 @@ describe('account ID cache clearing', () => {
       accessToken: config.get('accessToken'),
       refreshToken: config.get('refreshToken'),
       tokenExpiresAt: config.get('tokenExpiresAt'),
-      accountId: config.get('accountId'),
     };
   });
 
@@ -34,19 +41,6 @@ describe('account ID cache clearing', () => {
     config.set('accessToken', snap.accessToken);
     config.set('refreshToken', snap.refreshToken);
     config.set('tokenExpiresAt', snap.tokenExpiresAt);
-    config.set('accountId', snap.accountId);
-  });
-
-  test('setApiKey clears a cached account ID', () => {
-    setCachedAccountId('acct_1');
-    setApiKey('a-new-key');
-    assert.equal(getCachedAccountId(), '');
-  });
-
-  test('clearTokens clears a cached account ID', () => {
-    setCachedAccountId('acct_2');
-    clearTokens();
-    assert.equal(getCachedAccountId(), '');
   });
 
   test('setApiKey leaves the config file at 0600, not the looser mode Conf defaults to', () => {
@@ -62,19 +56,12 @@ describe('account ID cache clearing', () => {
     const mode = statSync(config.path).mode & 0o777;
     assert.equal(mode.toString(8), '600');
   });
+});
 
-  test('setCachedAccountId treats null and undefined as empty, not the literal strings', () => {
-    setCachedAccountId(null);
-    assert.equal(getCachedAccountId(), '');
-    setCachedAccountId(undefined);
-    assert.equal(getCachedAccountId(), '');
-  });
-
-  test('setBaseUrl clears a cached account ID', () => {
-    const savedBaseUrl = config.get('baseUrl');
-    setCachedAccountId('acct_3');
-    setBaseUrl('https://api.example.com/v4');
-    assert.equal(getCachedAccountId(), '');
-    config.set('baseUrl', savedBaseUrl);
+describe('legacy account ID cleanup', () => {
+  test('drops an account ID an earlier version cached, and keeps the rest', () => {
+    const stored = JSON.parse(readFileSync(config.path, 'utf8'));
+    assert.ok(!('accountId' in stored));
+    assert.equal(stored.installId, 'install-1');
   });
 });

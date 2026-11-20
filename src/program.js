@@ -39,14 +39,24 @@ export { VERSION };
 export function buildProgram() {
   const program = new Command();
 
-  program.hook('preAction', (_thisCommand, actionCommand) => {
-    setCurrentCommand(commandPath(actionCommand));
+  program.hook('preAction', async (thisCommand, actionCommand) => {
+    const command = commandPath(actionCommand);
+    setCurrentCommand(command);
+    // The flag means the same as KIT_NO_TELEMETRY=1 for this run, so
+    // telemetry, error reporting, and the consent prompt all honor it through
+    // the one check in telemetry-consent.js.
+    if (thisCommand.opts().telemetry === false) process.env.KIT_NO_TELEMETRY = '1';
+    // Imported here, not statically, so --help and --version never load it.
+    const { askForConsentIfNeeded } = await import('./telemetry-consent.js');
+    const { cancelled } = await askForConsentIfNeeded({ command });
+    if (cancelled) process.exit(1);
   });
 
   program
     .name('kit')
     .description('CLI for the Kit (ConvertKit) email marketing API (V4)')
-    .version(VERSION);
+    .version(VERSION)
+    .option('--no-telemetry', 'turn off usage data and error reports for this run');
 
   program.addHelpText('before', `${chalk.hex('#44B1FF').bold('kit')} — CLI for Kit (ConvertKit)\n`);
 

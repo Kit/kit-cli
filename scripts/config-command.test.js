@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { configCommand } from '../src/commands/account.js';
 import { tagsCommand } from '../src/commands/tags.js';
 import { runCommand, onlyCall } from './helpers.js';
-import { getTelemetryEnabled, setTelemetryEnabled, getPerPage, setPerPage } from '../src/config.js';
+import config, { getTelemetryEnabled, getTelemetryConsent, getPerPage, setPerPage } from '../src/config.js';
 
 const cfg = (argv) => runCommand(configCommand, argv);
 
@@ -22,17 +22,19 @@ describe('config set-per-page', () => {
 });
 
 describe('config set-telemetry', () => {
-  after(() => setTelemetryEnabled(true)); // restore the default for later tests in this run
+  after(() => config.set('telemetryConsent', '')); // restore "not asked yet" for later tests in this run
 
-  test('true enables telemetry', async () => {
+  test('true records consent', async () => {
     const res = await cfg(['set-telemetry', 'true']);
     assert.equal(getTelemetryEnabled(), true);
+    assert.equal(getTelemetryConsent(), 'granted');
     assert.match(res.out, /Telemetry enabled/);
   });
 
-  test('false disables telemetry', async () => {
+  test('false records a refusal', async () => {
     const res = await cfg(['set-telemetry', 'false']);
     assert.equal(getTelemetryEnabled(), false);
+    assert.equal(getTelemetryConsent(), 'denied');
     assert.match(res.out, /Telemetry disabled/);
   });
 
@@ -43,9 +45,18 @@ describe('config set-telemetry', () => {
 });
 
 describe('config show', () => {
-  test('includes a telemetry line', async () => {
+  after(() => config.set('telemetryConsent', ''));
+
+  test('says telemetry is off and not asked yet on a fresh install', async () => {
+    config.set('telemetryConsent', '');
     const res = await cfg(['show']);
-    assert.match(res.out, /telemetry/i);
+    assert.match(res.out, /telemetry\s+off \(not asked yet\)/);
+  });
+
+  test('says telemetry is on after the user opts in', async () => {
+    config.set('telemetryConsent', 'granted');
+    const res = await cfg(['show']);
+    assert.match(res.out, /telemetry\s+on$/m);
   });
 });
 

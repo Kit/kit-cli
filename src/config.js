@@ -52,10 +52,10 @@ const config = new Conf({
     updateCheckedAt: { type: 'number', default: 0 }, // unix ms
     updateLatestVersion: { type: 'string', default: '' },
     updateLatestPackage: { type: 'string', default: '' },
-    telemetry:      { type: 'boolean', default: true },
+    // '' until the user answers the first-run prompt or runs
+    // `kit config set-telemetry`. Telemetry stays off until 'granted'.
+    telemetryConsent: { type: 'string', default: '', enum: ['', 'granted', 'denied'] },
     installId:      { type: 'string', default: '' },
-    accountId:      { type: 'string', default: '' },
-    telemetryNoticeShown: { type: 'boolean', default: false },
   },
 });
 
@@ -64,6 +64,27 @@ try {
   chmodSync(config.path, 0o600);
 } catch {
   // May fail on Windows or if file doesn't exist yet — non-fatal
+}
+
+// Cleans up keys that earlier versions wrote:
+//
+// - `telemetry` defaulted to true, so a stored true doesn't mean the user
+//   agreed to anything. Only an explicit false carries over, as a refusal.
+//   Every other install is asked again.
+// - `telemetryNoticeShown` belonged to the opt-out notice the prompt replaced.
+// - `accountId` was cached for telemetry, which no longer sends it.
+try {
+  if (config.has('telemetry')) {
+    if (config.get('telemetry') === false && !config.get('telemetryConsent')) {
+      config.set('telemetryConsent', 'denied');
+    }
+    config.delete('telemetry');
+  }
+  for (const key of ['telemetryNoticeShown', 'accountId']) {
+    if (config.has(key)) config.delete(key);
+  }
+} catch {
+  // A read-only config file shouldn't stop the CLI from running.
 }
 
 /** One Keychain item per config profile: the resolved config directory
@@ -202,7 +223,6 @@ export function setBaseUrl(url) {
     throw new Error('Base URL must use http or https.');
   }
   config.set('baseUrl', normalizeBaseUrl(url));
-  clearCachedAccountId();
 }
 
 // --- API key ---
@@ -222,9 +242,7 @@ export function setApiKey(key) {
     throw new Error('API key contains invalid control characters.');
   }
   writeSecretField('apiKey', key.trim());
-  // clearCachedAccountId() already calls secureConfig() itself; no need to
-  // repeat the chmod here.
-  clearCachedAccountId();
+  secureConfig();
 }
 
 // --- OAuth client ID ---
@@ -274,9 +292,7 @@ export function setTokens(accessToken, refreshToken, createdAt, expiresIn) {
 export function clearTokens() {
   writeSecretFields({ accessToken: '', refreshToken: '' });
   config.set('tokenExpiresAt', 0);
-  // clearCachedAccountId() already calls secureConfig() itself; no need to
-  // repeat the chmod here.
-  clearCachedAccountId();
+  secureConfig();
 }
 
 // --- Preferences ---
@@ -332,25 +348,22 @@ export function setCachedLatestVersion(version, packageName) {
 
 // --- Telemetry ---
 //
-// One combined opt-out for both usage telemetry and error reporting (see
-// src/telemetry.js and src/error-reporting.js). Mirrors the updateCheck
-// preference above: a config key, plus KIT_NO_TELEMETRY for a single
-// invocation, CI, or containers — see telemetryAllowed() in telemetry.js.
+// One combined opt-in for both usage telemetry and error reporting (see
+// src/telemetry.js and src/error-reporting.js). Off until the user opts in;
+// KIT_NO_TELEMETRY, DO_NOT_TRACK and --no-telemetry still turn it off for a
+// single invocation — see telemetryAllowed() in telemetry-consent.js.
+
+/** '' (not asked yet), 'granted', or 'denied'. */
+export function getTelemetryConsent() {
+  return config.get('telemetryConsent');
+}
 
 export function getTelemetryEnabled() {
-  return config.get('telemetry');
+  return getTelemetryConsent() === 'granted';
 }
 
 export function setTelemetryEnabled(enabled) {
-  config.set('telemetry', Boolean(enabled));
-}
-
-export function getTelemetryNoticeShown() {
-  return config.get('telemetryNoticeShown');
-}
-
-export function setTelemetryNoticeShown() {
-  config.set('telemetryNoticeShown', true);
+  config.set('telemetryConsent', enabled ? 'granted' : 'denied');
 }
 
 /**
@@ -364,50 +377,6 @@ export function getOrCreateInstallId() {
   const id = randomUUID();
   config.set('installId', id);
   return id;
-}
-
-/**
- * The authenticated account's ID, cached so telemetry looks it up at most
- * once per set of credentials rather than on every command. Cleared by
- * setApiKey, setBaseUrl, clearTokens, and login() (in auth.js) — covering a
- * new API key, a new target environment, an explicit logout, and a fresh
- * OAuth login.
- *
- * Known gap, accepted rather than engineered around: switching accounts via
- * the KIT_API_KEY env var, or switching environments via the KIT_API_BASE
- * env var, does not clear this cache — env vars for a single invocation
- * bypass every setter in this module, including setApiKey/setBaseUrl above,
- * so there is no function call to hook. A cached ID could then be
- * misattributed until the cache is next cleared by one of the paths above.
- * Low-harm since this only affects anonymous usage-analytics attribution,
- * never anything the CLI itself does with the value — but real, so it's
- * written down here rather than implied away.
- */
-export function getCachedAccountId() {
-  return config.get('accountId') || '';
-}
-
-export function setCachedAccountId(id) {
-  config.set('accountId', id == null ? '' : String(id));
-  secureConfig();
-}
-
-/**
- * Exported (unlike the module-private uses in setApiKey/clearTokens above)
- * so login() in auth.js can call it too — starting a fresh OAuth flow is the
- * one case setTokens() itself deliberately doesn't cover, since setTokens()
- * also runs on routine token refresh, where clearing would be wrong.
- *
- * Calls secureConfig() itself, deliberately, rather than trusting every
- * present and future call site to remember to call it last: an earlier
- * version of this function didn't, and a config.set() after it silently
- * undid a chmod a caller had already made. Making this function respect its
- * own security invariant instead of depending on caller ordering is what
- * actually closes that class of bug, not getting the order right once.
- */
-export function clearCachedAccountId() {
-  config.set('accountId', '');
-  secureConfig();
 }
 
 // --- Misc ---
@@ -431,9 +400,15 @@ export function getAll() {
     defaultFormat:   getDefaultFormat(),
     perPage:         getPerPage(),
     updateCheck:     getUpdateCheckEnabled(),
-    telemetry:       getTelemetryEnabled(),
+    telemetry:       telemetryLabel(),
     configPath:      config.path,
   };
+}
+
+function telemetryLabel() {
+  const consent = getTelemetryConsent();
+  if (consent === 'granted') return 'on';
+  return consent === 'denied' ? 'off' : 'off (not asked yet)';
 }
 
 function credentialStoreLabel() {
