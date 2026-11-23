@@ -557,8 +557,8 @@ SLA.
 Found a bug or have a feature request for the CLI itself? [Open an
 issue](https://github.com/imjohnbo/kit-cli/issues).
 
-For help with your Kit account, subscribers, or the API, use Kit's own
-support channels — this project isn't an official Kit product (yet).
+For help with your Kit account, subscribers, or the API, use Kit's own support
+channels.
 
 ## Using with AI agents
 
