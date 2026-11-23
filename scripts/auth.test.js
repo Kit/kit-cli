@@ -5,12 +5,13 @@
  * under it are covered on their own: token refresh, the browser-launch
  * command, and the local OAuth callback server.
  */
-import { test, describe, before, after } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
 import { refreshAccessToken, browserCommand, openBrowser, waitForCallback } from '../src/auth.js';
-import config, { setOAuthClientId } from '../src/config.js';
-import { oauthSnapshot, restoreOAuth, capture } from './helpers.js';
+import { loginCommand } from '../src/commands/auth.js';
+import config, { setOAuthClientId, DEFAULT_OAUTH_CLIENT_ID } from '../src/config.js';
+import { oauthSnapshot, restoreOAuth, capture, runCommand } from './helpers.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -60,16 +61,85 @@ describe('refreshAccessToken', () => {
   });
 });
 
-describe('loginCommand error handling', () => {
-  test('routes a missing-client-ID error through withErrorHandler, not a direct process.exit', async () => {
-    const { loginCommand } = await import('../src/commands/auth.js');
-    const { runCommand } = await import('./helpers.js');
+describe('loginCommand', () => {
+  let savedEnv, savedClientId, savedRedirectUri;
+
+  before(() => {
+    savedEnv = { clientId: process.env.KIT_CLIENT_ID, redirectUri: process.env.KIT_REDIRECT_URI };
+    savedClientId = config.get('oauthClientId');
+    savedRedirectUri = config.get('oauthRedirectUri');
+  });
+
+  beforeEach(() => {
     delete process.env.KIT_CLIENT_ID;
-    const res = await runCommand(loginCommand, []);
+    delete process.env.KIT_REDIRECT_URI;
+    config.set('oauthClientId', '');
+    config.set('oauthRedirectUri', '');
+  });
+
+  after(() => {
+    for (const [name, value] of [['KIT_CLIENT_ID', savedEnv.clientId], ['KIT_REDIRECT_URI', savedEnv.redirectUri]]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    config.set('oauthClientId', savedClientId);
+    config.set('oauthRedirectUri', savedRedirectUri);
+  });
+
+  /** Runs `kit login <argv>` with a fake login, and resolves with the client ID it was given. */
+  async function runLogin(argv = [], loginFn) {
+    let usedClientId;
+    const fakeLogin = loginFn || (async (clientId) => { usedClientId = clientId; });
+    const res = await runCommand(() => loginCommand({ loginFn: fakeLogin }), argv);
+    return { ...res, usedClientId };
+  }
+
+  test('with nothing configured, logs in through the Kit CLI app on the loopback redirect', async () => {
+    const res = await runLogin();
+    assert.equal(res.exitCode, undefined, res.err);
+    assert.equal(res.usedClientId, DEFAULT_OAUTH_CLIENT_ID);
+    assert.match(res.out, /Redirect URI: http:\/\/127\.0\.0\.1:9876\/callback/);
+    assert.match(res.out, /Authenticated with Kit successfully/);
+    assert.equal(config.get('oauthClientId'), '', 'the default is not written to config');
+  });
+
+  test('--client-id overrides the default and is saved for token refreshes', async () => {
+    const res = await runLogin(['--client-id', 'flag-client-id']);
+    assert.equal(res.usedClientId, 'flag-client-id');
+    assert.equal(config.get('oauthClientId'), 'flag-client-id');
+  });
+
+  test('--client-id wins over KIT_CLIENT_ID', async () => {
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    const res = await runLogin(['--client-id', 'flag-client-id']);
+    assert.equal(res.usedClientId, 'flag-client-id');
+  });
+
+  test('uses KIT_CLIENT_ID without saving it', async () => {
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    const res = await runLogin();
+    assert.equal(res.usedClientId, 'env-client-id');
+    assert.equal(config.get('oauthClientId'), '');
+  });
+
+  test('uses a saved client ID', async () => {
+    config.set('oauthClientId', 'saved-client-id');
+    const res = await runLogin();
+    assert.equal(res.usedClientId, 'saved-client-id');
+  });
+
+  test('prints a KIT_REDIRECT_URI override', async () => {
+    process.env.KIT_REDIRECT_URI = 'https://shim.example.com/callback';
+    const res = await runLogin();
+    assert.match(res.out, /Redirect URI: https:\/\/shim\.example\.com\/callback/);
+  });
+
+  test('routes a login failure through withErrorHandler, not a direct process.exit', async () => {
+    const res = await runLogin([], async () => { throw new Error('Authorization failed: access_denied'); });
     assert.equal(res.exitCode, 1);
     // The "Error: " prefix only appears via printError()'s generic-Error
     // formatting, which only runs when withErrorHandler is in the call path.
-    assert.match(res.err, /^Error: Client ID required/);
+    assert.match(res.err, /^Error: Login failed: Authorization failed: access_denied/);
   });
 });
 

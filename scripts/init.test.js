@@ -30,11 +30,11 @@
  * await between prompts a chance to attach the next listener first — the
  * same way a human typing answers one at a time naturally would.
  */
-import { test, describe, before, after } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { runInit } from '../src/commands/init.js';
-import config, { getApiKey, getOAuthClientId, getOAuthRedirectUri } from '../src/config.js';
+import config, { getApiKey, DEFAULT_OAUTH_CLIENT_ID } from '../src/config.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -105,41 +105,57 @@ describe('runInit — API key path', () => {
 });
 
 describe('runInit — OAuth path', () => {
-  let savedClientId, savedRedirectUri;
+  let savedEnvClientId, savedClientId, savedRedirectUri;
   before(() => {
+    savedEnvClientId = process.env.KIT_CLIENT_ID;
     savedClientId = config.get('oauthClientId');
     savedRedirectUri = config.get('oauthRedirectUri');
   });
+  beforeEach(() => {
+    delete process.env.KIT_CLIENT_ID;
+    config.set('oauthClientId', '');
+    config.set('oauthRedirectUri', '');
+  });
   after(() => {
+    if (savedEnvClientId === undefined) delete process.env.KIT_CLIENT_ID;
+    else process.env.KIT_CLIENT_ID = savedEnvClientId;
     config.set('oauthClientId', savedClientId);
     config.set('oauthRedirectUri', savedRedirectUri);
   });
 
-  test('saves the client ID and redirect URI, then calls the login function', async () => {
-    config.set('oauthRedirectUri', '');
+  test('logs in through the Kit CLI app without asking for a client ID or redirect URI', async () => {
     let loginCalledWith;
     const loginFn = async (clientId) => { loginCalledWith = clientId; };
-    const { input, output } = scriptedSession(['1', 'test-client-id', 'https://example.com/callback']);
+    const { input, output, getOutput } = scriptedSession(['1']);
     await runInit({ input, output, loginFn });
-    assert.equal(loginCalledWith, 'test-client-id');
-    assert.equal(getOAuthClientId(), 'test-client-id');
-    assert.equal(getOAuthRedirectUri(), 'https://example.com/callback');
+    assert.equal(loginCalledWith, DEFAULT_OAUTH_CLIENT_ID);
+    assert.doesNotMatch(getOutput(), /client ID|redirect URI/i);
+    assert.match(getOutput(), /Authentication configured\./);
+    assert.equal(config.get('oauthClientId'), '');
+    assert.equal(config.get('oauthRedirectUri'), '');
   });
 
-  test('skips the redirect URI prompt when one is already configured', async () => {
-    config.set('oauthRedirectUri', 'https://existing.example.com/callback');
-    let loginCalled = false;
-    const loginFn = async () => { loginCalled = true; };
-    const { input, output } = scriptedSession(['1', 'test-client-id']);
+  test('logs in through a saved client ID', async () => {
+    config.set('oauthClientId', 'saved-client-id');
+    let loginCalledWith;
+    const loginFn = async (clientId) => { loginCalledWith = clientId; };
+    const { input, output } = scriptedSession(['1']);
     await runInit({ input, output, loginFn });
-    assert.ok(loginCalled);
-    assert.equal(getOAuthRedirectUri(), 'https://existing.example.com/callback');
+    assert.equal(loginCalledWith, 'saved-client-id');
+  });
+
+  test('logs in through KIT_CLIENT_ID', async () => {
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    let loginCalledWith;
+    const loginFn = async (clientId) => { loginCalledWith = clientId; };
+    const { input, output } = scriptedSession(['1']);
+    await runInit({ input, output, loginFn });
+    assert.equal(loginCalledWith, 'env-client-id');
   });
 
   test('surfaces a login failure as a thrown error', async () => {
-    config.set('oauthRedirectUri', 'https://existing.example.com/callback');
     const loginFn = async () => { throw new Error('Authorization failed: access_denied'); };
-    const { input, output } = scriptedSession(['1', 'test-client-id']);
+    const { input, output } = scriptedSession(['1']);
     await assert.rejects(() => runInit({ input, output, loginFn }), /Authorization failed/);
   });
 

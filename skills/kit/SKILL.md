@@ -55,15 +55,15 @@ says so and points back at the GitHub install.
 
 Check the `oauthToken` and `apiKey` fields from the config output above.
 
-**OAuth (preferred):** If `oauthToken` shows `(not logged in)`, the user needs to authenticate via OAuth. Ask for their OAuth client ID (from [Kit Developer Settings](https://app.kit.com/account_settings/developer_settings)) and redirect URI, then run:
+**OAuth (preferred):** If `oauthToken` shows `(not logged in)`, the user needs to authenticate via OAuth. Nothing needs to be set up first. Run this, which opens the user's browser and waits for them to approve access:
 
 ```
-kit config set-client-id <their-client-id>
-kit config set-redirect-uri <their-redirect-uri>
 kit login
 ```
 
-**API key (fallback):** If the user only has an API key (no OAuth app), run:
+Only pass `--client-id <id>` if the user says they want to use their own OAuth app instead of the Kit CLI app.
+
+**API key (fallback):** If the user only has an API key, run:
 
 ```
 kit config set-api-key <their-key>
@@ -89,8 +89,8 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit account email-stats` — Lifetime email stats
 - `kit account growth-stats [--starting <date>] [--ending <date>]` — Subscriber growth stats
 - `kit config show` — Show full config and auth status
-- `kit config set-client-id <id>` — Save OAuth client ID
-- `kit config set-redirect-uri <uri>` — Save OAuth redirect URI
+- `kit config set-client-id <id>` — Use your own OAuth app instead of the Kit CLI app
+- `kit config set-redirect-uri <uri>` — Change the OAuth redirect URI (only needed with your own app)
 - `kit config set-api-key <key>` — Save API key
 - `kit config set-format <table|json>` — Change output format
 - `kit config set-per-page <n>` — Change default page size

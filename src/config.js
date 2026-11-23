@@ -245,20 +245,28 @@ export function setApiKey(key) {
   secureConfig();
 }
 
-// --- OAuth client ID ---
+// --- OAuth client ---
+//
+// `kit login` uses Kit's own production app unless KIT_CLIENT_ID, `--client-id`
+// or `kit config set-client-id` names another one, such as a staging app. It is
+// a public PKCE client with no secret, so its ID is safe to ship.
+
+export const DEFAULT_OAUTH_CLIENT_ID = 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo';
+
+// The app's only registered redirect. Must match the host and port that
+// waitForCallback() in auth.js listens on.
+export const DEFAULT_OAUTH_REDIRECT_URI = 'http://127.0.0.1:9876/callback';
 
 export function getOAuthClientId() {
-  return process.env.KIT_CLIENT_ID || config.get('oauthClientId');
+  return process.env.KIT_CLIENT_ID || config.get('oauthClientId') || DEFAULT_OAUTH_CLIENT_ID;
 }
 
 export function setOAuthClientId(id) {
   config.set('oauthClientId', id.trim());
 }
 
-// --- OAuth redirect URI ---
-
 export function getOAuthRedirectUri() {
-  return process.env.KIT_REDIRECT_URI || config.get('oauthRedirectUri') || '';
+  return process.env.KIT_REDIRECT_URI || config.get('oauthRedirectUri') || DEFAULT_OAUTH_REDIRECT_URI;
 }
 
 export function setOAuthRedirectUri(uri) {
@@ -394,7 +402,7 @@ export function getAll() {
     baseUrl:         getBaseUrl(),
     apiKey:          getApiKey() ? '****' + getApiKey().slice(-4) : '(not set)',
     credentialStore: credentialStoreLabel(),
-    oauthClientId:   getOAuthClientId() || '(not set)',
+    oauthClientId:   getOAuthClientId(),
     oauthRedirectUri: getOAuthRedirectUri(),
     oauthToken:      oauthStatus,
     defaultFormat:   getDefaultFormat(),

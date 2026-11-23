@@ -1,9 +1,8 @@
 /**
  * Tests for src/config.js
  *
- * Only tests that do NOT write to the config file are included here, so the
- * suite is safe to run in any environment without polluting the developer's
- * stored credentials.  Writing tests are intentionally omitted.
+ * Some tests write to the config file, so this file only runs against a
+ * scratch KIT_CONFIG_DIR. See the guard below.
  */
 
 // Self-protecting against KIT_CREDENTIAL_STORE regardless of how this file is
@@ -38,9 +37,13 @@ if (!process.env.KIT_CONFIG_DIR) {
   process.exit(1);
 }
 
-import { test, describe, before, after } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setApiKey, getApiKey, getOAuthClientId, getOAuthRedirectUri, setBaseUrl, getBaseUrl, getTelemetryEnabled, getTelemetryConsent } from '../src/config.js';
+import config, {
+  setApiKey, getApiKey, setBaseUrl, getBaseUrl, getTelemetryEnabled, getTelemetryConsent, getAll,
+  getOAuthClientId, setOAuthClientId, getOAuthRedirectUri, setOAuthRedirectUri,
+  DEFAULT_OAUTH_CLIENT_ID, DEFAULT_OAUTH_REDIRECT_URI,
+} from '../src/config.js';
 
 // ── setApiKey – validation (throws before writing to disk) ─────────────────
 
@@ -250,59 +253,89 @@ describe('getApiKey', () => {
   });
 });
 
-// ── getOAuthClientId – environment variable override ──────────────────────
+// ── OAuth client ID and redirect URI: defaults and overrides ───────────────
 
-describe('getOAuthClientId', () => {
-  let _saved;
+/** Clears `envVar` and `configKey` for each test, then puts both back. */
+function isolateSetting(envVar, configKey) {
+  let savedEnv, savedConfig;
 
   before(() => {
-    _saved = process.env.KIT_CLIENT_ID;
-    delete process.env.KIT_CLIENT_ID;
+    savedEnv = process.env[envVar];
+    savedConfig = config.get(configKey);
+  });
+
+  beforeEach(() => {
+    delete process.env[envVar];
+    config.set(configKey, '');
   });
 
   after(() => {
-    if (_saved !== undefined) {
-      process.env.KIT_CLIENT_ID = _saved;
-    } else {
-      delete process.env.KIT_CLIENT_ID;
-    }
+    if (savedEnv === undefined) delete process.env[envVar];
+    else process.env[envVar] = savedEnv;
+    config.set(configKey, savedConfig);
+  });
+}
+
+describe('getOAuthClientId', () => {
+  isolateSetting('KIT_CLIENT_ID', 'oauthClientId');
+
+  test('defaults to the production Kit CLI app', () => {
+    assert.equal(getOAuthClientId(), 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo');
+    assert.equal(getOAuthClientId(), DEFAULT_OAUTH_CLIENT_ID);
   });
 
-  test('returns KIT_CLIENT_ID env var when set', () => {
-    process.env.KIT_CLIENT_ID = 'client-id-abc';
-    assert.equal(getOAuthClientId(), 'client-id-abc');
-    delete process.env.KIT_CLIENT_ID;
+  test('a saved client ID overrides the default', () => {
+    setOAuthClientId('  saved-client-id  ');
+    assert.equal(getOAuthClientId(), 'saved-client-id');
+  });
+
+  test('KIT_CLIENT_ID overrides the default', () => {
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    assert.equal(getOAuthClientId(), 'env-client-id');
+  });
+
+  test('KIT_CLIENT_ID overrides a saved client ID', () => {
+    setOAuthClientId('saved-client-id');
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    assert.equal(getOAuthClientId(), 'env-client-id');
+  });
+
+  test('an empty KIT_CLIENT_ID falls through to the default', () => {
+    process.env.KIT_CLIENT_ID = '';
+    assert.equal(getOAuthClientId(), DEFAULT_OAUTH_CLIENT_ID);
   });
 });
 
-// ── getOAuthRedirectUri – environment variable override ───────────────────
-
 describe('getOAuthRedirectUri', () => {
-  let _saved;
+  isolateSetting('KIT_REDIRECT_URI', 'oauthRedirectUri');
 
-  before(() => {
-    _saved = process.env.KIT_REDIRECT_URI;
-    delete process.env.KIT_REDIRECT_URI;
+  test('defaults to the loopback callback the CLI listens on', () => {
+    assert.equal(getOAuthRedirectUri(), 'http://127.0.0.1:9876/callback');
+    assert.equal(getOAuthRedirectUri(), DEFAULT_OAUTH_REDIRECT_URI);
   });
 
-  after(() => {
-    if (_saved !== undefined) {
-      process.env.KIT_REDIRECT_URI = _saved;
-    } else {
-      delete process.env.KIT_REDIRECT_URI;
-    }
+  test('a saved redirect URI overrides the default', () => {
+    setOAuthRedirectUri('https://shim.example.com/callback');
+    assert.equal(getOAuthRedirectUri(), 'https://shim.example.com/callback');
   });
 
-  test('returns KIT_REDIRECT_URI env var when set', () => {
+  test('KIT_REDIRECT_URI overrides the default', () => {
     process.env.KIT_REDIRECT_URI = 'http://localhost:9876/callback';
     assert.equal(getOAuthRedirectUri(), 'http://localhost:9876/callback');
-    delete process.env.KIT_REDIRECT_URI;
   });
 
-  test('returns empty string when neither env nor config has a value', () => {
-    // With no env var and a fresh config, redirect URI defaults to ''
-    const val = getOAuthRedirectUri();
-    assert.equal(typeof val, 'string');
+  test('KIT_REDIRECT_URI overrides a saved redirect URI', () => {
+    setOAuthRedirectUri('https://shim.example.com/callback');
+    process.env.KIT_REDIRECT_URI = 'http://localhost:9876/callback';
+    assert.equal(getOAuthRedirectUri(), 'http://localhost:9876/callback');
+  });
+});
+
+describe('getAll', () => {
+  isolateSetting('KIT_CLIENT_ID', 'oauthClientId');
+
+  test('shows the default client ID rather than "(not set)"', () => {
+    assert.equal(getAll().oauthClientId, DEFAULT_OAUTH_CLIENT_ID);
   });
 });
 
