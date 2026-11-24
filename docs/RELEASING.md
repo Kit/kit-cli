@@ -2,18 +2,18 @@
 
 ## The package name
 
-The package publishes as `@imjohnbo/kit-cli`.
-
-The unscoped `kit-cli` on npm belongs to another author. It has existed since
-2015 and sits at version 0.0.4, so that name is not available.
+The package publishes as `@convertkit/cli`, in Kit's `convertkit` npm
+organization. The `@kit` scope on npm belongs to an unrelated account, and the
+unscoped `kit-cli` belongs to another author, so neither name is available.
 
 The installed command is still `kit`, because `bin` names it separately from the
 package.
 
-To move to a different name later, such as `@kit/cli` once that organization
-exists, change `name` in `package.json` and nothing else.
-`src/package-info.js` reads it, so the update check and `kit upgrade` follow. Then
-publish the old name one last time with a deprecation pointing at the new one.
+To rename the package, change `name` in `package.json`. `src/package-info.js`
+reads it, so the update check and `kit upgrade` follow. If the old name was ever
+published, publish it one last time with a deprecation pointing at the new one.
+The User-Agent is the one thing that doesn't follow: it stays `kit-cli/<version>`
+on purpose (see `src/package-info.js`).
 
 A scoped package needs `publishConfig.access` set to `public`. It is already set.
 
@@ -55,7 +55,7 @@ its own cannot ship anything.
 
 1. Create a GitHub environment named `npm-publish`. Add yourself as a required
    reviewer.
-2. Set up npm trusted publishing for the `@imjohnbo/kit-cli` package. Point it at this
+2. Set up npm trusted publishing for the `@convertkit/cli` package. Point it at this
    repository and at `release.yml`. The workflow then publishes with the OIDC
    token and needs no npm token.
 3. If you skip step 2, create an npm automation token instead. Store it in the
@@ -129,7 +129,7 @@ npm audit signatures
 **Is the release asset the same artifact?** The GitHub attestation answers this.
 
 ```
-gh attestation verify <tarball> --repo imjohnbo/kit-cli
+gh attestation verify <tarball> --repo Kit/kit-cli
 ```
 
 **Does the package contain the source, and nothing else?** The

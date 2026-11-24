@@ -44,7 +44,7 @@ If the status above shows `NOT_INSTALLED`, install the CLI from GitHub. The
 package is not on npm yet:
 
 ```
-npm install -g github:imjohnbo/kit-cli
+npm install -g github:Kit/kit-cli
 ```
 
 After installing, verify with `kit --version`. If the CLI reports that an update

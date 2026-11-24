@@ -13,7 +13,7 @@ Requires Node.js 20+. Every method installs the same `kit` command.
 ### From GitHub
 
 ```
-npm install -g github:imjohnbo/kit-cli
+npm install -g github:Kit/kit-cli
 ```
 
 This installs the current `main`. To move to a newer `main`, run the same command
@@ -22,13 +22,13 @@ again. `kit upgrade` cannot help until the package is on npm, and it says so.
 Pin to a commit or tag if you want a fixed version:
 
 ```
-npm install -g github:imjohnbo/kit-cli#<commit-or-tag>
+npm install -g github:Kit/kit-cli#<commit-or-tag>
 ```
 
 ### From a clone, for development
 
 ```
-git clone https://github.com/imjohnbo/kit-cli
+git clone https://github.com/Kit/kit-cli
 cd kit-cli
 npm install
 npm link
@@ -38,12 +38,12 @@ npm link
 with no reinstall. `kit upgrade` detects this and tells you to use `git pull`
 rather than trying to install over your checkout.
 
-Run `npm unlink -g @imjohnbo/kit-cli` to undo it.
+Run `npm unlink -g @convertkit/cli` to undo it.
 
 ### From npm, once published
 
 ```
-npm install -g @imjohnbo/kit-cli
+npm install -g @convertkit/cli
 ```
 
 Then `kit upgrade` keeps it current. It hands the work to whichever package
@@ -609,7 +609,7 @@ Support for the CLI is best-effort and goes through GitHub issues. There is no
 SLA.
 
 Found a bug or have a feature request for the CLI itself? [Open an
-issue](https://github.com/imjohnbo/kit-cli/issues).
+issue](https://github.com/Kit/kit-cli/issues).
 
 For help with your Kit account, subscribers, or the API, use Kit's own support
 channels.
