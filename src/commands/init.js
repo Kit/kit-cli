@@ -3,9 +3,10 @@ import chalk from 'chalk';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { login } from '../auth.js';
-import { setApiKey, setOAuthClientId, setOAuthRedirectUri, getOAuthRedirectUri } from '../config.js';
+import { setApiKey } from '../config.js';
 import { withErrorHandler } from '../output.js';
 import { runChecks, printChecks } from './doctor.js';
+import { requireOAuthClientId } from './auth.js';
 
 /**
  * Folds the question and its numbered choices into the prompt string readline
@@ -21,10 +22,6 @@ async function promptChoice(rl, question, choices) {
     throw new Error(`Invalid choice: "${answer}". Enter a number between 1 and ${choices.length}.`);
   }
   return index;
-}
-
-async function promptText(rl, question) {
-  return (await rl.question(`${question} `)).trim();
 }
 
 /**
@@ -62,17 +59,7 @@ export async function runInit({ input = stdin, output = stdout, loginFn = login 
     ]);
 
     if (choice === 0) {
-      const clientId = await promptText(rl, 'OAuth client ID:');
-      if (!clientId) throw new Error('OAuth client ID is required.');
-      setOAuthClientId(clientId);
-
-      let redirectUri = getOAuthRedirectUri();
-      if (!redirectUri) {
-        redirectUri = await promptText(rl, 'OAuth redirect URI:');
-        if (!redirectUri) throw new Error('OAuth redirect URI is required.');
-        setOAuthRedirectUri(redirectUri);
-      }
-
+      const clientId = requireOAuthClientId();
       output.write(`${chalk.cyan('Opening browser for Kit authorization...')}\n`);
       await loginFn(clientId);
       authenticated = true;

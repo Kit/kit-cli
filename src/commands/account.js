@@ -220,7 +220,7 @@ export function configCommand() {
 
   cmd
     .command('set-client-id <id>')
-    .description('Set your Kit OAuth client ID (used by `kit login`)')
+    .description('Use another OAuth app for `kit login` (default: the Kit CLI app)')
     .action(
       withErrorHandler(async (id) => {
         setOAuthClientId(id);
@@ -230,7 +230,7 @@ export function configCommand() {
 
   cmd
     .command('set-redirect-uri <uri>')
-    .description('Set the OAuth redirect URI (default: hosted GitHub Pages shim)')
+    .description('Set the OAuth redirect URI (default: http://127.0.0.1:9876/callback)')
     .action(
       withErrorHandler(async (uri) => {
         setOAuthRedirectUri(uri);

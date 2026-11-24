@@ -1,47 +1,41 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { login } from '../auth.js';
-import { clearTokens, getOAuthClientId, setOAuthClientId, getOAuthRedirectUri } from '../config.js';
+import { clearTokens, getBaseUrl, getOAuthClientId, setOAuthClientId, getOAuthRedirectUri } from '../config.js';
 import { printSuccess, withErrorHandler } from '../output.js';
 
-export function loginCommand() {
+export function requireOAuthClientId(flagClientId) {
+  const clientId = flagClientId || getOAuthClientId();
+  if (clientId) return clientId;
+  throw new Error(
+    `No OAuth client ID set for ${getBaseUrl()}. The Kit CLI app only exists in production.\n` +
+    'Use a client ID from an OAuth app in that environment: run `kit login --client-id <id>`, ' +
+    'set KIT_CLIENT_ID, or run `kit config set-client-id <id>`.'
+  );
+}
+
+export function loginCommand({ loginFn = login } = {}) {
   const cmd = new Command('login')
     .description('Authenticate with Kit via OAuth (PKCE)')
-    .option('--client-id <id>', 'OAuth client ID (or set KIT_CLIENT_ID env var)');
+    .option('--client-id <id>', 'Use another OAuth app instead of the Kit CLI app (or set KIT_CLIENT_ID)');
 
   cmd.action(
     withErrorHandler(async (opts) => {
-      const clientId = opts.clientId || getOAuthClientId();
-
-      if (!clientId) {
-        throw new Error(
-          'Client ID required. Pass --client-id <id> or set the KIT_CLIENT_ID env var.\n' +
-          'Register your app at https://app.kit.com/account_settings/developer_settings'
-        );
-      }
-
-      if (opts.clientId) {
-        setOAuthClientId(opts.clientId);
-      }
-
-      const redirectUri = getOAuthRedirectUri();
-      if (!redirectUri) {
-        throw new Error(
-          'Redirect URI not configured. Set it with:\n' +
-          '  kit config set-redirect-uri <uri>\n' +
-          '  or set the KIT_REDIRECT_URI env var.'
-        );
-      }
+      const flagClientId = opts.clientId?.trim();
+      const clientId = requireOAuthClientId(flagClientId);
 
       console.log(chalk.cyan('Opening browser for Kit authorization...'));
       console.log(chalk.dim(`Redirect URI: ${getOAuthRedirectUri()}`));
       console.log(chalk.dim('Waiting for authorization (timeout: 5 minutes)...'));
 
       try {
-        await login(clientId);
+        await loginFn(clientId);
       } catch (err) {
         throw new Error(`Login failed: ${err.message}`);
       }
+
+      // Saved only once it has issued a token, so refreshes use the same app.
+      if (flagClientId) setOAuthClientId(flagClientId);
 
       printSuccess('Authenticated with Kit successfully.');
       console.log(chalk.dim('Run `kit account` to verify.'));

@@ -34,7 +34,8 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { runInit } from '../src/commands/init.js';
-import config, { getApiKey, getOAuthClientId, getOAuthRedirectUri } from '../src/config.js';
+import config, { getApiKey, DEFAULT_OAUTH_CLIENT_ID } from '../src/config.js';
+import { isolateSettings } from './helpers.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -105,41 +106,54 @@ describe('runInit — API key path', () => {
 });
 
 describe('runInit — OAuth path', () => {
-  let savedClientId, savedRedirectUri;
-  before(() => {
-    savedClientId = config.get('oauthClientId');
-    savedRedirectUri = config.get('oauthRedirectUri');
-  });
-  after(() => {
-    config.set('oauthClientId', savedClientId);
-    config.set('oauthRedirectUri', savedRedirectUri);
+  isolateSettings({
+    envVars: ['KIT_CLIENT_ID', 'KIT_API_BASE'],
+    configKeys: ['oauthClientId', 'oauthRedirectUri', 'baseUrl'],
   });
 
-  test('saves the client ID and redirect URI, then calls the login function', async () => {
-    config.set('oauthRedirectUri', '');
+  test('logs in through the Kit CLI app without asking for a client ID or redirect URI', async () => {
     let loginCalledWith;
     const loginFn = async (clientId) => { loginCalledWith = clientId; };
-    const { input, output } = scriptedSession(['1', 'test-client-id', 'https://example.com/callback']);
+    const { input, output, getOutput } = scriptedSession(['1']);
     await runInit({ input, output, loginFn });
-    assert.equal(loginCalledWith, 'test-client-id');
-    assert.equal(getOAuthClientId(), 'test-client-id');
-    assert.equal(getOAuthRedirectUri(), 'https://example.com/callback');
+    assert.equal(loginCalledWith, DEFAULT_OAUTH_CLIENT_ID);
+    assert.doesNotMatch(getOutput(), /client ID|redirect URI/i);
+    assert.match(getOutput(), /Authentication configured\./);
+    assert.equal(config.get('oauthClientId'), '');
+    assert.equal(config.get('oauthRedirectUri'), '');
   });
 
-  test('skips the redirect URI prompt when one is already configured', async () => {
-    config.set('oauthRedirectUri', 'https://existing.example.com/callback');
+  test('logs in through a saved client ID', async () => {
+    config.set('oauthClientId', 'saved-client-id');
+    let loginCalledWith;
+    const loginFn = async (clientId) => { loginCalledWith = clientId; };
+    const { input, output } = scriptedSession(['1']);
+    await runInit({ input, output, loginFn });
+    assert.equal(loginCalledWith, 'saved-client-id');
+  });
+
+  test('logs in through KIT_CLIENT_ID', async () => {
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    let loginCalledWith;
+    const loginFn = async (clientId) => { loginCalledWith = clientId; };
+    const { input, output } = scriptedSession(['1']);
+    await runInit({ input, output, loginFn });
+    assert.equal(loginCalledWith, 'env-client-id');
+  });
+
+  test('off production with no client ID, stops before opening the browser', async () => {
+    process.env.KIT_API_BASE = 'https://api.kitstag.com/v4';
     let loginCalled = false;
     const loginFn = async () => { loginCalled = true; };
-    const { input, output } = scriptedSession(['1', 'test-client-id']);
-    await runInit({ input, output, loginFn });
-    assert.ok(loginCalled);
-    assert.equal(getOAuthRedirectUri(), 'https://existing.example.com/callback');
+    const { input, output, getOutput } = scriptedSession(['1']);
+    await assert.rejects(() => runInit({ input, output, loginFn }), /No OAuth client ID set for https:\/\/api\.kitstag\.com\/v4/);
+    assert.equal(loginCalled, false);
+    assert.doesNotMatch(getOutput(), /Opening browser/);
   });
 
   test('surfaces a login failure as a thrown error', async () => {
-    config.set('oauthRedirectUri', 'https://existing.example.com/callback');
     const loginFn = async () => { throw new Error('Authorization failed: access_denied'); };
-    const { input, output } = scriptedSession(['1', 'test-client-id']);
+    const { input, output } = scriptedSession(['1']);
     await assert.rejects(() => runInit({ input, output, loginFn }), /Authorization failed/);
   });
 
