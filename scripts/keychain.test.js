@@ -10,7 +10,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAvailable, readCredentials, writeCredentials, KeychainError } from '../src/keychain.js';
+import { isAvailable, isSupportedPlatform, readCredentials, writeCredentials, KeychainError } from '../src/keychain.js';
 
 const ACCOUNT = '/Users/test/.config/kit-cli';
 
@@ -24,6 +24,36 @@ function fakeRun(result) {
   run.calls = calls;
   return run;
 }
+
+function withPlatform(platform, fn) {
+  const original = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { value: platform, configurable: true, enumerable: true });
+  try {
+    return fn();
+  } finally {
+    Object.defineProperty(process, 'platform', original);
+  }
+}
+
+// ── isSupportedPlatform ──────────────────────────────────────────────────
+
+describe('isSupportedPlatform', () => {
+  test('is true on macOS, even when KIT_CREDENTIAL_STORE=file', () => {
+    const original = process.env.KIT_CREDENTIAL_STORE;
+    process.env.KIT_CREDENTIAL_STORE = 'file';
+    try {
+      assert.equal(withPlatform('darwin', isSupportedPlatform), true);
+    } finally {
+      if (original === undefined) delete process.env.KIT_CREDENTIAL_STORE;
+      else process.env.KIT_CREDENTIAL_STORE = original;
+    }
+  });
+
+  test('is false on Windows and Linux', () => {
+    assert.equal(withPlatform('win32', isSupportedPlatform), false);
+    assert.equal(withPlatform('linux', isSupportedPlatform), false);
+  });
+});
 
 // ── isAvailable ──────────────────────────────────────────────────────────
 

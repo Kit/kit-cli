@@ -110,16 +110,29 @@ OAuth authorize/token endpoints derive from this base, so logging in targets the
 
 ### Where credentials are stored
 
-On macOS, `kit login`'s OAuth tokens and `kit config set-api-key`'s API key
-are stored in your login Keychain (service `kit-cli`), not in the config
+Your credentials are the OAuth tokens from `kit login` and the API key from
+`kit config set-api-key`. Where they're kept depends on your platform.
+
+**macOS:** in your login Keychain (service `kit-cli`), not in the config
 file — real encryption at rest, not just file permissions. The first access
 may show a one-time Keychain permission prompt; choose "Always Allow" to
 avoid seeing it again.
 
-Everywhere else, and if the Keychain is ever unavailable (locked, denied,
-or a restricted environment), credentials fall back to the config file with
-`0600` (owner-only) permissions — the previous behavior, unchanged. A
-fallback prints a one-line warning so you know it happened.
+**Windows and Linux (beta):** in the config file, unencrypted. Kit CLI
+doesn't use the Windows Credential Manager or the Linux Secret Service yet.
+On Linux the file has `0600` (owner-only) permissions. On Windows it gets
+your user profile's permissions. Anyone who can read the file can use your
+Kit account, so keep it private.
+
+- When `kit login` or `kit config set-api-key` saves a credential where none
+  was stored, the CLI prints a note saying so. Token refreshes don't.
+- For CI and other automation, set `KIT_API_KEY` in the environment instead
+  of saving a key. The CLI never writes that variable to disk.
+
+On macOS, if the Keychain is ever unavailable (locked, denied, or a
+restricted environment), credentials fall back to the config file with
+`0600` (owner-only) permissions. A fallback prints a one-line warning so
+you know it happened.
 
 That fallback reads whatever plaintext value is already in the config file,
 which is blank once a credential has migrated into the Keychain. So if the
@@ -135,8 +148,9 @@ Force file storage on any platform, including macOS, with:
 export KIT_CREDENTIAL_STORE=file
 ```
 
-Run `kit config show` to see which backend is actually in use — its
-`credentialStore` line reports `macOS Keychain` or `file (plaintext)`.
+Run `kit config show` to see which backend is actually in use. Its
+`credentialStore` line reports `macOS Keychain`, `file (plaintext, beta)` on
+Windows and Linux, or `file (plaintext)` on a Mac using the file.
 
 Existing plaintext credentials from before this feature migrate into the
 Keychain automatically the next time they're read; nothing to do manually.
@@ -537,7 +551,11 @@ receive it, and how Kit uses it.
 
 ## Security
 
-- Config file is stored with `600` permissions (owner-only). Contains API key and OAuth tokens.
+- On macOS, the API key and OAuth tokens live in your login Keychain. On
+  Windows and Linux they live unencrypted in the config file while that
+  storage is in beta. See [Where credentials are stored](#where-credentials-are-stored).
+- The config file is stored with `600` permissions (owner-only) on macOS and
+  Linux.
 - OAuth tokens auto-refresh 5 minutes before expiry. Run `kit logout` to clear.
 - The OAuth callback server listens on `127.0.0.1` only. It accepts a code only
   when the callback carries the `state` value that this login sent.

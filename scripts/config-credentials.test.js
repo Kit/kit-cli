@@ -44,11 +44,12 @@ import config, {
 } from '../src/config.js';
 import { KeychainError } from '../src/keychain.js';
 
-function fakeStore({ available = true, blob = null, failWith = null } = {}) {
+function fakeStore({ available = true, supportedPlatform = true, blob = null, failWith = null } = {}) {
   const store = {
     blob,
     reads: 0,
     writes: 0,
+    isSupportedPlatform: () => supportedPlatform,
     isAvailable: () => available,
     readCredentials: () => {
       store.reads++;
@@ -241,6 +242,11 @@ describe('getAll credentialStore label', () => {
     assert.equal(getAll().credentialStore, 'file (plaintext)');
   });
 
+  test('reports the plaintext file as beta on a platform with no secure store', () => {
+    _setKeychainStoreForTests(fakeStore({ available: false, supportedPlatform: false }));
+    assert.equal(getAll().credentialStore, 'file (plaintext, beta)');
+  });
+
   test('reports the plaintext file after a mid-process fallback, even though isAvailable() still says true', () => {
     // A working-looking backend (isAvailable() -> true) that fails on the
     // very first real operation. That failure sets keychainDisabledForProcess,
@@ -267,5 +273,68 @@ describe('Keychain fallback warning', () => {
 
     assert.equal(errorMock.mock.callCount(), 1);
     assert.match(errorMock.mock.calls[0].arguments[0], /Keychain access failed \(locked\)/);
+  });
+});
+
+// ── beta note on Windows and Linux ───────────────────────────────────────
+
+describe('plaintext storage beta note', () => {
+  function useWindowsOrLinux() {
+    _setKeychainStoreForTests(fakeStore({ available: false, supportedPlatform: false }));
+  }
+
+  test('is printed when an API key is saved where none was stored', (t) => {
+    useWindowsOrLinux();
+    const errorMock = t.mock.method(console, 'error', () => {});
+
+    setApiKey('sk-first-key');
+
+    assert.equal(config.get('apiKey'), 'sk-first-key');
+    assert.equal(errorMock.mock.callCount(), 1);
+    const note = errorMock.mock.calls[0].arguments[0];
+    assert.match(note, /credential storage on Windows and Linux is in beta/);
+    assert.ok(note.includes(config.path), 'names the file the credential went to');
+    assert.ok(!note.includes('sk-first-key'), 'never prints the credential itself');
+  });
+
+  test('is printed when login saves tokens after a logout', (t) => {
+    useWindowsOrLinux();
+    const errorMock = t.mock.method(console, 'error', () => {});
+
+    setTokens('access-1', 'refresh-1', 1_700_000_000, 3600);
+
+    assert.equal(errorMock.mock.callCount(), 1);
+  });
+
+  test('is not printed when a token refresh replaces stored tokens', (t) => {
+    config.set('accessToken', 'access-1');
+    config.set('refreshToken', 'refresh-1');
+    useWindowsOrLinux();
+    const errorMock = t.mock.method(console, 'error', () => {});
+
+    setTokens('access-2', 'refresh-2', 1_700_000_000, 3600);
+
+    assert.equal(getAccessToken(), 'access-2');
+    assert.equal(errorMock.mock.callCount(), 0);
+  });
+
+  test('is not printed when logging out clears the tokens', (t) => {
+    config.set('accessToken', 'access-1');
+    config.set('refreshToken', 'refresh-1');
+    useWindowsOrLinux();
+    const errorMock = t.mock.method(console, 'error', () => {});
+
+    clearTokens();
+
+    assert.equal(errorMock.mock.callCount(), 0);
+  });
+
+  test('is not printed on macOS when the file is in use', (t) => {
+    _setKeychainStoreForTests(fakeStore({ available: false, supportedPlatform: true }));
+    const errorMock = t.mock.method(console, 'error', () => {});
+
+    setApiKey('sk-first-key');
+
+    assert.equal(errorMock.mock.callCount(), 0);
   });
 });
