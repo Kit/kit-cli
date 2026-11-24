@@ -67,11 +67,17 @@ describe('loginCommand', () => {
     configKeys: ['oauthClientId', 'oauthRedirectUri'],
   });
 
-  /** Runs `kit login <argv>` with a fake login, and resolves with the client ID it was given. */
-  async function runLogin(argv = [], loginFn) {
+  const PRODUCTION_API = 'https://api.kit.com/v4';
+  const STAGING_API = 'https://api.kitstag.com/v4';
+
+  /**
+   * Runs `kit login <argv>` against `apiBase` (production unless given) with a
+   * fake login, and resolves with the client ID it was given, if it was called.
+   */
+  async function runLogin(argv = [], { loginFn, apiBase = PRODUCTION_API } = {}) {
     let usedClientId;
     const fakeLogin = loginFn || (async (clientId) => { usedClientId = clientId; });
-    const res = await runCommand(() => loginCommand({ loginFn: fakeLogin }), argv);
+    const res = await runCommand(() => loginCommand({ loginFn: fakeLogin }), argv, { apiBase });
     return { ...res, usedClientId };
   }
 
@@ -98,7 +104,9 @@ describe('loginCommand', () => {
 
   test('--client-id is not saved when the login fails', async () => {
     config.set('oauthClientId', 'saved-client-id');
-    const res = await runLogin(['--client-id', 'flag-client-id'], async () => { throw new Error('Authorization timed out'); });
+    const res = await runLogin(['--client-id', 'flag-client-id'], {
+      loginFn: async () => { throw new Error('Authorization timed out'); },
+    });
     assert.equal(res.exitCode, 1);
     assert.equal(config.get('oauthClientId'), 'saved-client-id');
   });
@@ -128,8 +136,31 @@ describe('loginCommand', () => {
     assert.match(res.out, /Redirect URI: https:\/\/shim\.example\.com\/callback/);
   });
 
+  test('off production with no client ID, stops before opening the browser', async () => {
+    let loginCalled = false;
+    const res = await runLogin([], { apiBase: STAGING_API, loginFn: async () => { loginCalled = true; } });
+    assert.equal(res.exitCode, 1);
+    assert.equal(loginCalled, false);
+    assert.doesNotMatch(res.out, /Opening browser/);
+    assert.match(res.err, /^Error: No OAuth client ID set for https:\/\/api\.kitstag\.com\/v4\./);
+    assert.match(res.err, /--client-id <id>/);
+  });
+
+  test('off production, logs in with --client-id', async () => {
+    const res = await runLogin(['--client-id', 'staging-client-id'], { apiBase: STAGING_API });
+    assert.equal(res.exitCode, undefined, res.err);
+    assert.equal(res.usedClientId, 'staging-client-id');
+  });
+
+  test('off production, logs in with KIT_CLIENT_ID', async () => {
+    process.env.KIT_CLIENT_ID = 'staging-client-id';
+    const res = await runLogin([], { apiBase: STAGING_API });
+    assert.equal(res.exitCode, undefined, res.err);
+    assert.equal(res.usedClientId, 'staging-client-id');
+  });
+
   test('routes a login failure through withErrorHandler, not a direct process.exit', async () => {
-    const res = await runLogin([], async () => { throw new Error('Authorization failed: access_denied'); });
+    const res = await runLogin([], { loginFn: async () => { throw new Error('Authorization failed: access_denied'); } });
     assert.equal(res.exitCode, 1);
     // The "Error: " prefix only appears via printError()'s generic-Error
     // formatting, which only runs when withErrorHandler is in the call path.

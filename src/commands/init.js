@@ -3,9 +3,10 @@ import chalk from 'chalk';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { login } from '../auth.js';
-import { setApiKey, getOAuthClientId } from '../config.js';
+import { setApiKey } from '../config.js';
 import { withErrorHandler } from '../output.js';
 import { runChecks, printChecks } from './doctor.js';
+import { requireOAuthClientId } from './auth.js';
 
 /**
  * Folds the question and its numbered choices into the prompt string readline
@@ -58,8 +59,9 @@ export async function runInit({ input = stdin, output = stdout, loginFn = login 
     ]);
 
     if (choice === 0) {
+      const clientId = requireOAuthClientId();
       output.write(`${chalk.cyan('Opening browser for Kit authorization...')}\n`);
-      await loginFn(getOAuthClientId());
+      await loginFn(clientId);
       authenticated = true;
     } else {
       const apiKey = await promptMasked(rl, output, 'Kit API key:');

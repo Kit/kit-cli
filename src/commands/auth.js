@@ -1,8 +1,18 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { login } from '../auth.js';
-import { clearTokens, getOAuthClientId, setOAuthClientId, getOAuthRedirectUri } from '../config.js';
+import { clearTokens, getBaseUrl, getOAuthClientId, setOAuthClientId, getOAuthRedirectUri } from '../config.js';
 import { printSuccess, withErrorHandler } from '../output.js';
+
+export function requireOAuthClientId(flagClientId) {
+  const clientId = flagClientId || getOAuthClientId();
+  if (clientId) return clientId;
+  throw new Error(
+    `No OAuth client ID set for ${getBaseUrl()}. The Kit CLI app only exists in production.\n` +
+    'Use a client ID from an OAuth app in that environment: run `kit login --client-id <id>`, ' +
+    'set KIT_CLIENT_ID, or run `kit config set-client-id <id>`.'
+  );
+}
 
 export function loginCommand({ loginFn = login } = {}) {
   const cmd = new Command('login')
@@ -12,7 +22,7 @@ export function loginCommand({ loginFn = login } = {}) {
   cmd.action(
     withErrorHandler(async (opts) => {
       const flagClientId = opts.clientId?.trim();
-      const clientId = flagClientId || getOAuthClientId();
+      const clientId = requireOAuthClientId(flagClientId);
 
       console.log(chalk.cyan('Opening browser for Kit authorization...'));
       console.log(chalk.dim(`Redirect URI: ${getOAuthRedirectUri()}`));

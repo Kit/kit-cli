@@ -106,7 +106,10 @@ describe('runInit — API key path', () => {
 });
 
 describe('runInit — OAuth path', () => {
-  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId', 'oauthRedirectUri'] });
+  isolateSettings({
+    envVars: ['KIT_CLIENT_ID', 'KIT_API_BASE'],
+    configKeys: ['oauthClientId', 'oauthRedirectUri', 'baseUrl'],
+  });
 
   test('logs in through the Kit CLI app without asking for a client ID or redirect URI', async () => {
     let loginCalledWith;
@@ -136,6 +139,16 @@ describe('runInit — OAuth path', () => {
     const { input, output } = scriptedSession(['1']);
     await runInit({ input, output, loginFn });
     assert.equal(loginCalledWith, 'env-client-id');
+  });
+
+  test('off production with no client ID, stops before opening the browser', async () => {
+    process.env.KIT_API_BASE = 'https://api.kitstag.com/v4';
+    let loginCalled = false;
+    const loginFn = async () => { loginCalled = true; };
+    const { input, output, getOutput } = scriptedSession(['1']);
+    await assert.rejects(() => runInit({ input, output, loginFn }), /No OAuth client ID set for https:\/\/api\.kitstag\.com\/v4/);
+    assert.equal(loginCalled, false);
+    assert.doesNotMatch(getOutput(), /Opening browser/);
   });
 
   test('surfaces a login failure as a thrown error', async () => {

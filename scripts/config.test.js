@@ -257,7 +257,7 @@ describe('getApiKey', () => {
 // ── OAuth client ID and redirect URI: defaults and overrides ───────────────
 
 describe('getOAuthClientId', () => {
-  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId'] });
+  isolateSettings({ envVars: ['KIT_CLIENT_ID', 'KIT_API_BASE'], configKeys: ['oauthClientId', 'baseUrl'] });
 
   test('defaults to the production Kit CLI app', () => {
     assert.equal(getOAuthClientId(), 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo');
@@ -283,6 +283,34 @@ describe('getOAuthClientId', () => {
   test('an empty KIT_CLIENT_ID falls through to the default', () => {
     process.env.KIT_CLIENT_ID = '';
     assert.equal(getOAuthClientId(), DEFAULT_OAUTH_CLIENT_ID);
+  });
+
+  test('keeps the default for a production base URL written another way', () => {
+    process.env.KIT_API_BASE = 'https://api.kit.com/v4/';
+    assert.equal(getOAuthClientId(), DEFAULT_OAUTH_CLIENT_ID);
+  });
+
+  test('has no default when KIT_API_BASE points at another environment', () => {
+    process.env.KIT_API_BASE = 'https://api.kitstag.com/v4';
+    assert.equal(getOAuthClientId(), '');
+  });
+
+  test('has no default when the saved base URL points at another environment', () => {
+    setBaseUrl('https://api.kitstag.com/v4');
+    assert.equal(getOAuthClientId(), '');
+  });
+
+  test('has no default when KIT_API_BASE is not a URL', () => {
+    process.env.KIT_API_BASE = 'not a url';
+    assert.equal(getOAuthClientId(), '');
+  });
+
+  test('off production, still uses KIT_CLIENT_ID or a saved client ID', () => {
+    process.env.KIT_API_BASE = 'https://api.kitstag.com/v4';
+    setOAuthClientId('saved-client-id');
+    assert.equal(getOAuthClientId(), 'saved-client-id');
+    process.env.KIT_CLIENT_ID = 'env-client-id';
+    assert.equal(getOAuthClientId(), 'env-client-id');
   });
 });
 
@@ -312,10 +340,15 @@ describe('getOAuthRedirectUri', () => {
 });
 
 describe('getAll', () => {
-  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId'] });
+  isolateSettings({ envVars: ['KIT_CLIENT_ID', 'KIT_API_BASE'], configKeys: ['oauthClientId', 'baseUrl'] });
 
   test('shows the default client ID rather than "(not set)"', () => {
     assert.equal(getAll().oauthClientId, DEFAULT_OAUTH_CLIENT_ID);
+  });
+
+  test('shows "(not set)" off production when no client ID is configured', () => {
+    process.env.KIT_API_BASE = 'https://api.kitstag.com/v4';
+    assert.equal(getAll().oauthClientId, '(not set)');
   });
 });
 

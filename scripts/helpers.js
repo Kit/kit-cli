@@ -120,9 +120,11 @@ export function fakeTerminal(answer) {
  *   order) to return. Use `{ __status: 204 }` for an empty response.
  * @param {string} [options.answer] what a person types at the confirmation
  *   prompt. Leave it out to run with no terminal, as a script or agent would.
+ * @param {string} [options.apiBase] KIT_API_BASE for the run. Defaults to a
+ *   test host that isn't production.
  * @returns {Promise<{calls: object[], logs: string[], errors: string[], out: string, err: string, prompt: string, exitCode: number|undefined}>}
  */
-export async function runCommand(factory, argv, { responses = {}, answer } = {}) {
+export async function runCommand(factory, argv, { responses = {}, answer, apiBase = TEST_BASE } = {}) {
   const bodies = Array.isArray(responses) ? responses : [responses];
   const calls = [];
 
@@ -133,7 +135,7 @@ export async function runCommand(factory, argv, { responses = {}, answer } = {})
   const snap = oauthSnapshot();
 
   process.env.KIT_API_KEY = 'test-api-key';
-  process.env.KIT_API_BASE = TEST_BASE;
+  process.env.KIT_API_BASE = apiBase;
   clearOAuth();
 
   const terminal = fakeTerminal(answer);

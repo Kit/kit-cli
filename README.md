@@ -142,7 +142,7 @@ kit config set-base-url https://api.example.com/v4
 export KIT_API_BASE=https://api.example.com/v4
 ```
 
-OAuth authorize/token endpoints derive from this base, so logging in targets the same environment. OAuth apps and credentials are environment-specific, and the default client ID belongs to the production Kit CLI app. For any other environment, pass that environment's client ID with `--client-id` or `KIT_CLIENT_ID` (see [Using your own OAuth app](#using-your-own-oauth-app)).
+OAuth authorize/token endpoints derive from this base, so logging in targets the same environment. OAuth apps and credentials are environment-specific, and the Kit CLI app only exists in production. For any other environment, `kit login` stops with an error until you give it that environment's client ID with `--client-id`, `KIT_CLIENT_ID` or `kit config set-client-id` (see [Using your own OAuth app](#using-your-own-oauth-app)).
 
 ### Where credentials are stored
 
