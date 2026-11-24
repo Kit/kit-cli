@@ -104,6 +104,15 @@ kit config set-redirect-uri <https://your-shim-url>
 # or: export KIT_REDIRECT_URI=<https://your-shim-url>
 ```
 
+To go back to the Kit CLI app, clear both saved values and unset the env vars,
+then log in again:
+
+```
+kit config set-client-id ""
+kit config set-redirect-uri ""
+kit login
+```
+
 ### API key
 
 ```

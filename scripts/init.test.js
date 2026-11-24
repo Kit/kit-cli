@@ -30,11 +30,12 @@
  * await between prompts a chance to attach the next listener first — the
  * same way a human typing answers one at a time naturally would.
  */
-import { test, describe, before, beforeEach, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { runInit } from '../src/commands/init.js';
 import config, { getApiKey, DEFAULT_OAUTH_CLIENT_ID } from '../src/config.js';
+import { isolateSettings } from './helpers.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -105,23 +106,7 @@ describe('runInit — API key path', () => {
 });
 
 describe('runInit — OAuth path', () => {
-  let savedEnvClientId, savedClientId, savedRedirectUri;
-  before(() => {
-    savedEnvClientId = process.env.KIT_CLIENT_ID;
-    savedClientId = config.get('oauthClientId');
-    savedRedirectUri = config.get('oauthRedirectUri');
-  });
-  beforeEach(() => {
-    delete process.env.KIT_CLIENT_ID;
-    config.set('oauthClientId', '');
-    config.set('oauthRedirectUri', '');
-  });
-  after(() => {
-    if (savedEnvClientId === undefined) delete process.env.KIT_CLIENT_ID;
-    else process.env.KIT_CLIENT_ID = savedEnvClientId;
-    config.set('oauthClientId', savedClientId);
-    config.set('oauthRedirectUri', savedRedirectUri);
-  });
+  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId', 'oauthRedirectUri'] });
 
   test('logs in through the Kit CLI app without asking for a client ID or redirect URI', async () => {
     let loginCalledWith;

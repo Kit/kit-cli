@@ -37,13 +37,14 @@ if (!process.env.KIT_CONFIG_DIR) {
   process.exit(1);
 }
 
-import { test, describe, before, beforeEach, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import config, {
+import {
   setApiKey, getApiKey, setBaseUrl, getBaseUrl, getTelemetryEnabled, getTelemetryConsent, getAll,
   getOAuthClientId, setOAuthClientId, getOAuthRedirectUri, setOAuthRedirectUri,
   DEFAULT_OAUTH_CLIENT_ID, DEFAULT_OAUTH_REDIRECT_URI,
 } from '../src/config.js';
+import { isolateSettings } from './helpers.js';
 
 // ── setApiKey – validation (throws before writing to disk) ─────────────────
 
@@ -255,29 +256,8 @@ describe('getApiKey', () => {
 
 // ── OAuth client ID and redirect URI: defaults and overrides ───────────────
 
-/** Clears `envVar` and `configKey` for each test, then puts both back. */
-function isolateSetting(envVar, configKey) {
-  let savedEnv, savedConfig;
-
-  before(() => {
-    savedEnv = process.env[envVar];
-    savedConfig = config.get(configKey);
-  });
-
-  beforeEach(() => {
-    delete process.env[envVar];
-    config.set(configKey, '');
-  });
-
-  after(() => {
-    if (savedEnv === undefined) delete process.env[envVar];
-    else process.env[envVar] = savedEnv;
-    config.set(configKey, savedConfig);
-  });
-}
-
 describe('getOAuthClientId', () => {
-  isolateSetting('KIT_CLIENT_ID', 'oauthClientId');
+  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId'] });
 
   test('defaults to the production Kit CLI app', () => {
     assert.equal(getOAuthClientId(), 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo');
@@ -307,7 +287,7 @@ describe('getOAuthClientId', () => {
 });
 
 describe('getOAuthRedirectUri', () => {
-  isolateSetting('KIT_REDIRECT_URI', 'oauthRedirectUri');
+  isolateSettings({ envVars: ['KIT_REDIRECT_URI'], configKeys: ['oauthRedirectUri'] });
 
   test('defaults to the loopback callback the CLI listens on', () => {
     assert.equal(getOAuthRedirectUri(), 'http://127.0.0.1:9876/callback');
@@ -332,7 +312,7 @@ describe('getOAuthRedirectUri', () => {
 });
 
 describe('getAll', () => {
-  isolateSetting('KIT_CLIENT_ID', 'oauthClientId');
+  isolateSettings({ envVars: ['KIT_CLIENT_ID'], configKeys: ['oauthClientId'] });
 
   test('shows the default client ID rather than "(not set)"', () => {
     assert.equal(getAll().oauthClientId, DEFAULT_OAUTH_CLIENT_ID);

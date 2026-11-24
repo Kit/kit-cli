@@ -5,13 +5,13 @@
  * under it are covered on their own: token refresh, the browser-launch
  * command, and the local OAuth callback server.
  */
-import { test, describe, before, beforeEach, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
 import { refreshAccessToken, browserCommand, openBrowser, waitForCallback } from '../src/auth.js';
 import { loginCommand } from '../src/commands/auth.js';
 import config, { setOAuthClientId, DEFAULT_OAUTH_CLIENT_ID } from '../src/config.js';
-import { oauthSnapshot, restoreOAuth, capture, runCommand } from './helpers.js';
+import { oauthSnapshot, restoreOAuth, capture, runCommand, isolateSettings } from './helpers.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -62,28 +62,9 @@ describe('refreshAccessToken', () => {
 });
 
 describe('loginCommand', () => {
-  let savedEnv, savedClientId, savedRedirectUri;
-
-  before(() => {
-    savedEnv = { clientId: process.env.KIT_CLIENT_ID, redirectUri: process.env.KIT_REDIRECT_URI };
-    savedClientId = config.get('oauthClientId');
-    savedRedirectUri = config.get('oauthRedirectUri');
-  });
-
-  beforeEach(() => {
-    delete process.env.KIT_CLIENT_ID;
-    delete process.env.KIT_REDIRECT_URI;
-    config.set('oauthClientId', '');
-    config.set('oauthRedirectUri', '');
-  });
-
-  after(() => {
-    for (const [name, value] of [['KIT_CLIENT_ID', savedEnv.clientId], ['KIT_REDIRECT_URI', savedEnv.redirectUri]]) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-    config.set('oauthClientId', savedClientId);
-    config.set('oauthRedirectUri', savedRedirectUri);
+  isolateSettings({
+    envVars: ['KIT_CLIENT_ID', 'KIT_REDIRECT_URI'],
+    configKeys: ['oauthClientId', 'oauthRedirectUri'],
   });
 
   /** Runs `kit login <argv>` with a fake login, and resolves with the client ID it was given. */
@@ -107,6 +88,19 @@ describe('loginCommand', () => {
     const res = await runLogin(['--client-id', 'flag-client-id']);
     assert.equal(res.usedClientId, 'flag-client-id');
     assert.equal(config.get('oauthClientId'), 'flag-client-id');
+  });
+
+  test('--client-id is trimmed before it is used', async () => {
+    const res = await runLogin(['--client-id', '  flag-client-id  ']);
+    assert.equal(res.usedClientId, 'flag-client-id');
+    assert.equal(config.get('oauthClientId'), 'flag-client-id');
+  });
+
+  test('--client-id is not saved when the login fails', async () => {
+    config.set('oauthClientId', 'saved-client-id');
+    const res = await runLogin(['--client-id', 'flag-client-id'], async () => { throw new Error('Authorization timed out'); });
+    assert.equal(res.exitCode, 1);
+    assert.equal(config.get('oauthClientId'), 'saved-client-id');
   });
 
   test('--client-id wins over KIT_CLIENT_ID', async () => {

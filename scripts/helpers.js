@@ -8,12 +8,40 @@
  * (method, path, query, body) and on what it prints.
  */
 import { PassThrough } from 'node:stream';
+import { before, beforeEach, after } from 'node:test';
 import config from '../src/config.js';
 import { setPromptStreams } from '../src/confirm.js';
 
 const TEST_BASE = 'https://api.test.invalid/v4';
 
 // ── config isolation ───────────────────────────────────────────────────────
+
+/**
+ * Registers hooks on the enclosing describe() that clear each env var and
+ * config key before every test, then put the originals back afterwards.
+ * Call as isolateSettings({ envVars: [...], configKeys: [...] }).
+ */
+export function isolateSettings({ envVars = [], configKeys = [] }) {
+  let savedEnv, savedConfig;
+
+  before(() => {
+    savedEnv = envVars.map((name) => [name, process.env[name]]);
+    savedConfig = configKeys.map((key) => [key, config.get(key)]);
+  });
+
+  beforeEach(() => {
+    for (const name of envVars) delete process.env[name];
+    for (const key of configKeys) config.set(key, '');
+  });
+
+  after(() => {
+    for (const [name, value] of savedEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    for (const [key, value] of savedConfig) config.set(key, value);
+  });
+}
 
 /**
  * Snapshot the OAuth token fields so a stored (possibly expired) token can't

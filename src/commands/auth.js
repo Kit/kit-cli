@@ -11,9 +11,8 @@ export function loginCommand({ loginFn = login } = {}) {
 
   cmd.action(
     withErrorHandler(async (opts) => {
-      const clientId = opts.clientId || getOAuthClientId();
-      // Saved so token refreshes keep using the app that issued the token.
-      if (opts.clientId) setOAuthClientId(opts.clientId);
+      const flagClientId = opts.clientId?.trim();
+      const clientId = flagClientId || getOAuthClientId();
 
       console.log(chalk.cyan('Opening browser for Kit authorization...'));
       console.log(chalk.dim(`Redirect URI: ${getOAuthRedirectUri()}`));
@@ -24,6 +23,9 @@ export function loginCommand({ loginFn = login } = {}) {
       } catch (err) {
         throw new Error(`Login failed: ${err.message}`);
       }
+
+      // Saved only once it has issued a token, so refreshes use the same app.
+      if (flagClientId) setOAuthClientId(flagClientId);
 
       printSuccess('Authenticated with Kit successfully.');
       console.log(chalk.dim('Run `kit account` to verify.'));
