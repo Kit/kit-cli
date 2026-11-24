@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { setTokens, getOAuthClientId, getRefreshToken, getOAuthRedirectUri, getBaseUrl } from './config.js';
+import {
+  setTokens, getOAuthClientId, getRefreshToken, getOAuthRedirectUri, getBaseUrl, getOrCreateOAuthTenantName,
+} from './config.js';
 import { USER_AGENT } from './package-info.js';
 
 const REDIRECT_PORT = 9876;
@@ -156,7 +158,8 @@ export async function refreshAccessToken() {
   return data.access_token;
 }
 
-export async function login(clientId) {
+/** `open` defaults to openBrowser. Tests pass a fake to read the authorize URL. */
+export async function login(clientId, { open = openBrowser } = {}) {
   const verifier = generateCodeVerifier();
   const challenge = generateCodeChallenge(verifier);
   const state = base64url(randomBytes(16));
@@ -168,8 +171,11 @@ export async function login(clientId) {
   authUrl.searchParams.set('code_challenge', challenge);
   authUrl.searchParams.set('code_challenge_method', 'S256');
   authUrl.searchParams.set('state', state);
+  // Only the authorize request needs it: Kit copies it from the grant to the
+  // token, and keeps it on tokens issued by a refresh.
+  authUrl.searchParams.set('tenant_name', getOrCreateOAuthTenantName());
 
-  openBrowser(authUrl.toString());
+  open(authUrl.toString());
 
   const code = await waitForCallback(state);
   const data = await exchangeCode(clientId, code, verifier);

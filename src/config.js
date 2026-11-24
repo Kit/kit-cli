@@ -48,6 +48,7 @@ const config = new Conf({
     accessToken:    { type: 'string', default: '' },
     refreshToken:   { type: 'string', default: '' },
     tokenExpiresAt: { type: 'number', default: 0 }, // unix ms
+    oauthTenantName: { type: 'string', default: '' },
     updateCheck:    { type: 'boolean', default: true },
     updateCheckedAt: { type: 'number', default: 0 }, // unix ms
     updateLatestVersion: { type: 'string', default: '' },
@@ -293,6 +294,24 @@ export function clearTokens() {
   writeSecretFields({ accessToken: '', refreshToken: '' });
   config.set('tokenExpiresAt', 0);
   secureConfig();
+}
+
+/**
+ * A random ID that `kit login` sends as `tenant_name`, so each config gets
+ * its own token. Kit hands back an existing live token for the same app,
+ * account and tenant_name, so without it every machine logged in to one
+ * account would share a token, and a refresh on one would log out the rest.
+ *
+ * Kit stores it against the account, so it is kept apart from the telemetry
+ * installId, which is promised never to be linked to an account. It survives
+ * `kit logout`, so logging in again on this machine reuses its own token.
+ */
+export function getOrCreateOAuthTenantName() {
+  const existing = config.get('oauthTenantName');
+  if (existing) return existing;
+  const id = randomUUID();
+  config.set('oauthTenantName', id);
+  return id;
 }
 
 // --- Preferences ---
