@@ -81,11 +81,11 @@ describe('loginCommand', () => {
     return { ...res, usedClientId };
   }
 
-  test('with nothing configured, logs in through the Kit CLI app on the loopback redirect', async () => {
+  test('with nothing configured, logs in through the Kit CLI app on the hosted redirect', async () => {
     const res = await runLogin();
     assert.equal(res.exitCode, undefined, res.err);
     assert.equal(res.usedClientId, DEFAULT_OAUTH_CLIENT_ID);
-    assert.match(res.out, /Redirect URI: http:\/\/127\.0\.0\.1:9876\/callback/);
+    assert.match(res.out, /Redirect URI: https:\/\/app\.kit\.com\/oauth\/cli\/callback/);
     assert.match(res.out, /Authenticated with Kit successfully/);
     assert.equal(config.get('oauthClientId'), '', 'the default is not written to config');
   });

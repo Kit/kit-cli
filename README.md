@@ -71,8 +71,9 @@ kit login
 
 `kit login` opens your browser so you can approve access to your Kit account.
 It logs in through the Kit CLI app, so there's nothing to register or configure
-first. The browser hands the login back to the CLI on
-`http://127.0.0.1:9876/callback`, so port 9876 needs to be free while you log in.
+first. After you approve, Kit sends the browser to
+`https://app.kit.com/oauth/cli/callback`, which hands the login back to the CLI
+on `http://127.0.0.1:9876/callback`. Port 9876 needs to be free while you log in.
 
 Tokens are stored locally and refreshed automatically. Run `kit logout` to clear them.
 
@@ -93,15 +94,14 @@ export KIT_CLIENT_ID=<id>
 Token refreshes use the same client ID. `--client-id` and `kit config set-client-id`
 save it. If you use `KIT_CLIENT_ID`, keep it set for later commands too.
 
-The app's redirect URI has to bring the browser back to
-`http://127.0.0.1:9876/callback`. If the developer settings require an HTTPS
-redirect URI, host a page that forwards to it ([`docs/callback.html`](docs/callback.html)
-is a template you can put on GitHub Pages), register that page's URL, and point
-the CLI at it:
+Register `https://app.kit.com/oauth/cli/callback` as the app's redirect URI.
+Kit hosts that page, and it forwards the browser to the CLI on
+`http://127.0.0.1:9876/callback`, so there's nothing for you to host. If your app
+uses a different redirect URI, point the CLI at it:
 
 ```
-kit config set-redirect-uri <https://your-shim-url>
-# or: export KIT_REDIRECT_URI=<https://your-shim-url>
+kit config set-redirect-uri <uri>
+# or: export KIT_REDIRECT_URI=<uri>
 ```
 
 To go back to the Kit CLI app, clear both saved values and unset the env vars,
