@@ -505,11 +505,11 @@ describe('cache keyed by package name', () => {
 
 describe('REPOSITORY', () => {
   test('parses owner/repo from the repository URL', () => {
-    assert.equal(REPOSITORY, 'imjohnbo/kit-cli');
+    assert.equal(REPOSITORY, 'Kit/kit-cli');
   });
 
   test('is not a second hardcoded copy of the repo name', () => {
     const body = readFileSync(new URL('../src/commands/upgrade.js', import.meta.url), 'utf8');
-    assert.ok(!body.includes('imjohnbo/kit-cli'), 'upgrade.js hardcodes the repo slug');
+    assert.ok(!body.includes('Kit/kit-cli'), 'upgrade.js hardcodes the repo slug');
   });
 });

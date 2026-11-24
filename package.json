@@ -1,16 +1,16 @@
 {
-  "name": "@imjohnbo/kit-cli",
+  "name": "@convertkit/cli",
   "version": "0.0.1",
   "description": "A fully featured CLI for the Kit (ConvertKit) email marketing API",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/imjohnbo/kit-cli#readme",
+  "homepage": "https://github.com/Kit/kit-cli#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/imjohnbo/kit-cli.git"
+    "url": "git+https://github.com/Kit/kit-cli.git"
   },
   "bugs": {
-    "url": "https://github.com/imjohnbo/kit-cli/issues"
+    "url": "https://github.com/Kit/kit-cli/issues"
   },
   "bin": {
     "kit": "./bin/kit.js"
