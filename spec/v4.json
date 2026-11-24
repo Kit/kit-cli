@@ -869,6 +869,764 @@
         }
       }
     },
+    "/v4/apps": {
+      "get": {
+        "summary": "List apps",
+        "tags": [
+          "Apps"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "nullable": true
+            },
+            "description": "To fetch next page of results, use `?after=<end_cursor>` with the same `query` and `category`. Cursors don't record either, so changing them between pages skips or repeats apps instead of returning an error. A cursor from a request with `query` only works on requests with `query`, and the reverse."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "nullable": true
+            },
+            "description": "To fetch previous page of results, use `?before=<start_cursor>` with the same `query` and `category`. Cursors don't record either, so changing them between pages skips or repeats apps instead of returning an error. A cursor from a request with `query` only works on requests with `query`, and the reverse."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "e_commerce,scheduling",
+            "description": "Only apps in these App Store categories. Accepts one category or a comma-separated list; an app matches when it is listed under any of them. Values: `advertisements`, `affiliate_management`, `ai_connectors`, `analytics`, `content`, `crm`, `e_commerce`, `email_verification`, `events`, `giveaways`, `lead_capture`, `memberships_courses`, `scheduling`, `surveys_quizzes`, `webinar_services`, `website_platforms`, `workflows`. An unknown value returns 422."
+          },
+          {
+            "name": "include_total_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false,
+            "description": "Set to `true` to include the `total_count` in the response. This option can cause slow responses; if paging through results, request it only on the first page and reuse the value for subsequent pages."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "nullable": true
+            },
+            "description": "Number of results per page. Default 50, maximum 100; larger values are clamped to 100."
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "calendar",
+            "description": "Searches app names, categories, summaries and descriptions with Kit's App Store search. Results are ranked by relevance, and recent edits to an app can take a few minutes to appear. Maximum 100 characters."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns a paginated list of the apps the authenticated account can see",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "apps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "The app's id. Use it with [Get an app](/api-reference/apps/get-an-app)."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The app's name as shown in the Kit App Store."
+                          },
+                          "summary": {
+                            "nullable": true,
+                            "type": "string",
+                            "description": "One-line summary from the app's listing. `null` when the developer hasn't written one."
+                          },
+                          "icon_url": {
+                            "type": "string",
+                            "description": "URL of the app's icon, or `null` when the developer hasn't uploaded one.",
+                            "nullable": true
+                          },
+                          "categories": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "advertisements",
+                                "affiliate_management",
+                                "ai_connectors",
+                                "analytics",
+                                "content",
+                                "crm",
+                                "e_commerce",
+                                "email_verification",
+                                "events",
+                                "giveaways",
+                                "lead_capture",
+                                "memberships_courses",
+                                "scheduling",
+                                "surveys_quizzes",
+                                "webinar_services",
+                                "website_platforms",
+                                "workflows"
+                              ]
+                            },
+                            "description": "App Store categories the app is listed under."
+                          },
+                          "pricing": {
+                            "type": "string",
+                            "description": "Whether the third party charges for its own service: `free` or `paid`. This is the developer's own declaration on the listing, not a statement about Kit plans.",
+                            "enum": [
+                              "free",
+                              "paid"
+                            ]
+                          },
+                          "plan_availability": {
+                            "type": "string",
+                            "enum": [
+                              "all_plans",
+                              "paid_plans",
+                              "pro"
+                            ],
+                            "description": "The lowest Kit plan that can install the app: `all_plans`, `paid_plans`, or `pro` (Kit's top tier). `paid_plans` means any trialing or paying account, legacy plans included."
+                          },
+                          "installable": {
+                            "type": "boolean",
+                            "description": "`true` when the Install button would show for the authenticated account: the app is published, the account's plan includes it and the account is in good standing. Always `true` for the app's own developer."
+                          },
+                          "access_types": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "api",
+                                "plugin"
+                              ]
+                            },
+                            "description": "How the app connects to Kit: `api` (it calls the Kit API on the creator's behalf) and/or `plugin` (it adds elements inside Kit, such as content blocks or automation nodes)."
+                          },
+                          "published_at": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "When the app was published to the App Store, in ISO 8601 UTC. `null` when the app isn't currently published."
+                          },
+                          "app_store_url": {
+                            "type": "string",
+                            "description": "Opens the app's page in Kit for a signed-in creator. It isn't a public page."
+                          },
+                          "owned": {
+                            "type": "boolean",
+                            "description": "`true` when the authenticated account created this app. Apps the account created are returned in any status."
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "`published`, `unlisted` (published but hidden from browsing), `unpublished` (not currently published), `disabled` (turned off by Kit, and hidden from everyone except the account that created it), or `blocked` (blocked by Kit after review; visible only to the account that created it). Other developers' apps are only returned when `published`.",
+                            "enum": [
+                              "published",
+                              "unlisted",
+                              "unpublished",
+                              "disabled",
+                              "blocked"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "summary",
+                          "icon_url",
+                          "categories",
+                          "pricing",
+                          "plan_availability",
+                          "installable",
+                          "access_types",
+                          "published_at",
+                          "app_store_url",
+                          "owned",
+                          "status"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "has_previous_page": {
+                          "type": "boolean"
+                        },
+                        "has_next_page": {
+                          "type": "boolean"
+                        },
+                        "start_cursor": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "end_cursor": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        },
+                        "total_count": {
+                          "type": "integer",
+                          "description": "Total number of matching apps. Only present when `include_total_count=true`."
+                        }
+                      },
+                      "required": [
+                        "has_previous_page",
+                        "has_next_page",
+                        "start_cursor",
+                        "end_cursor",
+                        "per_page"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "apps",
+                    "pagination"
+                  ]
+                },
+                "example": {
+                  "apps": [
+                    {
+                      "id": 1318,
+                      "name": "Storefront Orders",
+                      "summary": "Tag subscribers by what they buy in your store",
+                      "icon_url": "https://embed.filekit.com/e/storefront-orders-icon",
+                      "categories": [
+                        "e_commerce",
+                        "workflows"
+                      ],
+                      "pricing": "paid",
+                      "plan_availability": "pro",
+                      "installable": false,
+                      "access_types": [
+                        "api",
+                        "plugin"
+                      ],
+                      "published_at": "2026-05-19T15:40:00Z",
+                      "app_store_url": "https://app.kit.com/apps/1318",
+                      "owned": false,
+                      "status": "published"
+                    },
+                    {
+                      "id": 1245,
+                      "name": "Calendar Sync",
+                      "summary": "Let subscribers book a call from your emails",
+                      "icon_url": "https://embed.filekit.com/e/calendar-sync-icon",
+                      "categories": [
+                        "scheduling"
+                      ],
+                      "pricing": "free",
+                      "plan_availability": "paid_plans",
+                      "installable": true,
+                      "access_types": [
+                        "api",
+                        "plugin"
+                      ],
+                      "published_at": "2026-03-04T09:12:00Z",
+                      "app_store_url": "https://app.kit.com/apps/1245",
+                      "owned": false,
+                      "status": "published"
+                    }
+                  ],
+                  "pagination": {
+                    "has_previous_page": false,
+                    "has_next_page": false,
+                    "start_cursor": "WzEyLDEzMThd",
+                    "end_cursor": "WzcsMTI0NV0=",
+                    "per_page": 50
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Returns a 401 if the token and/or account cannot be authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Returns a 422 when `category` contains an unknown value, `query` is longer than 100 characters, a pagination parameter is invalid, a cursor from a search is used on a request without `query` (or the reverse), or a search page would end at or past the 10,000th result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "category must be one of: advertisements, affiliate_management, ai_connectors, analytics, content, crm, e_commerce, email_verification, events, giveaways, lead_capture, memberships_courses, scheduling, surveys_quizzes, webinar_services, website_platforms, workflows"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Returns a 503 only when `query` is set and App Store search is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "App search is temporarily unavailable. Try again shortly, or list apps by category without query."
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-mcp": {
+          "enabled": true
+        },
+        "description": "Returns the apps in the [Kit App Store](https://kit.com/apps) that the account can see: every app listed in the store, plus any app the account created, in any status, marked `owned`. Built-in integrations on the App Store page, such as Claude, Cursor and Stripe, aren't apps and aren't listed here, so `category=ai_connectors` returns no apps today. Each row is a compact summary; fetch [Get an app](/api-reference/apps/get-an-app) for the description, capabilities, links and install URL.\n\nNarrow the list with `category` (one or more App Store categories, comma-separated), `query` (Kit's App Store search), or both.\n\nWithout `query`, apps are ordered by install count, most installed first, with cursor pagination as for other v4 list endpoints. With `query`, apps are in relevance order and the cursors are search cursors: pass them back unchanged. Mixing a cursor from a search with a non-search request returns 422.\n\nWith `query`, `pagination.total_count` is the search index's count: it is capped at 10,000 and can include an app that the page itself does not return (a stale index entry for an app that has since been disabled or unlisted). Without `query` it is exact."
+      }
+    },
+    "/v4/apps/{id}": {
+      "get": {
+        "summary": "Get an app",
+        "tags": [
+          "Apps"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1245,
+            "description": "The app's id, from [List apps](/api-reference/apps/list-apps)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the app's details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "app": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": "The app's id."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The app's name as shown in the Kit App Store."
+                        },
+                        "summary": {
+                          "nullable": true,
+                          "type": "string",
+                          "description": "One-line summary from the app's listing. `null` when the developer hasn't written one."
+                        },
+                        "icon_url": {
+                          "type": "string",
+                          "description": "URL of the app's icon, or `null` when the developer hasn't uploaded one.",
+                          "nullable": true
+                        },
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "advertisements",
+                              "affiliate_management",
+                              "ai_connectors",
+                              "analytics",
+                              "content",
+                              "crm",
+                              "e_commerce",
+                              "email_verification",
+                              "events",
+                              "giveaways",
+                              "lead_capture",
+                              "memberships_courses",
+                              "scheduling",
+                              "surveys_quizzes",
+                              "webinar_services",
+                              "website_platforms",
+                              "workflows"
+                            ]
+                          },
+                          "description": "App Store categories the app is listed under."
+                        },
+                        "pricing": {
+                          "type": "string",
+                          "description": "Whether the third party charges for its own service: `free` or `paid`. This is the developer's own declaration on the listing, not a statement about Kit plans.",
+                          "enum": [
+                            "free",
+                            "paid"
+                          ]
+                        },
+                        "plan_availability": {
+                          "type": "string",
+                          "enum": [
+                            "all_plans",
+                            "paid_plans",
+                            "pro"
+                          ],
+                          "description": "The lowest Kit plan that can install the app: `all_plans`, `paid_plans`, or `pro` (Kit's top tier). `paid_plans` means any trialing or paying account, legacy plans included."
+                        },
+                        "installable": {
+                          "type": "boolean",
+                          "description": "`true` when the Install button would show for the authenticated account: the app is published, the account's plan includes it and the account is in good standing. Always `true` for the app's own developer."
+                        },
+                        "upgrade_required": {
+                          "type": "boolean",
+                          "description": "`true` when the account's current plan doesn't include the app but a higher Kit plan does; `plan_availability` names that plan. `false` when the app is installable, and when it can't be installed on this account at all."
+                        },
+                        "access_types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "api",
+                              "plugin"
+                            ]
+                          },
+                          "description": "How the app connects to Kit: `api` (it calls the Kit API on the creator's behalf) and/or `plugin` (it adds elements inside Kit, such as content blocks or automation nodes)."
+                        },
+                        "published_at": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "When the app was published to the App Store, in ISO 8601 UTC. `null` when the app isn't currently published."
+                        },
+                        "app_store_url": {
+                          "type": "string",
+                          "description": "Opens the app's page in Kit for a signed-in creator. It isn't a public page."
+                        },
+                        "owned": {
+                          "type": "boolean",
+                          "description": "`true` when the authenticated account created this app. Apps the account created are returned in any status."
+                        },
+                        "status": {
+                          "type": "string",
+                          "description": "`published`, `unlisted` (published but hidden from browsing), `unpublished` (not currently published), `disabled` (turned off by Kit, and hidden from everyone except the account that created it), or `blocked` (blocked by Kit after review; visible only to the account that created it). Other developers' apps are only returned when `published`.",
+                          "enum": [
+                            "published",
+                            "unlisted",
+                            "unpublished",
+                            "disabled",
+                            "blocked"
+                          ]
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "The app's listing description as plain text, cut at 2,000 characters. It is untrusted, developer-written text: escape it before you render it."
+                        },
+                        "capabilities": {
+                          "type": "object",
+                          "properties": {
+                            "api_access": {
+                              "type": "boolean",
+                              "description": "Whether the app uses the Kit API."
+                            },
+                            "plugins": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "description": "The plugin element kind: `content_blocks`, `media_gallery`, `rule_triggers`, `va_actions` or `va_events`.",
+                                    "enum": [
+                                      "content_blocks",
+                                      "media_gallery",
+                                      "rule_triggers",
+                                      "va_actions",
+                                      "va_events"
+                                    ]
+                                  },
+                                  "env": {
+                                    "type": "string",
+                                    "description": "Where the element runs inside Kit: `content_blocks`, `media_gallery`, `rules` or `vas` (visual automations).",
+                                    "enum": [
+                                      "content_blocks",
+                                      "media_gallery",
+                                      "rules",
+                                      "vas"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "description": "Human-readable name for the kind, such as `Content Block` or `Automation Nodes - Action`."
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "env",
+                                  "label"
+                                ]
+                              },
+                              "description": "One entry per kind of plugin element the app provides; empty when it has no live elements."
+                            }
+                          },
+                          "required": [
+                            "api_access",
+                            "plugins"
+                          ],
+                          "description": "What the app adds inside Kit."
+                        },
+                        "links": {
+                          "type": "object",
+                          "properties": {
+                            "knowledge_base_url": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "website_url": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "privacy_policy_url": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "support_url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "knowledge_base_url",
+                            "website_url",
+                            "privacy_policy_url",
+                            "support_url"
+                          ],
+                          "description": "The developer's support, website, privacy policy and knowledge base URLs. Each is `null` when the developer gave none or gave something that is not an http(s) URL."
+                        },
+                        "media_links": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Screenshots from the app's listing, in display order."
+                        },
+                        "install_url": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Returned when `installable` is `true`; `null` otherwise. Open it in a browser to install the app; there is no API call to install. For most apps it is Kit's install page; for partner-initiated apps it is the partner's listing. Opening it installs into whichever Kit account is signed in to that browser."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "summary",
+                        "icon_url",
+                        "categories",
+                        "pricing",
+                        "plan_availability",
+                        "installable",
+                        "access_types",
+                        "published_at",
+                        "app_store_url",
+                        "owned",
+                        "status",
+                        "description",
+                        "capabilities",
+                        "links",
+                        "media_links",
+                        "upgrade_required",
+                        "install_url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "app"
+                  ]
+                },
+                "example": {
+                  "app": {
+                    "id": 1245,
+                    "name": "Calendar Sync",
+                    "summary": "Let subscribers book a call from your emails",
+                    "icon_url": "https://embed.filekit.com/e/calendar-sync-icon",
+                    "categories": [
+                      "scheduling"
+                    ],
+                    "pricing": "free",
+                    "plan_availability": "paid_plans",
+                    "installable": true,
+                    "upgrade_required": false,
+                    "access_types": [
+                      "api",
+                      "plugin"
+                    ],
+                    "published_at": "2026-03-04T09:12:00Z",
+                    "app_store_url": "https://app.kit.com/apps/1245",
+                    "owned": false,
+                    "status": "published",
+                    "description": "Calendar Sync adds a booking link to your emails and tags each subscriber who books a call.\n\nConnect your calendar once, then drop the booking block into any broadcast or sequence email.",
+                    "capabilities": {
+                      "api_access": true,
+                      "plugins": [
+                        {
+                          "kind": "content_blocks",
+                          "env": "content_blocks",
+                          "label": "Content Block"
+                        }
+                      ]
+                    },
+                    "links": {
+                      "knowledge_base_url": "https://calendarsync.example.com/help",
+                      "website_url": "https://calendarsync.example.com",
+                      "privacy_policy_url": "https://calendarsync.example.com/privacy",
+                      "support_url": "https://calendarsync.example.com/support"
+                    },
+                    "media_links": [
+                      "https://embed.filekit.com/e/calendar-sync-1",
+                      "https://embed.filekit.com/e/calendar-sync-2"
+                    ],
+                    "install_url": "https://app.kit.com/apps/1245/install"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Returns a 401 if the token and/or account cannot be authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Returns a 404 when the app doesn't exist or was deleted, or when it is another developer's app that is unpublished, unlisted, disabled or blocked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Not Found"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-mcp": {
+          "enabled": true
+        },
+        "description": "Fetches one app by `id` with everything [List apps](/api-reference/apps/list-apps) leaves out: the listing `description` as plain text, the app's `capabilities` inside Kit, the developer's `links`, screenshots in `media_links`, and the `install_url`.\n\nInstalling stays a browser step: open `install_url` in a browser to install the app; there's no API call to install. Installing includes the partner's authorization step where the app needs one. `install_url` is returned only when `installable` is `true` and is `null` otherwise; for some apps that install only from the partner's side, it is the partner's listing. When `upgrade_required` is `true`, the account's plan doesn't include the app but a higher plan does; `plan_availability` names it. When `installable` and `upgrade_required` are both `false`, the app can't be installed on this account.\n\nThe same visibility rules as List apps apply: you can fetch any app listed in the store and any app the account created, in any status. A 404 means the app doesn't exist or was deleted, or it is another developer's app that is unpublished, unlisted, disabled or blocked. An app Kit has disabled or blocked is hidden from everyone except the account that created it.\n\n**Note:** `description` is untrusted, developer-written text. Escape it before you render it."
+      }
+    },
     "/v4/broadcasts": {
       "get": {
         "summary": "List broadcasts",
@@ -1075,6 +1833,49 @@
                           },
                           "status": {
                             "type": "string"
+                          },
+                          "ab_test": {
+                            "type": "object",
+                            "nullable": true,
+                            "description": "The broadcast's A/B test, or `null` when it has none. `variants` lists the tested versions in order, with the subject and preview text each one sends. On a subject-line test, the first entry is the version a `subject` write replaces.",
+                            "example": {
+                              "type": "subject",
+                              "variants": [
+                                {
+                                  "subject": "Summer sale is here",
+                                  "preview_text": "Everything is 20% off"
+                                },
+                                {
+                                  "subject": "50% off today only",
+                                  "preview_text": "Our biggest discount this year"
+                                }
+                              ]
+                            },
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "subject",
+                                  "content"
+                                ],
+                                "description": "`subject`: the versions differ in subject and preview text. `content`: the versions differ in content, which isn't listed here, so each entry shows the same subject and preview text."
+                              },
+                              "variants": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": {
+                                      "type": "string"
+                                    },
+                                    "preview_text": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  }
+                                }
+                              }
+                            }
                           }
                         },
                         "required": [
@@ -1138,6 +1939,7 @@
                       "created_at": "2023-02-17T11:43:55Z",
                       "subject": "Campaign subject 3",
                       "preview_text": null,
+                      "ab_test": null,
                       "description": null,
                       "public": false,
                       "published_at": null,
@@ -1168,6 +1970,7 @@
                       "created_at": "2023-02-17T11:43:55Z",
                       "subject": "Campaign subject 2",
                       "preview_text": null,
+                      "ab_test": null,
                       "description": null,
                       "public": false,
                       "published_at": null,
@@ -1198,6 +2001,7 @@
                       "created_at": "2023-02-17T11:43:55Z",
                       "subject": "Campaign subject 1",
                       "preview_text": null,
+                      "ab_test": null,
                       "description": null,
                       "public": false,
                       "published_at": null,
@@ -1267,7 +2071,7 @@
       },
       "post": {
         "summary": "Create a broadcast",
-        "description": "Draft or schedule to send a broadcast to all or a subset of your subscribers.<br/><br/>To save a draft, set `send_at` to `null`.<br/><br/>To publish to the web, set `public` to `true`.<br/><br/>To schedule the broadcast for sending, provide a `send_at` timestamp. Scheduled broadcasts should contain a subject and your content, at a minimum.<br/><br/>We currently support targeting your subscribers based on segment or tag ids.<aside class='notice'>Starting point templates are not currently supported.</aside>",
+        "description": "Draft or schedule to send a broadcast to all or a subset of your subscribers.<br/><br/>To save a draft, set `send_at` to `null`.<br/><br/>To publish to the web, set `public` to `true`.<br/><br/>To schedule the broadcast for sending, provide a `send_at` timestamp. Scheduled broadcasts should contain a subject and your content, at a minimum.<br/><br/>We currently support targeting your subscribers based on segment or tag ids.",
         "tags": [
           "Broadcasts"
         ],
@@ -1390,6 +2194,49 @@
                         },
                         "status": {
                           "type": "string"
+                        },
+                        "ab_test": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "The broadcast's A/B test, or `null` when it has none. `variants` lists the tested versions in order, with the subject and preview text each one sends. On a subject-line test, the first entry is the version a `subject` write replaces.",
+                          "example": {
+                            "type": "subject",
+                            "variants": [
+                              {
+                                "subject": "Summer sale is here",
+                                "preview_text": "Everything is 20% off"
+                              },
+                              {
+                                "subject": "50% off today only",
+                                "preview_text": "Our biggest discount this year"
+                              }
+                            ]
+                          },
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "subject",
+                                "content"
+                              ],
+                              "description": "`subject`: the versions differ in subject and preview text. `content`: the versions differ in content, which isn't listed here, so each entry shows the same subject and preview text."
+                            },
+                            "variants": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "subject": {
+                                    "type": "string"
+                                  },
+                                  "preview_text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -1448,7 +2295,8 @@
                         ]
                       }
                     ],
-                    "status": "draft"
+                    "status": "draft",
+                    "ab_test": null
                   }
                 }
               }
@@ -1542,7 +2390,7 @@
                 "properties": {
                   "email_template_id": {
                     "type": "integer",
-                    "description": "Id of the email template to use. Uses the account's default template if not provided. 'Starting point' template is not supported."
+                    "description": "Id of the email template to use for the broadcast's layout and design. Uses the account's default template if not provided."
                   },
                   "email_address": {
                     "type": "string",
@@ -1551,7 +2399,7 @@
                   },
                   "content": {
                     "type": "string",
-                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` also needs `allow_starting_point: true`. Omit `content` and name a `Starting point` template in `email_template_id` to create the broadcast with that template's own design."
+                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` shapes that content into the template's design. Omit `content` and name a `Starting point` template in `email_template_id` to create the broadcast with that template's own design."
                   },
                   "description": {
                     "type": "string"
@@ -1585,7 +2433,7 @@
                   },
                   "subscriber_filter": {
                     "type": "array",
-                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). If nothing is provided, will default to all of your subscribers.",
+                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). If nothing is provided, will default to all of your subscribers. Each entry matches subscribers in any of its `ids`. To require several tags or segments under `all`, send one entry for each, for example `[{ \"all\": [{ \"type\": \"tag\", \"ids\": [1] }, { \"type\": \"tag\", \"ids\": [2] }] }]`.",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -1730,7 +2578,7 @@
     "/v4/broadcasts/stats": {
       "get": {
         "summary": "Get stats for a list of broadcasts",
-        "description": "Returns delivery and engagement stats — recipients, opens, clicks, unsubscribes, and their corresponding rates — for a page of broadcasts in a single request, avoiding a call per broadcast. Narrow the results with the `status` filter and the `sent_after`/`sent_before` timestamps; results are cursor-paginated with up to 1000 broadcasts per page (default 500).\n\nFor a single broadcast, use [Get stats for a broadcast](/api-reference/broadcasts/get-stats-for-a-broadcast).\n\n**Data retention:** Starting October 15, 2026, email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — broadcasts sent before that window are omitted from this list. Older data is archived and can no longer be retrieved via the API; creators can [contact Kit support](https://help.kit.com) to request an export of their archived data. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
+        "description": "Returns delivery and engagement stats — recipients, opens, clicks, unsubscribes, and their corresponding rates — for a page of broadcasts in a single request, avoiding a call per broadcast. Narrow the results with the `status` filter and the `sent_after`/`sent_before` timestamps; results are cursor-paginated with up to 1000 broadcasts per page (default 500).\n\nFor a single broadcast, use [Get stats for a broadcast](/api-reference/broadcasts/get-stats-for-a-broadcast).\n\n**Data retention:** Email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — broadcasts sent before that window are omitted from this list. Older data is archived and is not available via the API or exports; creators can [contact Kit support](https://help.kit.com/en/articles/15924406-how-far-back-email-stats-are-accessible-in-kit), though retrieval is not guaranteed. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
         "tags": [
           "Broadcasts"
         ],
@@ -1815,7 +2663,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Returns stats for all broadcasts on the account",
+            "description": "Returns stats for all unsent broadcasts and broadcasts sent after the cold window on the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -1937,7 +2785,7 @@
                 "example": {
                   "broadcasts": [
                     {
-                      "id": 205,
+                      "id": 26,
                       "subject": "... or will you",
                       "send_at": null,
                       "stats": {
@@ -1949,14 +2797,14 @@
                         "unsubscribes": 0,
                         "total_clicks": 0,
                         "show_total_clicks": false,
-                        "status": "draft",
+                        "status": "completed",
                         "progress": 0.0,
                         "open_tracking_disabled": false,
                         "click_tracking_disabled": false
                       }
                     },
                     {
-                      "id": 204,
+                      "id": 24,
                       "subject": "You'll never guess...",
                       "send_at": null,
                       "stats": {
@@ -1978,8 +2826,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzIwNV0=",
-                    "end_cursor": "WzIwNF0=",
+                    "start_cursor": "WzI2XQ==",
+                    "end_cursor": "WzI0XQ==",
                     "per_page": 500
                   }
                 }
@@ -2036,7 +2884,7 @@
     "/v4/broadcasts/{broadcast_id}/clicks": {
       "get": {
         "summary": "Get link clicks for a broadcast",
-        "description": "Returns click performance for each link in a broadcast: the link `url`, its `unique_clicks`, and its click-to-delivery and click-to-open rates. Useful for seeing which calls to action actually drove engagement.\n\n**Note:** Pagination parameters control the list of links returned for the top-level broadcast; results are cursor-paginated.\n\n**Data retention:** Starting October 15, 2026, email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — click data for broadcasts older than that window is no longer available. Older data is archived and can no longer be retrieved via the API; creators can [contact Kit support](https://help.kit.com) to request an export of their archived data. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
+        "description": "Returns click performance for each link in a broadcast: the link `url`, its `unique_clicks`, and its click-to-delivery and click-to-open rates. Useful for seeing which calls to action actually drove engagement.\n\n**Note:** Pagination parameters control the list of links returned for the top-level broadcast; results are cursor-paginated.\n\n**Data retention:** Email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — click data for broadcasts older than that window is no longer available. Older data is archived and is not available via the API or exports; creators can [contact Kit support](https://help.kit.com/en/articles/15924406-how-far-back-email-stats-are-accessible-in-kit), though retrieval is not guaranteed. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
         "tags": [
           "Broadcasts"
         ],
@@ -2242,7 +3090,7 @@
     "/v4/broadcasts/{broadcast_id}/stats": {
       "get": {
         "summary": "Get stats for a broadcast",
-        "description": "Returns delivery and engagement stats for a single broadcast: recipients, opens, clicks, unsubscribes, their corresponding rates, plus the sending `status` and `progress`. The `open_tracking_disabled` and `click_tracking_disabled` flags indicate whether tracking was enabled when the broadcast was sent — interpret open and click counts accordingly.\n\nTo fetch stats for many broadcasts at once, use [Get stats for a list of broadcasts](/api-reference/broadcasts/get-stats-for-a-list-of-broadcasts); for per-link click detail, use [Get link clicks for a broadcast](/api-reference/broadcasts/get-link-clicks-for-a-broadcast).\n\n**Data retention:** Starting October 15, 2026, email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — requesting stats for a broadcast sent before that window returns a `400` error. Older data is archived and can no longer be retrieved via the API; creators can [contact Kit support](https://help.kit.com) to request an export of their archived data. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
+        "description": "Returns delivery and engagement stats for a single broadcast: recipients, opens, clicks, unsubscribes, their corresponding rates, plus the sending `status` and `progress`. The `open_tracking_disabled` and `click_tracking_disabled` flags indicate whether tracking was enabled when the broadcast was sent — interpret open and click counts accordingly.\n\nTo fetch stats for many broadcasts at once, use [Get stats for a list of broadcasts](/api-reference/broadcasts/get-stats-for-a-list-of-broadcasts); for per-link click detail, use [Get link clicks for a broadcast](/api-reference/broadcasts/get-link-clicks-for-a-broadcast).\n\n**Data retention:** Email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — requesting stats for a broadcast sent before that window returns a `400` error. Older data is archived and is not available via the API or exports; creators can [contact Kit support](https://help.kit.com/en/articles/15924406-how-far-back-email-stats-are-accessible-in-kit), though retrieval is not guaranteed. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
         "tags": [
           "Broadcasts"
         ],
@@ -2262,12 +3110,12 @@
             "schema": {
               "type": "integer"
             },
-            "example": 273
+            "example": 31
           }
         ],
         "responses": {
           "200": {
-            "description": "Returns stats for a broadcast",
+            "description": "Returns stats for a broadcast if sent after the cold window",
             "content": {
               "application/json": {
                 "schema": {
@@ -2351,7 +3199,7 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 270,
+                    "id": 30,
                     "stats": {
                       "recipients": 0,
                       "open_rate": 0.0,
@@ -2708,6 +3556,49 @@
                         },
                         "status": {
                           "type": "string"
+                        },
+                        "ab_test": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "The broadcast's A/B test, or `null` when it has none. `variants` lists the tested versions in order, with the subject and preview text each one sends. On a subject-line test, the first entry is the version a `subject` write replaces.",
+                          "example": {
+                            "type": "subject",
+                            "variants": [
+                              {
+                                "subject": "Summer sale is here",
+                                "preview_text": "Everything is 20% off"
+                              },
+                              {
+                                "subject": "50% off today only",
+                                "preview_text": "Our biggest discount this year"
+                              }
+                            ]
+                          },
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "subject",
+                                "content"
+                              ],
+                              "description": "`subject`: the versions differ in subject and preview text. `content`: the versions differ in content, which isn't listed here, so each entry shows the same subject and preview text."
+                            },
+                            "variants": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "subject": {
+                                    "type": "string"
+                                  },
+                                  "preview_text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -2763,7 +3654,8 @@
                         ]
                       }
                     ],
-                    "status": "draft"
+                    "status": "draft",
+                    "ab_test": null
                   }
                 }
               }
@@ -2954,6 +3846,49 @@
                         },
                         "status": {
                           "type": "string"
+                        },
+                        "ab_test": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "The broadcast's A/B test, or `null` when it has none. `variants` lists the tested versions in order, with the subject and preview text each one sends. On a subject-line test, the first entry is the version a `subject` write replaces.",
+                          "example": {
+                            "type": "subject",
+                            "variants": [
+                              {
+                                "subject": "Summer sale is here",
+                                "preview_text": "Everything is 20% off"
+                              },
+                              {
+                                "subject": "50% off today only",
+                                "preview_text": "Our biggest discount this year"
+                              }
+                            ]
+                          },
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "subject",
+                                "content"
+                              ],
+                              "description": "`subject`: the versions differ in subject and preview text. `content`: the versions differ in content, which isn't listed here, so each entry shows the same subject and preview text."
+                            },
+                            "variants": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "subject": {
+                                    "type": "string"
+                                  },
+                                  "preview_text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -3012,7 +3947,8 @@
                         ]
                       }
                     ],
-                    "status": "sending"
+                    "status": "sending",
+                    "ab_test": null
                   }
                 }
               }
@@ -3096,8 +4032,29 @@
               }
             }
           },
+          "409": {
+            "description": "Returns a 409 when changing `email_template_id` without `content` would discard the broadcast's content or overwrite unsaved edits. Retry with `allow_content_loss: true` to apply it anyway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                }
+              }
+            }
+          },
           "422": {
-            "description": "Returns a 422 with an error message when one or more of the parameters are invalid or the campaign has already started sending",
+            "description": "Returns a 422 with an error message when one or more of the parameters are invalid, the broadcast has already started sending or its sending was cancelled, or the request changes the content or template of a broadcast running a content A/B test",
             "content": {
               "application/json": {
                 "schema": {
@@ -3122,6 +4079,32 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Returns a 502 when Kit couldn't apply the change right now. Nothing was changed; retry the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Could not work out what switching to this email template would do to the broadcast's content. Nothing was changed; please retry."
+                  ]
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -3132,7 +4115,12 @@
                 "properties": {
                   "email_template_id": {
                     "type": "integer",
-                    "description": "Id of the email template to use. Uses the account's default template if not provided. 'Starting point' template is not supported."
+                    "description": "Id of the email template to use for the broadcast's layout and design. Leave it out or send `null` to keep the current template. Changing it without sending `content` applies the new template's design to the broadcast. When that would discard the broadcast's existing content, or overwrite unsaved edits open in Kit's editor, the request returns a 409 unless you also send `allow_content_loss: true`. Send `content` in the same request to keep your own content instead. The template of a broadcast running a content A/B test can't be changed through the API."
+                  },
+                  "allow_content_loss": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "description": "Confirms a template change that would discard the broadcast's content or overwrite unsaved edits open in Kit's editor. Only applies when you change `email_template_id` without sending `content`. Defaults to `false`."
                   },
                   "email_address": {
                     "type": "string",
@@ -3141,7 +4129,7 @@
                   },
                   "content": {
                     "type": "string",
-                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` also needs `allow_starting_point: true`."
+                    "description": "The HTML content of the email. On a `Classic` template this is the body, and the template adds the design around it when the broadcast is sent. On a `Starting point` template the design lives in the body, so this is the complete email: keep the wrappers, images, inline styles and Liquid tags, including `{{ unsubscribe_url }}` and `{{ address }}`. Without an unsubscribe link the broadcast can't be sent.\n\nA read returns the string that was written, so `GET`, `PUT`, `GET` round-trips, apart from Kit's own \"Built with Kit\" badge, which a `Starting point` write takes out of the body and re-applies when the email renders. A broadcast built in Kit's editor reads back as Kit's rendered HTML instead, and writing that back replaces its individually-editable blocks with one HTML block. Sending `content` in the same request as a `Starting point` `email_template_id` shapes that content into the template's design."
                   },
                   "description": {
                     "type": "string"
@@ -3165,14 +4153,16 @@
                     "nullable": true
                   },
                   "preview_text": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Preview text shown in inboxes before the email is opened. If the broadcast is running a subject-line A/B test, each version sends its own preview text, so this value is saved but not sent. Change the versions' preview text in Kit."
                   },
                   "subject": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The email's subject line. If the broadcast is running a subject-line A/B test, this replaces only the first version's subject and the other versions keep theirs. Check `ab_test` before writing it. On a content A/B test, it's written to every version."
                   },
                   "subscriber_filter": {
                     "type": "array",
-                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). If nothing is provided, will default to all of your subscribers.",
+                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). If nothing is provided, will default to all of your subscribers. Each entry matches subscribers in any of its `ids`. To require several tags or segments under `all`, send one entry for each, for example `[{ \"all\": [{ \"type\": \"tag\", \"ids\": [1] }, { \"type\": \"tag\", \"ids\": [2] }] }]`.",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -3256,21 +4246,7 @@
                       ]
                     }
                   }
-                },
-                "required": [
-                  "email_template_id",
-                  "email_address",
-                  "content",
-                  "description",
-                  "public",
-                  "published_at",
-                  "send_at",
-                  "thumbnail_alt",
-                  "thumbnail_url",
-                  "preview_text",
-                  "subject",
-                  "subscriber_filter"
-                ]
+                }
               },
               "example": {
                 "email_template_id": 2,
@@ -4474,7 +5450,7 @@
     "/v4/email_templates": {
       "get": {
         "summary": "List email templates",
-        "description": "Returns a cursor-paginated list of the account's email templates with each template's `id`, `name`, `is_default` flag, and `category` (for example `HTML` or `Starting point`).\n\nUse a template's `id` as the `email_template_id` when creating or updating a broadcast. **Note:** templates in the `Starting point` category are generally not supported when creating broadcasts via the API — using one returns a `Starting point email template is not supported` error unless your app has been enabled for it. See [Create a broadcast](/api-reference/broadcasts/create-a-broadcast).",
+        "description": "Returns a cursor-paginated list of the account's email templates with each template's `id`, `name`, `is_default` flag, and `category` (for example `HTML` or `Starting point`).\n\nUse a template's `id` as the `email_template_id` when creating or updating a broadcast or a sequence email. **Note:** templates in the `Starting point` category carry their design inside the email body, so HTML you send as `content` is placed inside that design. See [Create a broadcast](/api-reference/broadcasts/create-a-broadcast).",
         "tags": [
           "Email Templates"
         ],
@@ -4677,7 +5653,7 @@
     "/v4/bulk/forms/subscribers": {
       "post": {
         "summary": "Bulk add subscribers to forms",
-        "description": "Adding subscribers to double opt-in forms will trigger sending an Incentive Email. Subscribers already added to the specified form will not receive the Incentive Email again. For more information about double opt-in see \"[Double opt-in](#double-opt-in)\". <br/><br/>The subscribers being added to the form must already exist. Subscribers can be created in bulk using the \"[Bulk create subscriber](#bulk-create-subscribers)\" endpoint.<br/><br/>See \"[Bulk & async processing](#bulk-amp-async-processing)\" for more information.",
+        "description": "Adding subscribers to double opt-in forms will trigger sending an Incentive Email. Subscribers already added to the specified form will not receive the Incentive Email again. For more information about double opt-in see \"[Double opt-in](#double-opt-in)\". <br/><br/>The subscribers being added to the form must already exist. Subscribers can be created in bulk using the \"[Bulk create subscriber](#bulk-create-subscribers)\" endpoint.<br/><br/>See \"[Bulk & async processing](#bulk-amp-async-processing)\" for more information.<br/><br/>**Note:** Additions to archived, deleted or restricted forms create no subscription. Each one is listed in `failures` with the error `Form does not exist`: in the response for a synchronous request, or in the `callback_url` payload for an asynchronous one.",
         "tags": [
           "Forms"
         ],
@@ -5657,7 +6633,7 @@
       },
       "post": {
         "summary": "Add subscriber to form by email address",
-        "description": "The subscriber being added to the form must already exist. Subscribers can be created using the \"[Create a subscriber](#create-a-subscriber)\" endpoint.",
+        "description": "The subscriber being added to the form must already exist. Subscribers can be created using the \"[Create a subscriber](#create-a-subscriber)\" endpoint.\n\n**Note:** Archived, deleted and restricted forms no longer accept subscribers. Adding a subscriber to one returns a `422` and creates no subscription. The error message names the form's status, so check for the `422` rather than matching the text.",
         "tags": [
           "Forms"
         ],
@@ -5954,7 +6930,7 @@
             }
           },
           "422": {
-            "description": "Returns a 422 with an error message when missing email address",
+            "description": "Returns a 422 when the email address is missing, or when the form is archived, deleted or restricted and no longer accepts subscribers",
             "content": {
               "application/json": {
                 "schema": {
@@ -6013,7 +6989,7 @@
     "/v4/forms/{form_id}/subscribers/{id}": {
       "post": {
         "summary": "Add subscriber to form",
-        "description": "The subscriber being added to the form must already exist. Subscribers can be created using the \"[Create a subscriber](#create-a-subscriber)\" endpoint.",
+        "description": "The subscriber being added to the form must already exist. Subscribers can be created using the \"[Create a subscriber](#create-a-subscriber)\" endpoint.\n\n**Note:** Archived, deleted and restricted forms no longer accept subscribers. Adding a subscriber to one returns a `422` and creates no subscription. The error message names the form's status, so check for the `422` rather than matching the text.",
         "tags": [
           "Forms"
         ],
@@ -6318,6 +7294,32 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Returns a 422 when the form is archived, deleted or restricted and no longer accepts subscribers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "This form has been archived and no longer accepts subscribers"
+                  ]
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -6336,6 +7338,276 @@
               },
               "example": {
                 "referrer": "https://mywebsite.com/bfpromo/?utm_source=facebook&utm_medium=cpc&utm_campaign=black_friday&utm_term=car_owners&utm_content=get_10_off"
+              }
+            }
+          }
+        },
+        "x-mcp": {
+          "enabled": true
+        }
+      }
+    },
+    "/v4/kit_fields": {
+      "get": {
+        "summary": "List Kit Fields",
+        "description": "Returns the Kit Fields: what Subscriber Signals knows about each subscriber, such as job title, social profiles and follower counts, and demographics. Each field has a `name` and a `data_type`. Fields that only store values from a fixed list also return those values in `available_options`.\n\nRead a subscriber's values with `include=kit_fields` on the subscriber endpoints. Kit Fields require Subscriber Signals on a paid Pro plan; other accounts get a 422.",
+        "tags": [
+          "Kit Fields"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lists the Kit Fields with each one's data type and, for fixed lists, its options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kit_fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "data_type": {
+                            "type": "string",
+                            "enum": [
+                              "String",
+                              "Text",
+                              "Integer",
+                              "Float",
+                              "Boolean",
+                              "Date",
+                              "DateTime"
+                            ]
+                          },
+                          "available_options": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The only values the field stores. Omitted for fields without a fixed list."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "data_type"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "kit_fields"
+                  ]
+                },
+                "example": {
+                  "kit_fields": [
+                    {
+                      "name": "age",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "education_level",
+                      "data_type": "String",
+                      "available_options": [
+                        "High School",
+                        "Completed College",
+                        "Graduate School",
+                        "Attended Vocational/Technical"
+                      ]
+                    },
+                    {
+                      "name": "gender",
+                      "data_type": "String",
+                      "available_options": [
+                        "male",
+                        "female"
+                      ]
+                    },
+                    {
+                      "name": "household_income",
+                      "data_type": "String",
+                      "available_options": [
+                        "Under $10,000",
+                        "$10,000 - $19,999",
+                        "$20,000 - $29,999",
+                        "$30,000 - $39,999",
+                        "$40,000 - $49,999",
+                        "$50,000 - $59,999",
+                        "$60,000 - $74,999",
+                        "$75,000 - $99,999",
+                        "$100,000 - $149,999",
+                        "$150,000 - $174,999",
+                        "$175,000 - $199,999",
+                        "$200,000 - $249,999",
+                        "$250,000 - $299,999",
+                        "$300,000 - $399,999",
+                        "$400,000 - $499,999",
+                        "$500,000 - $699,999",
+                        "$700,000 - $999,999",
+                        "$1,000,000 +"
+                      ]
+                    },
+                    {
+                      "name": "marital_status",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "household_size",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "home_ownership",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "presence_of_children",
+                      "data_type": "Boolean"
+                    },
+                    {
+                      "name": "job_title",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "social_reach",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "instagram_followers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "instagram_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "instagram_bio",
+                      "data_type": "Text"
+                    },
+                    {
+                      "name": "twitter_followers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "twitter_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "twitter_bio",
+                      "data_type": "Text"
+                    },
+                    {
+                      "name": "youtube_subscribers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "youtube_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "youtube_description",
+                      "data_type": "Text"
+                    },
+                    {
+                      "name": "tiktok_followers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "tiktok_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "tiktok_bio",
+                      "data_type": "Text"
+                    },
+                    {
+                      "name": "twitch_followers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "twitch_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "linkedin_followers",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "linkedin_connections",
+                      "data_type": "Integer"
+                    },
+                    {
+                      "name": "linkedin_username",
+                      "data_type": "String"
+                    },
+                    {
+                      "name": "linkedin_bio",
+                      "data_type": "Text"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Returns a 401 if the token and/or account cannot be authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The account isn't eligible for Kit Fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Upgrade to pro to enable signals on your account."
+                  ]
+                }
               }
             }
           }
@@ -7977,6 +9249,10 @@
                           "published": {
                             "type": "boolean"
                           },
+                          "has_unpublished_changes": {
+                            "type": "boolean",
+                            "description": "`true` while changes to the email's `content` or `email_template_id` are waiting to be published. On a published email, `content` and `email_template_id` keep showing what subscribers receive until you send `published: true`, which publishes the changes and sets this back to `false`. On an email that uses Kit's legacy editor, a `content` change goes live at once and doesn't set this."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -8105,6 +9381,7 @@
                       "email_address": "joe2790@ck.lol",
                       "email_template_id": null,
                       "published": true,
+                      "has_unpublished_changes": false,
                       "position": 0,
                       "delay_value": 0,
                       "delay_unit": "days",
@@ -8244,6 +9521,10 @@
                         "published": {
                           "type": "boolean"
                         },
+                        "has_unpublished_changes": {
+                          "type": "boolean",
+                          "description": "`true` while changes to the email's `content` or `email_template_id` are waiting to be published. On a published email, `content` and `email_template_id` keep showing what subscribers receive until you send `published: true`, which publishes the changes and sets this back to `false`. On an email that uses Kit's legacy editor, a `content` change goes live at once and doesn't set this."
+                        },
                         "position": {
                           "nullable": true,
                           "type": "integer"
@@ -8293,6 +9574,7 @@
                     "email_address": "joe2857@ck.lol",
                     "email_template_id": null,
                     "published": false,
+                    "has_unpublished_changes": false,
                     "position": 0,
                     "delay_value": 1,
                     "delay_unit": "days",
@@ -8332,6 +9614,32 @@
                 "example": {
                   "errors": [
                     "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Returns a 403 with an error message if the current account is unauthorized to change sequences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "You do not have sufficient permissions to access this resource. Please contact support."
                   ]
                 }
               }
@@ -8413,7 +9721,7 @@
                   "content": {
                     "type": "string",
                     "nullable": true,
-                    "description": "HTML body content of the email"
+                    "description": "HTML body content of the email. On a `Starting point` template, the email keeps the template's design and this HTML is placed inside it."
                   },
                   "delay_value": {
                     "type": "integer",
@@ -8430,7 +9738,7 @@
                   "email_template_id": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "ID of the email template to use for layout and styling"
+                    "description": "ID of the email template to use for layout and styling. Name a `Starting point` template without `content` to start the email from that template's design."
                   },
                   "published": {
                     "type": "boolean",
@@ -8530,6 +9838,32 @@
                 "example": {
                   "errors": [
                     "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Returns a 403 with an error message if the current account is unauthorized to change sequences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "You do not have sufficient permissions to access this resource. Please contact support."
                   ]
                 }
               }
@@ -8642,6 +9976,10 @@
                         "published": {
                           "type": "boolean"
                         },
+                        "has_unpublished_changes": {
+                          "type": "boolean",
+                          "description": "`true` while changes to the email's `content` or `email_template_id` are waiting to be published. On a published email, `content` and `email_template_id` keep showing what subscribers receive until you send `published: true`, which publishes the changes and sets this back to `false`. On an email that uses Kit's legacy editor, a `content` change goes live at once and doesn't set this."
+                        },
                         "position": {
                           "type": "integer"
                         },
@@ -8744,6 +10082,7 @@
                     "email_address": "joe2821@ck.lol",
                     "email_template_id": null,
                     "published": true,
+                    "has_unpublished_changes": false,
                     "position": 0,
                     "delay_value": 0,
                     "delay_unit": "days",
@@ -8885,6 +10224,10 @@
                         "published": {
                           "type": "boolean"
                         },
+                        "has_unpublished_changes": {
+                          "type": "boolean",
+                          "description": "`true` while changes to the email's `content` or `email_template_id` are waiting to be published. On a published email, `content` and `email_template_id` keep showing what subscribers receive until you send `published: true`, which publishes the changes and sets this back to `false`. On an email that uses Kit's legacy editor, a `content` change goes live at once and doesn't set this."
+                        },
                         "position": {
                           "nullable": true
                         },
@@ -8934,6 +10277,7 @@
                     "email_address": "joe2906@ck.lol",
                     "email_template_id": null,
                     "published": true,
+                    "has_unpublished_changes": false,
                     "position": null,
                     "delay_value": 3,
                     "delay_unit": "days",
@@ -8974,6 +10318,32 @@
               }
             }
           },
+          "403": {
+            "description": "Returns a 403 with an error message if the current account is unauthorized to change sequences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "You do not have sufficient permissions to access this resource. Please contact support."
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Returns a 404 when the provided id does not exist",
             "content": {
@@ -8995,6 +10365,32 @@
                 "example": {
                   "errors": [
                     "Not Found"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Returns a 409 when changing `email_template_id` without `content` would discard the email's content. Retry with `allow_content_loss: true` to apply it anyway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Switching to this email template replaces the sequence email's content with that template's default design. Pass allow_content_loss: true to switch anyway, or send the content you want to keep alongside email_template_id."
                   ]
                 }
               }
@@ -9025,6 +10421,32 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Returns a 502 when Kit couldn't apply the change right now. Nothing was changed; retry the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Could not work out what switching to this email template would do to the sequence email's content. Nothing was changed; please retry."
+                  ]
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -9045,7 +10467,7 @@
                   "content": {
                     "type": "string",
                     "nullable": true,
-                    "description": "New HTML body content of the email"
+                    "description": "New HTML body content of the email. On a `Starting point` template, the email keeps the template's design and this HTML is placed inside it. On a published email, the change is saved as a draft: reads keep returning the published content, with `has_unpublished_changes` set to `true`, until you send `published: true`. On an email that uses Kit's legacy editor, the new content goes live at once."
                   },
                   "delay_value": {
                     "type": "integer",
@@ -9062,7 +10484,12 @@
                   "email_template_id": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "New email template ID for layout and styling. Pass `null` to clear"
+                    "description": "New email template ID for layout and styling. Pass `null` to clear. Changing to or from a `Starting point` template without sending `content` applies the new template's design to the email. When that would discard content the email already has, the request returns a 409 unless you also send `allow_content_loss: true`. Send `content` in the same request to keep your own content instead. Switching between other templates keeps the content as it is. An email whose content was made in Kit's older editor can't be switched to a `Starting point` template this way: open it in Kit once, then retry."
+                  },
+                  "allow_content_loss": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "description": "Confirms a template change that would discard the email's content. Only applies when you change `email_template_id` without sending `content`. Defaults to `false`."
                   },
                   "published": {
                     "type": "boolean",
@@ -9811,6 +11238,32 @@
               }
             }
           },
+          "403": {
+            "description": "Returns a 403 with an error message if the current account is unauthorized to change sequences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "You do not have sufficient permissions to access this resource. Please contact support."
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Returns a 404 when the provided id does not exist",
             "content": {
@@ -10299,6 +11752,32 @@
                 "example": {
                   "errors": [
                     "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Returns a 403 with an error message if the current account is unauthorized to change sequences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "You do not have sufficient permissions to access this resource. Please contact support."
                   ]
                 }
               }
@@ -13608,7 +15087,7 @@
     "/v4/subscribers/filter": {
       "post": {
         "summary": "Filter subscribers by engagement, sign-up date, state, and tags",
-        "description": "Searches your subscriber list with compound conditions: email engagement (opens, clicks, sends, deliveries — with count thresholds and date ranges), sign-up date, subscriber state, and tags. Every condition in the `all` array must match (AND logic).\n\nUse `counting_mode` to control how engagement thresholds are tallied — `raw` (default) counts every event, `unique_email` counts distinct emails — and the `include` array to embed extra fields (tags, stats, custom fields, location, attribution, canceled_at) on each returned subscriber.\n\n**Data retention:** Starting October 15, 2026, email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — engagement-condition date bounds are clamped to that window, and a `stats` include range outside it returns a `400` error. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
+        "description": "Searches your subscriber list with compound conditions: email engagement (opens, clicks, sends, deliveries — with count thresholds and date ranges), sign-up date, subscriber state, and tags. Every condition in the `all` array must match (AND logic).\n\nUse `counting_mode` to control how engagement thresholds are tallied — `raw` (default) counts every event, `unique_email` counts distinct emails — and the `include` array to embed extra fields (tags, stats, custom fields, location, attribution, canceled_at) on each returned subscriber.\n\n**Data retention:** Email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — engagement-condition `after`/`before` dates and `stats` include ranges are limited to the last 3 years instead, and anything further back returns a `400` error naming the earliest allowed date. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
         "tags": [
           "Subscribers"
         ],
@@ -15221,7 +16700,7 @@
     "/v4/subscribers/{subscriber_id}/stats": {
       "get": {
         "summary": "List stats for a subscriber",
-        "description": "Retrieve email stats for a specific subscriber: totals for sent, opened, clicked, and bounced emails, open and click rates, and recency signals (`last_sent`, `last_opened`, `last_clicked`, and sends since the last open/click). Filter the stats with the `email_sent_after` and/or `email_sent_before` query parameters to limit them to emails sent within a specific date range.\n\n**Data retention:** Starting October 15, 2026, email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — `email_sent_after`/`email_sent_before` are clamped to that window, and dates outside it return a `400` error indicating the earliest available date. Older data is archived and can no longer be retrieved via the API; creators can [contact Kit support](https://help.kit.com) to request an export of their archived data. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
+        "description": "Retrieve email stats for a specific subscriber: totals for sent, opened, clicked, and bounced emails, open and click rates, and recency signals (`last_sent`, `last_opened`, `last_clicked`, and sends since the last open/click). Filter the stats with the `email_sent_after` and/or `email_sent_before` query parameters to limit them to emails sent within a specific date range.\n\n**Data retention:** Email stats (opens, clicks, sends, bounces, and unsubscribes) are available via the API for the last 5 years — `email_sent_after`/`email_sent_before` are clamped to that window, and dates outside it return a `400` error indicating the earliest available date. Older data is archived and is not available via the API or exports; creators can [contact Kit support](https://help.kit.com/en/articles/15924406-how-far-back-email-stats-are-accessible-in-kit), though retrieval is not guaranteed. See [Email data retention](/api-reference/email-data-retention) for the full policy.",
         "tags": [
           "Subscribers"
         ],
@@ -18039,7 +19518,7 @@
     "/v4/webhook_endpoints": {
       "get": {
         "summary": "List webhook endpoints",
-        "description": "Returns a paginated list of the account's webhook endpoints. Filter with `status` to return only `active` or `disabled` endpoints.\n\nWebhook endpoints are the current generation of Kit webhooks: one endpoint subscribes to many [event types](/webhooks/event-types) and receives signed, automatically retried deliveries. They supersede the [legacy Webhooks](/api-reference/webhooks-legacy/list-webhooks) resource — which keeps working — and are the right choice for all new integrations. Start with the [webhooks guides](/webhooks/overview).",
+        "description": "Returns a paginated list of the account's webhook endpoints. Filter with `status` to return only `active` or `disabled` endpoints.\n\n<strong>OAuth app scoping:</strong> When authenticating with OAuth, this endpoint returns only webhooks created by your OAuth application. Webhooks created via the Kit UI, API keys, or other OAuth apps are not visible. To access all webhooks on an account, authenticate with an API key instead.\n\nWebhook endpoints are the current generation of Kit webhooks: one endpoint subscribes to many [event types](/webhooks/event-types) and receives signed, automatically retried deliveries. They supersede the [legacy Webhooks](/api-reference/webhooks-legacy/list-webhooks) resource — which keeps working — and are the right choice for all new integrations. Start with the [webhooks guides](/webhooks/overview).",
         "tags": [
           "Webhooks"
         ],
@@ -18758,6 +20237,444 @@
             }
           }
         },
+        "x-mcp": {
+          "enabled": true
+        }
+      }
+    },
+    "/v4/webhook_endpoints/{id}/deliveries": {
+      "get": {
+        "summary": "List webhook deliveries",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "nullable": true
+            },
+            "description": "To fetch next page of results, use `?after=<end_cursor>`"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "nullable": true
+            },
+            "description": "To fetch previous page of results, use `?before=<start_cursor>`"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter deliveries by event type. See [Event Types](https://developers.kit.com/webhooks/event-types) for the full list of supported values."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 19
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "nullable": true
+            },
+            "description": "Number of results per page. Default 500, maximum 1000."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "delivered",
+                "failed",
+                "retrying"
+              ]
+            },
+            "description": "Filter deliveries by status. One of: `pending`, `delivered`, `failed`, `retrying`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns 200 and a list of deliveries for the endpoint in descending order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "event_type": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "attempt_count": {
+                            "type": "integer"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "completed_at": {
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "event_type",
+                          "status",
+                          "attempt_count",
+                          "created_at",
+                          "completed_at"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "has_previous_page": {
+                          "type": "boolean"
+                        },
+                        "has_next_page": {
+                          "type": "boolean"
+                        },
+                        "start_cursor": {
+                          "type": "string"
+                        },
+                        "end_cursor": {
+                          "type": "string"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "has_previous_page",
+                        "has_next_page",
+                        "start_cursor",
+                        "end_cursor",
+                        "per_page"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "deliveries",
+                    "pagination"
+                  ]
+                },
+                "example": {
+                  "deliveries": [
+                    {
+                      "id": 3,
+                      "event_type": "subscriber.activated",
+                      "status": "pending",
+                      "attempt_count": 0,
+                      "created_at": "2023-02-17T11:43:55Z",
+                      "completed_at": null
+                    },
+                    {
+                      "id": 2,
+                      "event_type": "subscriber.activated",
+                      "status": "pending",
+                      "attempt_count": 0,
+                      "created_at": "2023-02-17T11:42:55Z",
+                      "completed_at": null
+                    },
+                    {
+                      "id": 1,
+                      "event_type": "subscriber.activated",
+                      "status": "pending",
+                      "attempt_count": 0,
+                      "created_at": "2023-02-17T11:41:55Z",
+                      "completed_at": null
+                    }
+                  ],
+                  "pagination": {
+                    "has_previous_page": false,
+                    "has_next_page": false,
+                    "start_cursor": "WzNd",
+                    "end_cursor": "WzFd",
+                    "per_page": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns a paginated list of deliveries for a webhook endpoint. Delivery history is retained for 30 days — older records are automatically removed.",
+        "x-mcp": {
+          "enabled": true
+        }
+      }
+    },
+    "/v4/webhook_endpoints/{id}/deliveries/{delivery_id}": {
+      "get": {
+        "summary": "Get webhook delivery details",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 0
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 21
+          },
+          {
+            "name": "include_payload",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true,
+            "description": "To include the `payload` field in the response, use `true`. Omitted by default because a delivery can carry many events. Only `true` and `false` are accepted; any other value returns a 422."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns 200 and the delivery with its payload and attempts including connection failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "delivery": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "event_type": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "attempt_count": {
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "completed_at": {
+                          "nullable": true
+                        },
+                        "attempts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "attempt_number": {
+                                "type": "integer"
+                              },
+                              "status_code": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "error_message": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "response_body": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "duration_ms": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "attempted_at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "attempt_number",
+                              "status_code",
+                              "error_message",
+                              "response_body",
+                              "duration_ms",
+                              "attempted_at"
+                            ]
+                          }
+                        },
+                        "payload": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "data": {
+                                "type": "object",
+                                "description": "The event data. Its shape depends on the event type; see [Event Types](https://developers.kit.com/webhooks/event-types)."
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "created": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "data",
+                              "type",
+                              "created"
+                            ]
+                          },
+                          "description": "Returned only when `include_payload` is `true`. The events sent in this delivery, matching the `events` array of the webhook request body."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "event_type",
+                        "status",
+                        "attempt_count",
+                        "created_at",
+                        "completed_at",
+                        "attempts"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "delivery"
+                  ]
+                },
+                "example": {
+                  "delivery": {
+                    "id": 4,
+                    "event_type": "subscriber.activated",
+                    "status": "pending",
+                    "attempt_count": 0,
+                    "created_at": "2023-02-17T11:43:55Z",
+                    "completed_at": null,
+                    "attempts": [
+                      {
+                        "id": 1,
+                        "attempt_number": 2,
+                        "status_code": 200,
+                        "error_message": null,
+                        "response_body": "ok",
+                        "duration_ms": 150,
+                        "attempted_at": "2023-02-17T11:43:55Z"
+                      },
+                      {
+                        "id": 2,
+                        "attempt_number": 1,
+                        "status_code": null,
+                        "error_message": "Connection refused",
+                        "response_body": null,
+                        "duration_ms": null,
+                        "attempted_at": "2023-02-17T11:43:55Z"
+                      }
+                    ],
+                    "payload": [
+                      {
+                        "id": "9b2f6a3e-4c1d-4e8a-9f0b-1a2b3c4d5e6f",
+                        "data": {
+                          "subscriber": {
+                            "id": 123,
+                            "state": "active",
+                            "fields": {},
+                            "created_at": "2026-01-01T00:00:00Z",
+                            "first_name": "Alice",
+                            "email_address": "alice@example.com"
+                          }
+                        },
+                        "type": "subscriber.activated",
+                        "created": "2026-01-01T00:00:00Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Returns 404 when delivery does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Not Found"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns a single delivery record including its full attempt history — timestamps, HTTP status codes, and response bodies. Pass `include_payload=true` to also return the events that were sent.",
         "x-mcp": {
           "enabled": true
         }
@@ -19655,7 +21572,7 @@
           },
           "include": {
             "type": "array",
-            "description": "Optional. Array of `{ type, ...config }` objects naming additional fields to embed on each subscriber row. Valid types: `attribution`, `tags`, `location`, `canceled_at`, `stats`, `custom_fields`. The `stats` type accepts an optional `range: { start, end }` (YYYY-MM-DD dates, defaulting to the last 90 days). The `custom_fields` type adds a `fields` object with all account custom field values (null for fields the subscriber has not set).",
+            "description": "Optional. Array of `{ type, ...config }` objects naming additional fields to embed on each subscriber row. Valid types: `attribution`, `tags`, `location`, `canceled_at`, `stats`, `custom_fields`. The `stats` type accepts an optional `range: { start, end }` (YYYY-MM-DD dates, defaulting to the last 90 days; both must fall within the last 3 years or the API returns 400). The `custom_fields` type adds a `fields` object with all account custom field values (null for fields the subscriber has not set).",
             "example": [
               {
                 "type": "tags"
@@ -19687,7 +21604,7 @@
                 },
                 "range": {
                   "type": "object",
-                  "description": "Only used by the `stats` type. Date window for the engagement stats. Defaults to the last 90 days; clamped to the account's data-retention window.",
+                  "description": "Only used by the `stats` type. Date window for the engagement stats. Defaults to the last 90 days. Both `start` and `end` must fall within the last 3 years (on or after the same date three years ago) or the API returns 400.",
                   "properties": {
                     "start": {
                       "type": "string",
@@ -19771,12 +21688,12 @@
           "after": {
             "type": "string",
             "format": "date",
-            "description": "Start date (YYYY-MM-DD). For 'subscribed' type, filters by subscriber_created_at. For engagement types, filters by event date. Not applicable for 'tags', 'subscriber_state', 'attribution', or 'custom_field' types."
+            "description": "Start date (YYYY-MM-DD). For 'subscribed' type, filters by subscriber_created_at with no retention cap. For engagement types, filters by event date; must fall within the last 3 years (on or after the same date three years ago) or the API returns 400. Not applicable for 'tags', 'subscriber_state', 'attribution', or 'custom_field' types."
           },
           "before": {
             "type": "string",
             "format": "date",
-            "description": "End date (YYYY-MM-DD). For 'subscribed' type, filters by subscriber_created_at. For engagement types, filters by event date. Not applicable for 'tags', 'subscriber_state', 'attribution', or 'custom_field' types."
+            "description": "End date (YYYY-MM-DD). For 'subscribed' type, filters by subscriber_created_at with no retention cap. For engagement types, filters by event date; must fall within the last 3 years (on or after the same date three years ago) or the API returns 400. Not applicable for 'tags', 'subscriber_state', 'attribution', or 'custom_field' types."
           },
           "states": {
             "type": "array",
