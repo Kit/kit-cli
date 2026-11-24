@@ -52,6 +52,7 @@ jobs:
           delete-branch: true
           add-paths: spec/v4.json
           sign-commits: true
+          signoff: true
           commit-message: 'chore: update Kit API spec snapshot'
           title: 'chore: update Kit API spec snapshot'
           body-path: spec/.issue-body.md
