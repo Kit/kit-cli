@@ -57,6 +57,9 @@ export function logoutCommand() {
 
   cmd.action(
     withErrorHandler(async () => {
+      // Local only, on purpose. Revoking the token on Kit's side marks the app
+      // uninstalled for the whole account and deletes its webhooks, which
+      // would log out every other machine on that account too.
       clearTokens();
       printSuccess('Logged out. OAuth tokens cleared.');
     })
