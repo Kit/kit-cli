@@ -141,6 +141,16 @@ export const NOT_EXPOSED = {
   'GET /v4/webhooks': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
   'POST /v4/webhooks': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
   'DELETE /v4/webhooks/{id}': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
+
+  // Endpoints the API added before the CLI got a command for them. Move each
+  // to COVERAGE when its command lands.
+  'GET /v4/apps': 'Not yet exposed: the CLI has no command for the Apps API.',
+  'GET /v4/apps/{id}': 'Not yet exposed: the CLI has no command for the Apps API.',
+  'GET /v4/kit_fields': 'Not yet exposed: the CLI has no command for Kit Fields.',
+  'GET /v4/webhook_endpoints/{id}/deliveries':
+    'Not yet exposed: `kit webhooks` has no delivery history subcommand.',
+  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}':
+    'Not yet exposed: `kit webhooks` has no delivery history subcommand.',
 };
 
 /** Lists every operation key in a spec document, in the same shape as COVERAGE. */
