@@ -12,10 +12,17 @@ export class KeychainError extends Error {
   }
 }
 
+/** True on platforms that have a secure credential store at all, whatever
+ *  KIT_CREDENTIAL_STORE says. Only macOS so far: everywhere else the
+ *  plaintext config file is the only store, a beta limitation. */
+export function isSupportedPlatform() {
+  return process.platform === 'darwin';
+}
+
 /** True only on macOS, and only when KIT_CREDENTIAL_STORE hasn't forced the
  *  plaintext file instead. */
 export function isAvailable() {
-  return process.platform === 'darwin' && process.env.KIT_CREDENTIAL_STORE !== 'file';
+  return isSupportedPlatform() && process.env.KIT_CREDENTIAL_STORE !== 'file';
 }
 
 /** The real call to /usr/bin/security. A named function (not inlined) so

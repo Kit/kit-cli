@@ -105,6 +105,14 @@ function warnKeychainFallback(err) {
   );
 }
 
+function notePlaintextBetaStorage() {
+  console.error(
+    `Note: credential storage on Windows and Linux is in beta. Kit CLI saved your credentials ` +
+    `unencrypted in ${config.path}.\n` +
+    `Keep that file private. Details: https://github.com/Kit/kit-cli#where-credentials-are-stored`
+  );
+}
+
 function keychainUsable() {
   return keychainStore.isAvailable() && !keychainDisabledForProcess;
 }
@@ -164,7 +172,11 @@ function writeSecretField(field, value) {
  */
 function writeSecretFields(fields) {
   if (!keychainUsable()) {
+    // Only a save into an empty field gets the note, so a login or a new API
+    // key shows it and a token refresh doesn't.
+    const savesNewCredential = Object.entries(fields).some(([field, value]) => value && !config.get(field));
     for (const [field, value] of Object.entries(fields)) config.set(field, value);
+    if (savesNewCredential && !keychainStore.isSupportedPlatform()) notePlaintextBetaStorage();
     return;
   }
 
@@ -431,7 +443,8 @@ function telemetryLabel() {
 }
 
 function credentialStoreLabel() {
-  return keychainUsable() ? 'macOS Keychain' : 'file (plaintext)';
+  if (keychainUsable()) return 'macOS Keychain';
+  return keychainStore.isSupportedPlatform() ? 'file (plaintext)' : 'file (plaintext, beta)';
 }
 
 function secureConfig() {
