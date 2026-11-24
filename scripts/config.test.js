@@ -317,8 +317,8 @@ describe('getOAuthClientId', () => {
 describe('getOAuthRedirectUri', () => {
   isolateSettings({ envVars: ['KIT_REDIRECT_URI'], configKeys: ['oauthRedirectUri'] });
 
-  test('defaults to the loopback callback the CLI listens on', () => {
-    assert.equal(getOAuthRedirectUri(), 'http://127.0.0.1:9876/callback');
+  test('defaults to the callback page Kit hosts', () => {
+    assert.equal(getOAuthRedirectUri(), 'https://app.kit.com/oauth/cli/callback');
     assert.equal(getOAuthRedirectUri(), DEFAULT_OAUTH_REDIRECT_URI);
   });
 

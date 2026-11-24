@@ -230,7 +230,7 @@ export function configCommand() {
 
   cmd
     .command('set-redirect-uri <uri>')
-    .description('Set the OAuth redirect URI (default: http://127.0.0.1:9876/callback)')
+    .description('Set the OAuth redirect URI (default: https://app.kit.com/oauth/cli/callback)')
     .action(
       withErrorHandler(async (uri) => {
         setOAuthRedirectUri(uri);

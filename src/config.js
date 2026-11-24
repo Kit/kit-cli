@@ -267,9 +267,10 @@ export function setApiKey(key) {
 
 export const DEFAULT_OAUTH_CLIENT_ID = 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo';
 
-// The app's only registered redirect. Must match the host and port that
-// waitForCallback() in auth.js listens on.
-export const DEFAULT_OAUTH_REDIRECT_URI = 'http://127.0.0.1:9876/callback';
+// A page Kit hosts that forwards the browser to the local server
+// waitForCallback() in auth.js runs on 127.0.0.1:9876. Developer settings only
+// accept https redirect URIs, so the app can't register the loopback address.
+export const DEFAULT_OAUTH_REDIRECT_URI = 'https://app.kit.com/oauth/cli/callback';
 
 export function getOAuthClientId() {
   const configured = process.env.KIT_CLIENT_ID || config.get('oauthClientId');
