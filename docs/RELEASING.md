@@ -53,14 +53,19 @@ its own cannot ship anything.
 
 ## One-time setup
 
-1. Create a GitHub environment named `npm-publish`. Add yourself as a required
-   reviewer.
-2. Set up npm trusted publishing for the `@convertkit/cli` package. Point it at this
-   repository and at `release.yml`. The workflow then publishes with the OIDC
-   token and needs no npm token.
-3. If you skip step 2, create an npm automation token instead. Store it in the
-   `npm-publish` environment as the `NPM_TOKEN` secret. The workflow reads either
-   one.
+1. Create a GitHub environment named `npm-publish` that only `v*` tags can
+   deploy to. Add a required reviewer. Kit's GitHub plan doesn't allow required
+   reviewers on a private repository, so add the reviewer as soon as the
+   repository is public, and before step 2.
+2. For the first publish, create an npm granular access token with read and
+   write access to the `@convertkit` scope. Store it in the `npm-publish`
+   environment as the `NPM_TOKEN` secret. npm only lets you set up trusted
+   publishing for a package that already exists.
+3. After the first publish, set up npm trusted publishing for `@convertkit/cli`
+   on npmjs.com: repository `Kit/kit-cli`, workflow `release.yml`, environment
+   `npm-publish`. Then delete the `NPM_TOKEN` secret and revoke the token. From
+   then on the workflow publishes with its OIDC token, which needs npm 11.5.1 or
+   later, so the publish job installs a pinned npm 11.
 
 `package.json` sets `publishConfig.provenance` to `true`. A local `npm publish`
 therefore fails, because provenance needs a CI identity. This is deliberate. It
