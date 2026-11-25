@@ -5,7 +5,6 @@
 If you find a security vulnerability in Kit CLI, report it privately through
 any of these:
 
-- [Kit's vulnerability report form](https://kit.com/report-vulnerability)
 - [GitHub private vulnerability reporting](https://github.com/Kit/kit-cli/security/advisories/new)
 - Email: [security@kit.com](mailto:security@kit.com)
 
