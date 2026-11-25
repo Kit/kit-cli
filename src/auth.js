@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import {
   setTokens, getOAuthClientId, getRefreshToken, getOAuthRedirectUri, getBaseUrl, getOrCreateOAuthTenantName,
+  DEFAULT_OAUTH_CLIENT_ID, DEFAULT_OAUTH_INSTALL_URL,
 } from './config.js';
 import { USER_AGENT } from './package-info.js';
 
@@ -49,64 +50,164 @@ const resultPage = (heading, body) =>
   `<html><body style="font-family:sans-serif;padding:2rem"><h2>${heading}</h2><p>${body}</p></body></html>`;
 
 /**
- * Serves the one OAuth redirect and resolves with the authorization code.
- *
- * Listens on the loopback interface only, and accepts a code only when the
- * callback's `state` is the one login() sent. A request from another host,
- * or one this process did not start, cannot complete the login.
+ * True when `candidate` is exactly the Kit CLI app's own install URL: same
+ * origin, same path, and nothing else. Kit appends the install URL as
+ * `redirect` when it starts the app's OAuth flow, and it is the only place
+ * the login may send the browser afterwards.
  */
-export function waitForCallback(
+export function isOwnInstallUrl(candidate, installUrl) {
+  if (!candidate || !installUrl) return false;
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return false;
+  }
+  const expected = new URL(installUrl);
+  return (
+    parsed.origin === expected.origin &&
+    parsed.pathname === expected.pathname &&
+    parsed.search === '' &&
+    parsed.hash === ''
+  );
+}
+
+/**
+ * The local server that carries one login.
+ *
+ * Listens on the loopback interface only, and serves two routes:
+ *
+ * - GET /authorize: Kit's install route sends the browser here to start the
+ *   app's OAuth flow, with its own install URL as `redirect`. The server keeps
+ *   that redirect only when it is exactly `installUrl` and sends the browser
+ *   on to `authorizeUrl`, Kit's authorize endpoint with the PKCE parameters.
+ * - GET /callback: accepts a code only when `state` is the one login() sent,
+ *   runs `exchange(code)`, and only then answers the browser: a redirect to
+ *   the kept install URL so Kit records the install, or an "Authorized" page
+ *   when there is none. Without `exchange`, it resolves with the code.
+ *
+ * A request from another host, or one this process did not start, cannot
+ * complete the login.
+ */
+export function startLoginServer({
   expectedState,
-  { port = REDIRECT_PORT, host = REDIRECT_HOST, timeoutMs = LOGIN_TIMEOUT_MS, onListening } = {}
-) {
-  return new Promise((resolve, reject) => {
-    let timer;
-    // Clears the timer as well as closing the server. A live timer would keep
-    // the process alive for the rest of the timeout after the login finished.
-    const settle = (fn, value) => {
-      clearTimeout(timer);
-      server.close();
-      fn(value);
-    };
+  authorizeUrl,
+  installUrl,
+  exchange,
+  port = REDIRECT_PORT,
+  host = REDIRECT_HOST,
+  timeoutMs = LOGIN_TIMEOUT_MS,
+}) {
+  let timer;
+  let keptInstallUrl;
+  let finished = false;
+  let resolveListening, resolveDone, rejectDone;
+  const listening = new Promise((resolve) => (resolveListening = resolve));
+  const done = new Promise((resolve, reject) => {
+    resolveDone = resolve;
+    rejectDone = reject;
+  });
+  // Swallows a rejection when login() has already given up on the server.
+  done.catch(() => {});
 
-    const server = createServer((req, res) => {
-      const parsed = new URL(req.url, `http://${host}:${port}`);
-      const code = parsed.searchParams.get('code');
-      const state = parsed.searchParams.get('state');
-      const error = parsed.searchParams.get('error');
+  // Clears the timer as well as closing the server. A live timer would keep
+  // the process alive for the rest of the timeout after the login finished.
+  const close = () => {
+    clearTimeout(timer);
+    server.close();
+  };
+  const settle = (fn, value) => {
+    close();
+    fn(value);
+  };
+  const fail = (res, status, reason) => {
+    res.writeHead(status, { 'Content-Type': 'text/html' });
+    res.end(resultPage('Authorization failed', escapeHtml(reason)));
+  };
 
-      if (code && state === expectedState) {
+  const handleAuthorize = (url, res) => {
+    keptInstallUrl = isOwnInstallUrl(url.searchParams.get('redirect'), installUrl) ? installUrl : undefined;
+    res.writeHead(302, { Location: authorizeUrl });
+    res.end();
+  };
+
+  const handleCallback = async (url, res) => {
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state');
+    const error = url.searchParams.get('error');
+
+    if (finished) {
+      fail(res, 400, 'this login has already finished');
+      return;
+    }
+
+    if (code && state === expectedState) {
+      finished = true;
+      let result = code;
+      if (exchange) {
+        try {
+          result = await exchange(code);
+        } catch (err) {
+          fail(res, 500, err.message);
+          settle(rejectDone, err);
+          return;
+        }
+      }
+      if (keptInstallUrl) {
+        res.writeHead(302, { Location: keptInstallUrl });
+        res.end();
+      } else {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(resultPage('&#10003; Authorized!', 'You can close this tab and return to the terminal.'));
-        settle(resolve, code);
-        return;
       }
+      settle(resolveDone, result);
+      return;
+    }
 
-      const reason = code
-        ? 'state mismatch (the callback did not come from this login)'
-        : error || 'unknown error';
-      res.writeHead(400, { 'Content-Type': 'text/html' });
-      res.end(resultPage('Authorization failed', escapeHtml(reason)));
-      settle(reject, new Error(`Authorization failed: ${reason}`));
-    });
+    const reason = code
+      ? 'state mismatch (the callback did not come from this login)'
+      : error || 'unknown error';
+    finished = true;
+    fail(res, 400, reason);
+    settle(rejectDone, new Error(`Authorization failed: ${reason}`));
+  };
 
-    server.on('error', (err) => {
-      clearTimeout(timer);
-      if (err.code === 'EADDRINUSE') {
-        reject(new Error(`Port ${port} is already in use. Stop any process using it and try again.`));
-      } else {
-        reject(err);
-      }
-    });
-
-    server.listen(port, host, () => onListening?.(server.address()));
-
-    timer = setTimeout(() => {
-      server.close();
-      const after = timeoutMs % 60_000 === 0 ? `${timeoutMs / 60_000} minutes` : `${timeoutMs} ms`;
-      reject(new Error(`Authorization timed out after ${after}.`));
-    }, timeoutMs);
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, `http://${host}:${port}`);
+    if (url.pathname === '/authorize') return handleAuthorize(url, res);
+    if (url.pathname === '/callback') return handleCallback(url, res);
+    res.writeHead(404);
+    res.end();
   });
+
+  server.on('error', (err) => {
+    clearTimeout(timer);
+    if (err.code === 'EADDRINUSE') {
+      rejectDone(new Error(`Port ${port} is already in use. Stop any process using it and try again.`));
+    } else {
+      rejectDone(err);
+    }
+  });
+
+  server.listen(port, host, () => resolveListening(server.address()));
+
+  timer = setTimeout(() => {
+    server.close();
+    const after = timeoutMs % 60_000 === 0 ? `${timeoutMs / 60_000} minutes` : `${timeoutMs} ms`;
+    rejectDone(new Error(`Authorization timed out after ${after}.`));
+  }, timeoutMs);
+
+  return { listening, done, close };
+}
+
+/**
+ * Runs the login server and resolves with what the callback produced: the
+ * result of `exchange`, or the authorization code when there is no exchange.
+ */
+export function waitForCallback(expectedState, { onListening, ...options } = {}) {
+  const server = startLoginServer({ expectedState, ...options });
+  if (onListening) server.listening.then(onListening);
+  return server.done;
 }
 
 async function exchangeCode(clientId, code, verifier) {
@@ -158,12 +259,8 @@ export async function refreshAccessToken() {
   return data.access_token;
 }
 
-/** `open` defaults to openBrowser. Tests pass a fake to read the authorize URL. */
-export async function login(clientId, { open = openBrowser } = {}) {
-  const verifier = generateCodeVerifier();
-  const challenge = generateCodeChallenge(verifier);
-  const state = base64url(randomBytes(16));
-
+/** Kit's authorize endpoint with the PKCE parameters for one login. */
+function buildAuthorizeUrl(clientId, challenge, state) {
   const authUrl = new URL(authorizeUrl());
   authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('response_type', 'code');
@@ -174,10 +271,49 @@ export async function login(clientId, { open = openBrowser } = {}) {
   // Only the authorize request needs it: Kit copies it from the grant to the
   // token, and keeps it on tokens issued by a refresh.
   authUrl.searchParams.set('tenant_name', getOrCreateOAuthTenantName());
+  return authUrl.toString();
+}
 
-  open(authUrl.toString());
+/**
+ * Logs in through the browser and saves the tokens.
+ *
+ * The Kit CLI app goes through its App Store install route, so the login
+ * shows up as an installed app: Kit sends the browser to the local server's
+ * /authorize, which starts the OAuth flow, and the callback sends it back to
+ * the install route once the tokens are saved. Any other client ID opens
+ * Kit's authorize endpoint directly.
+ *
+ * `open` defaults to openBrowser. Tests pass a fake to read the URL, and
+ * `port` 0 with `onListening` to reach the local server.
+ */
+export async function login(clientId, { open = openBrowser, port = REDIRECT_PORT, onListening } = {}) {
+  const verifier = generateCodeVerifier();
+  const challenge = generateCodeChallenge(verifier);
+  const state = base64url(randomBytes(16));
+  const authorize = buildAuthorizeUrl(clientId, challenge, state);
+  const installUrl = clientId === DEFAULT_OAUTH_CLIENT_ID ? DEFAULT_OAUTH_INSTALL_URL : undefined;
 
-  const code = await waitForCallback(state);
-  const data = await exchangeCode(clientId, code, verifier);
-  setTokens(data.access_token, data.refresh_token, data.created_at, data.expires_in);
+  const server = startLoginServer({
+    expectedState: state,
+    authorizeUrl: authorize,
+    installUrl,
+    port,
+    exchange: async (code) => {
+      const data = await exchangeCode(clientId, code, verifier);
+      setTokens(data.access_token, data.refresh_token, data.created_at, data.expires_in);
+    },
+  });
+
+  // The server is up before the browser opens, so Kit's redirect to
+  // /authorize cannot beat it.
+  try {
+    const address = await Promise.race([server.listening, server.done]);
+    onListening?.(address);
+    open(installUrl ?? authorize);
+  } catch (err) {
+    server.close();
+    throw err;
+  }
+
+  await server.done;
 }
