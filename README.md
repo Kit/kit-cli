@@ -611,6 +611,8 @@ SLA.
 Found a bug or have a feature request for the CLI itself? [Open an
 issue](https://github.com/Kit/kit-cli/issues).
 
+Want to contribute a fix? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 For help with your Kit account, subscribers, or the API, use Kit's own support
 channels.
 
