@@ -159,6 +159,8 @@ export const PENDING = [
   'GET /v4/apps',
   'GET /v4/apps/{id}',
   'GET /v4/kit_fields',
+  'PATCH /v4/subscribers/{subscriber_id}/kit_fields',
+  'DELETE /v4/tags/{id}',
   'GET /v4/webhook_endpoints/{id}/deliveries',
   'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
 ];
