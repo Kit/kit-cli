@@ -6,7 +6,8 @@ change to how an existing one behaves, open an issue first so we can agree on
 the approach before you put time into it.
 
 Issues and pull requests are public. Don't paste API keys, OAuth tokens,
-subscriber emails or other personal data into them.
+subscriber emails or other personal data into them. Report security
+vulnerabilities privately instead, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licensing of contributions
 

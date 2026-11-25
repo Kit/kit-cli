@@ -587,6 +587,9 @@ receive it, and how Kit uses it.
 
 ## Security
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't open a
+public issue for it.
+
 - On macOS, the API key and OAuth tokens live in your login Keychain. On
   Windows and Linux they live unencrypted in the config file while that
   storage is in beta. See [Where credentials are stored](#where-credentials-are-stored).
