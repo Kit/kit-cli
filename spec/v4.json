@@ -182,10 +182,10 @@
                 "example": {
                   "user": {
                     "email": "test@kit.dev",
-                    "id": 29
+                    "id": 4
                   },
                   "account": {
-                    "id": 29,
+                    "id": 4,
                     "name": "Kit Greetings",
                     "plan_type": "creator",
                     "primary_email_address": "test@kit.dev",
@@ -197,7 +197,7 @@
                     },
                     "sending_addresses": [
                       {
-                        "email_address": "joe29@ck.lol",
+                        "email_address": "joe4@ck.lol",
                         "from_name": "Joe",
                         "status": "pending",
                         "is_default": true,
@@ -2785,7 +2785,7 @@
                 "example": {
                   "broadcasts": [
                     {
-                      "id": 26,
+                      "id": 27,
                       "subject": "... or will you",
                       "send_at": null,
                       "stats": {
@@ -2804,7 +2804,7 @@
                       }
                     },
                     {
-                      "id": 24,
+                      "id": 25,
                       "subject": "You'll never guess...",
                       "send_at": null,
                       "stats": {
@@ -2826,8 +2826,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzI2XQ==",
-                    "end_cursor": "WzI0XQ==",
+                    "start_cursor": "WzI3XQ==",
+                    "end_cursor": "WzI1XQ==",
                     "per_page": 500
                   }
                 }
@@ -2904,7 +2904,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 174
+            "example": 24
           }
         ],
         "responses": {
@@ -2993,25 +2993,25 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 171,
+                    "id": 23,
                     "clicks": [
                       {
-                        "id": 52,
-                        "url": "https://example.com/52",
+                        "id": 4,
+                        "url": "https://example.com/4",
                         "unique_clicks": 3,
                         "click_to_delivery_rate": 0.006,
                         "click_to_open_rate": 0.03
                       },
                       {
-                        "id": 53,
-                        "url": "https://example.com/53",
+                        "id": 5,
+                        "url": "https://example.com/5",
                         "unique_clicks": 3,
                         "click_to_delivery_rate": 0.006,
                         "click_to_open_rate": 0.03
                       },
                       {
-                        "id": 54,
-                        "url": "https://example.com/54",
+                        "id": 6,
+                        "url": "https://example.com/6",
                         "unique_clicks": 3,
                         "click_to_delivery_rate": 0.006,
                         "click_to_open_rate": 0.03
@@ -3021,8 +3021,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzE4XQ==",
-                    "end_cursor": "WzE4XQ==",
+                    "start_cursor": "WzJd",
+                    "end_cursor": "WzJd",
                     "per_page": 500
                   }
                 }
@@ -3110,7 +3110,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 31
+            "example": 32
           }
         ],
         "responses": {
@@ -3199,7 +3199,7 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 30,
+                    "id": 31,
                     "stats": {
                       "recipients": 0,
                       "open_rate": 0.0,
@@ -3300,7 +3300,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 133
+            "example": 20
           }
         ],
         "responses": {
@@ -3740,7 +3740,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 12
+            "example": 15
           }
         ],
         "responses": {
@@ -3767,10 +3767,12 @@
                           "type": "string"
                         },
                         "preview_text": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "description": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "content": {
                           "type": "string"
@@ -3779,10 +3781,12 @@
                           "type": "boolean"
                         },
                         "published_at": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "send_at": {
-                          "type": "string"
+                          "type": "string",
+                          "nullable": true
                         },
                         "thumbnail_alt": {
                           "nullable": true
@@ -3833,8 +3837,7 @@
                                     }
                                   },
                                   "required": [
-                                    "type",
-                                    "ids"
+                                    "type"
                                   ]
                                 }
                               }
@@ -3917,37 +3920,34 @@
                 },
                 "example": {
                   "broadcast": {
-                    "id": 9,
-                    "publication_id": 9,
+                    "id": 13,
+                    "publication_id": 13,
                     "created_at": "2023-02-17T11:43:55Z",
-                    "subject": "Hello!",
-                    "preview_text": "Pleased to meet you!",
-                    "description": "Intro email",
-                    "content": "<p>Let me introduce myself</p>",
-                    "public": true,
-                    "published_at": "2023-02-17T11:43:55Z",
-                    "send_at": "2023-02-17T11:43:55Z",
+                    "subject": "You'll never guess...",
+                    "preview_text": null,
+                    "description": null,
+                    "content": "<p>Legacy</p>",
+                    "public": false,
+                    "published_at": null,
+                    "send_at": null,
                     "thumbnail_alt": null,
                     "thumbnail_url": null,
                     "public_url": null,
                     "email_address": "greetings@kit.dev",
                     "email_template": {
-                      "id": 2,
-                      "name": "Classic"
+                      "id": 8,
+                      "name": "Template 2"
                     },
                     "subscriber_filter": [
                       {
                         "all": [
                           {
-                            "type": "segment",
-                            "ids": [
-                              6
-                            ]
+                            "type": "all_subscribers"
                           }
                         ]
                       }
                     ],
-                    "status": "sending",
+                    "status": "draft",
                     "ab_test": null
                   }
                 }
@@ -4249,7 +4249,7 @@
                 }
               },
               "example": {
-                "email_template_id": 2,
+                "email_template_id": 8,
                 "email_address": null,
                 "content": "<p>Let me introduce myself</p>",
                 "description": "Intro email",
@@ -4347,24 +4347,24 @@
                 "example": {
                   "custom_fields": [
                     {
-                      "id": 144,
+                      "id": 45,
                       "key": "existing_custom_field",
                       "label": "Existing Custom Field",
-                      "name": "ck_field_144_existing_custom_field",
+                      "name": "ck_field_45_existing_custom_field",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 146,
+                      "id": 47,
                       "key": "interests",
                       "label": "Interests",
-                      "name": "ck_field_146_interests",
+                      "name": "ck_field_47_interests",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 145,
+                      "id": 46,
                       "key": "last_name",
                       "label": "Last name",
-                      "name": "ck_field_145_last_name",
+                      "name": "ck_field_46_last_name",
                       "created_at": "2023-02-17T11:43:55Z"
                     }
                   ],
@@ -4605,13 +4605,13 @@
                 "example": {
                   "custom_field_values": [
                     {
-                      "subscriber_id": 622,
-                      "subscriber_custom_field_id": 157,
+                      "subscriber_id": 65,
+                      "subscriber_custom_field_id": 49,
                       "value": "Smith"
                     },
                     {
-                      "subscriber_id": 622,
-                      "subscriber_custom_field_id": 158,
+                      "subscriber_id": 65,
+                      "subscriber_custom_field_id": 50,
                       "value": "Acme Inc"
                     }
                   ],
@@ -4622,7 +4622,7 @@
                       ],
                       "custom_field_value": {
                         "subscriber_id": null,
-                        "subscriber_custom_field_id": 157,
+                        "subscriber_custom_field_id": 49,
                         "value": "Jones"
                       }
                     },
@@ -4631,7 +4631,7 @@
                         "Custom field does not exist"
                       ],
                       "custom_field_value": {
-                        "subscriber_id": 622,
+                        "subscriber_id": 65,
                         "subscriber_custom_field_id": 999999,
                         "value": "Test"
                       }
@@ -5025,8 +5025,8 @@
                 },
                 "example": {
                   "custom_field": {
-                    "id": 8,
-                    "name": "ck_field_8_interests",
+                    "id": 3,
+                    "name": "ck_field_3_interests",
                     "key": "interests",
                     "label": "Interests"
                   }
@@ -5071,8 +5071,8 @@
                 },
                 "example": {
                   "custom_field": {
-                    "id": 6,
-                    "name": "ck_field_6_interests",
+                    "id": 2,
+                    "name": "ck_field_2_interests",
                     "key": "interests",
                     "label": "Interests"
                   }
@@ -5181,7 +5181,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 50
+            "example": 11
           }
         ],
         "responses": {
@@ -5293,7 +5293,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 29
+            "example": 7
           }
         ],
         "responses": {
@@ -5334,8 +5334,8 @@
                 },
                 "example": {
                   "custom_field": {
-                    "id": 27,
-                    "name": "ck_field_27_last_name",
+                    "id": 5,
+                    "name": "ck_field_5_last_name",
                     "key": "lastname",
                     "label": "Last name"
                   }
@@ -5571,13 +5571,13 @@
                 "example": {
                   "email_templates": [
                     {
-                      "id": 36,
+                      "id": 13,
                       "name": "Custom HTML Template",
                       "is_default": false,
                       "category": "HTML"
                     },
                     {
-                      "id": 35,
+                      "id": 12,
                       "name": "Story",
                       "is_default": false,
                       "category": "Starting point"
@@ -5610,7 +5610,7 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzM2XQ==",
+                    "start_cursor": "WzEzXQ==",
                     "end_cursor": "WzFd",
                     "per_page": 500
                   }
@@ -5781,7 +5781,7 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 640,
+                      "id": 71,
                       "first_name": "Sub",
                       "email_address": "sub@example.com",
                       "created_at": "2023-02-17T11:43:55Z",
@@ -5796,7 +5796,7 @@
                       }
                     },
                     {
-                      "id": 640,
+                      "id": 71,
                       "first_name": "Sub",
                       "email_address": "sub@example.com",
                       "created_at": "2023-02-17T11:43:55Z",
@@ -5817,7 +5817,7 @@
                         "Subscriber does not exist"
                       ],
                       "subscription": {
-                        "form_id": 215,
+                        "form_id": 24,
                         "subscriber_id": null,
                         "referrer": "https://mywebsite.com/bfpromo/?utm_source=facebook&utm_medium=cpc&utm_campaign=black_friday&utm_term=car_owners&utm_content=get_10_off"
                       }
@@ -5828,7 +5828,7 @@
                       ],
                       "subscription": {
                         "form_id": null,
-                        "subscriber_id": 640,
+                        "subscriber_id": 71,
                         "referrer": "https://mywebsite.com/bfpromo/?utm_source=facebook&utm_medium=cpc&utm_campaign=black_friday&utm_term=car_owners&utm_content=get_10_off"
                       }
                     }
@@ -6175,7 +6175,7 @@
                 "example": {
                   "forms": [
                     {
-                      "id": 53,
+                      "id": 17,
                       "name": "Sign up",
                       "created_at": "2023-02-17T11:43:55Z",
                       "type": "embed",
@@ -6186,7 +6186,7 @@
                       "uid": "f049e3d9ab"
                     },
                     {
-                      "id": 52,
+                      "id": 16,
                       "name": "Lead gen",
                       "created_at": "2023-02-17T11:43:55Z",
                       "type": "hosted",
@@ -6200,8 +6200,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzUzXQ==",
-                    "end_cursor": "WzUyXQ==",
+                    "start_cursor": "WzE3XQ==",
+                    "end_cursor": "WzE2XQ==",
                     "per_page": 500
                   }
                 }
@@ -6325,7 +6325,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 248
+            "example": 31
           },
           {
             "name": "include_total_count",
@@ -6506,9 +6506,9 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 680,
+                      "id": 90,
                       "first_name": null,
-                      "email_address": "subscriber359@kit.dev",
+                      "email_address": "subscriber53@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -6525,9 +6525,9 @@
                       }
                     },
                     {
-                      "id": 679,
+                      "id": 89,
                       "first_name": null,
-                      "email_address": "subscriber358@kit.dev",
+                      "email_address": "subscriber52@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -6544,9 +6544,9 @@
                       }
                     },
                     {
-                      "id": 678,
+                      "id": 88,
                       "first_name": null,
-                      "email_address": "subscriber357@kit.dev",
+                      "email_address": "subscriber51@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -6566,8 +6566,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzY4MF0=",
-                    "end_cursor": "WzY3OF0=",
+                    "start_cursor": "WzkwXQ==",
+                    "end_cursor": "Wzg4XQ==",
                     "per_page": 500
                   }
                 }
@@ -6653,7 +6653,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 311
+            "example": 41
           }
         ],
         "responses": {
@@ -6747,7 +6747,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 790,
+                    "id": 97,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -6857,7 +6857,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 791,
+                    "id": 98,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -7009,7 +7009,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 287
+            "example": 36
           },
           {
             "name": "id",
@@ -7018,7 +7018,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 772
+            "example": 95
           }
         ],
         "responses": {
@@ -7112,7 +7112,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 767,
+                    "id": 92,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -7223,7 +7223,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 768,
+                    "id": 93,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -7460,7 +7460,11 @@
                     },
                     {
                       "name": "marital_status",
-                      "data_type": "String"
+                      "data_type": "String",
+                      "available_options": [
+                        "Married",
+                        "Single"
+                      ]
                     },
                     {
                       "name": "household_size",
@@ -7468,7 +7472,12 @@
                     },
                     {
                       "name": "home_ownership",
-                      "data_type": "String"
+                      "data_type": "String",
+                      "available_options": [
+                        "Home Owner",
+                        "Probable Home Owner",
+                        "Renter"
+                      ]
                     },
                     {
                       "name": "presence_of_children",
@@ -7607,6 +7616,182 @@
                   "errors": [
                     "Upgrade to pro to enable signals on your account."
                   ]
+                }
+              }
+            }
+          }
+        },
+        "x-mcp": {
+          "enabled": true
+        }
+      }
+    },
+    "/v4/subscribers/{subscriber_id}/kit_fields": {
+      "patch": {
+        "summary": "Update a subscriber's Kit Fields",
+        "tags": [
+          "Kit Fields"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscriber_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 130
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Writes the Kit Fields and returns the subscriber's current values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subscriber": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "kit_fields": {
+                          "type": "object",
+                          "description": "The subscriber's current Kit Fields after the write, as `include=kit_fields` returns them.",
+                          "additionalProperties": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kit_fields"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subscriber"
+                  ]
+                },
+                "example": {
+                  "subscriber": {
+                    "id": 130,
+                    "kit_fields": {
+                      "age": 34,
+                      "gender": "female"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Returns a 401 if the token and/or account cannot be authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value doesn't fit its Kit Field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "household_income must be one of: Under $10,000, $10,000 - $19,999, $20,000 - $29,999, $30,000 - $39,999, $40,000 - $49,999, $50,000 - $59,999, $60,000 - $74,999, $75,000 - $99,999, $100,000 - $149,999, $150,000 - $174,999, $175,000 - $199,999, $200,000 - $249,999, $250,000 - $299,999, $300,000 - $399,999, $400,000 - $499,999, $500,000 - $699,999, $700,000 - $999,999, $1,000,000 +"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kit_fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "description": "Kit Field names, as GET /v4/kit_fields lists them, mapped to the corrected values. Enum fields only take their `available_options`. `null` removes the value this API wrote and leaves values from other sources in place.",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ],
+                      "nullable": true
+                    }
+                  }
+                },
+                "required": [
+                  "kit_fields"
+                ]
+              },
+              "example": {
+                "kit_fields": {
+                  "gender": "female",
+                  "age": 34
                 }
               }
             }
@@ -7801,9 +7986,9 @@
                 "example": {
                   "posts": [
                     {
-                      "id": 5,
-                      "publication_id": 20,
-                      "created_at": "2026-09-29T09:51:41Z",
+                      "id": 6,
+                      "publication_id": 23,
+                      "created_at": "2026-11-24T16:55:43Z",
                       "title": "Draft Post",
                       "slug": null,
                       "description": null,
@@ -7818,16 +8003,16 @@
                       "public_url": null
                     },
                     {
-                      "id": 4,
-                      "publication_id": 19,
-                      "created_at": "2026-09-29T09:51:41Z",
+                      "id": 5,
+                      "publication_id": 22,
+                      "created_at": "2026-11-24T16:55:43Z",
                       "title": "Email and Web Post",
                       "slug": "email-and-web-post",
                       "description": null,
                       "meta_description": null,
                       "status": "published",
-                      "published_at": "2026-09-27T09:51:41Z",
-                      "sent_at": "2026-09-29T09:51:41Z",
+                      "published_at": "2026-11-22T16:55:43Z",
+                      "sent_at": "2026-11-24T16:55:43Z",
                       "thumbnail_alt": null,
                       "thumbnail_url": null,
                       "is_paid": false,
@@ -7835,15 +8020,15 @@
                       "public_url": "https://asdf.kit.com/posts/email-and-web-post"
                     },
                     {
-                      "id": 3,
-                      "publication_id": 18,
-                      "created_at": "2026-09-29T09:51:41Z",
+                      "id": 4,
+                      "publication_id": 21,
+                      "created_at": "2026-11-24T16:55:43Z",
                       "title": "Web Only Post",
                       "slug": "web-only-post",
                       "description": null,
                       "meta_description": null,
                       "status": "published",
-                      "published_at": "2026-09-28T09:51:41Z",
+                      "published_at": "2026-11-23T16:55:43Z",
                       "sent_at": null,
                       "thumbnail_alt": null,
                       "thumbnail_url": null,
@@ -7855,8 +8040,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzVd",
-                    "end_cursor": "WzNd",
+                    "start_cursor": "WzZd",
+                    "end_cursor": "WzRd",
                     "per_page": 500
                   }
                 }
@@ -7892,7 +8077,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 8
+            "example": 9
           }
         ],
         "responses": {
@@ -7983,15 +8168,15 @@
                 },
                 "example": {
                   "post": {
-                    "id": 6,
-                    "publication_id": 21,
-                    "created_at": "2026-09-29T09:51:41Z",
+                    "id": 7,
+                    "publication_id": 24,
+                    "created_at": "2026-11-24T16:55:43Z",
                     "title": "My Newsletter Post",
                     "slug": "my-newsletter-post",
                     "description": null,
                     "meta_description": null,
                     "status": "published",
-                    "published_at": "2026-09-28T09:51:41Z",
+                    "published_at": "2026-11-23T16:55:43Z",
                     "sent_at": null,
                     "thumbnail_alt": null,
                     "thumbnail_url": null,
@@ -8242,7 +8427,7 @@
                       "status": "paid",
                       "source": "Gumroad",
                       "email_address": "pru.magoo@convertkit.dev",
-                      "subscriber_id": 13,
+                      "subscriber_id": 4,
                       "currency": "USD",
                       "transaction_time": "2023-02-17T11:43:55Z",
                       "subtotal": 5.0,
@@ -8266,7 +8451,7 @@
                       "status": "paid",
                       "source": "Gumroad",
                       "email_address": "pru.magoo@convertkit.dev",
-                      "subscriber_id": 13,
+                      "subscriber_id": 4,
                       "currency": "USD",
                       "transaction_time": "2023-02-17T11:43:55Z",
                       "subtotal": 10.0,
@@ -8290,7 +8475,7 @@
                       "status": "paid",
                       "source": "Gumroad",
                       "email_address": "pru.magoo@convertkit.dev",
-                      "subscriber_id": 13,
+                      "subscriber_id": 4,
                       "currency": "USD",
                       "transaction_time": "2023-02-17T11:43:55Z",
                       "subtotal": 78.66,
@@ -8485,9 +8670,9 @@
                 },
                 "example": {
                   "purchase": {
-                    "id": 22,
+                    "id": 7,
                     "transaction_id": "796-92-4892",
-                    "subscriber_id": 42,
+                    "subscriber_id": 9,
                     "status": "paid",
                     "email_address": "pru.magoo@convertkit.dev",
                     "currency": "USD",
@@ -8522,7 +8707,7 @@
                         "pid": "217-99-4325"
                       }
                     ],
-                    "source": "Fancy App 434"
+                    "source": "Fancy App 57"
                   }
                 }
               }
@@ -8753,7 +8938,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 15
+            "example": 6
           }
         ],
         "responses": {
@@ -8870,9 +9055,9 @@
                 },
                 "example": {
                   "purchase": {
-                    "id": 14,
+                    "id": 5,
                     "transaction_id": "796-92-4892",
-                    "subscriber_id": 24,
+                    "subscriber_id": 6,
                     "status": "paid",
                     "email_address": "pru.magoo@convertkit.dev",
                     "currency": "USD",
@@ -9080,12 +9265,12 @@
                 "example": {
                   "segments": [
                     {
-                      "id": 75,
+                      "id": 14,
                       "name": "Segment B",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 74,
+                      "id": 13,
                       "name": "Segment A",
                       "created_at": "2023-02-17T11:43:55Z"
                     }
@@ -9093,8 +9278,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "Wzc1XQ==",
-                    "end_cursor": "Wzc0XQ==",
+                    "start_cursor": "WzE0XQ==",
+                    "end_cursor": "WzEzXQ==",
                     "per_page": 500
                   }
                 }
@@ -9202,7 +9387,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 110
+            "example": 20
           },
           {
             "name": "include",
@@ -9374,11 +9559,11 @@
                 "example": {
                   "emails": [
                     {
-                      "id": 6,
-                      "sequence_id": 108,
+                      "id": 1,
+                      "sequence_id": 19,
                       "subject": "Welcome to the series",
                       "preview_text": "Here's what to expect",
-                      "email_address": "joe2790@ck.lol",
+                      "email_address": "joe442@ck.lol",
                       "email_template_id": null,
                       "published": true,
                       "has_unpublished_changes": false,
@@ -9399,8 +9584,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzAsNl0=",
-                    "end_cursor": "WzAsNl0=",
+                    "start_cursor": "WzAsMV0=",
+                    "end_cursor": "WzAsMV0=",
                     "per_page": 500
                   }
                 }
@@ -9486,7 +9671,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 158
+            "example": 28
           }
         ],
         "responses": {
@@ -9567,11 +9752,11 @@
                 },
                 "example": {
                   "email": {
-                    "id": 38,
-                    "sequence_id": 157,
+                    "id": 5,
+                    "sequence_id": 27,
                     "subject": "Welcome to the sequence",
                     "preview_text": null,
-                    "email_address": "joe2857@ck.lol",
+                    "email_address": "joe452@ck.lol",
                     "email_template_id": null,
                     "published": false,
                     "has_unpublished_changes": false,
@@ -9801,7 +9986,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 103
+            "example": 16
           },
           {
             "name": "sequence_id",
@@ -9810,7 +9995,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 222
+            "example": 40
           }
         ],
         "responses": {
@@ -9922,7 +10107,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 29
+            "example": 4
           },
           {
             "name": "sequence_id",
@@ -9931,7 +10116,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 133
+            "example": 23
           },
           {
             "name": "include",
@@ -10075,11 +10260,11 @@
                 },
                 "example": {
                   "email": {
-                    "id": 26,
-                    "sequence_id": 130,
+                    "id": 3,
+                    "sequence_id": 22,
                     "subject": "Welcome email",
                     "preview_text": "Thanks for signing up",
-                    "email_address": "joe2821@ck.lol",
+                    "email_address": "joe446@ck.lol",
                     "email_template_id": null,
                     "published": true,
                     "has_unpublished_changes": false,
@@ -10180,7 +10365,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 79
+            "example": 12
           },
           {
             "name": "sequence_id",
@@ -10189,7 +10374,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 198
+            "example": 36
           }
         ],
         "responses": {
@@ -10270,11 +10455,11 @@
                 },
                 "example": {
                   "email": {
-                    "id": 78,
-                    "sequence_id": 197,
+                    "id": 9,
+                    "sequence_id": 32,
                     "subject": "Updated subject",
                     "preview_text": "Updated preview",
-                    "email_address": "joe2906@ck.lol",
+                    "email_address": "joe458@ck.lol",
                     "email_template_id": null,
                     "published": true,
                     "has_unpublished_changes": false,
@@ -10286,7 +10471,7 @@
                       "wednesday",
                       "friday"
                     ],
-                    "content": "Content 44"
+                    "content": "Content 6"
                   }
                 }
               }
@@ -10670,62 +10855,62 @@
                               "recipients": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of emails sent across the sequence. Denominator for the rate fields."
+                                "description": "Number of distinct subscribers who received at least one email from this sequence. Denominator for the rate fields."
                               },
                               "opens": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of sent emails that were opened."
+                                "description": "Number of distinct subscribers who opened at least one email in this sequence."
                               },
                               "clicks": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of sent emails that had a link clicked."
+                                "description": "Number of distinct subscribers who clicked a link in at least one email in this sequence."
                               },
                               "email_unsubscribes": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of unsubscribe events on emails sent by this sequence (email-level events, not current subscription state)."
+                                "description": "Number of distinct subscribers who unsubscribed via an email in this sequence (email-level events, not current subscription state)."
                               },
                               "bounces": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of sent emails that bounced."
+                                "description": "Number of distinct subscribers whose emails from this sequence bounced."
                               },
                               "complaints": {
                                 "type": "integer",
                                 "nullable": true,
-                                "description": "Number of sent emails that were marked as spam."
+                                "description": "Number of distinct subscribers who marked an email in this sequence as spam."
                               },
                               "open_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of sent emails that were opened."
+                                "description": "Percentage of `recipients` who opened at least one email."
                               },
                               "click_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of sent emails that had a link clicked."
+                                "description": "Percentage of `recipients` who clicked a link in at least one email."
                               },
                               "click_to_open_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of opened emails that had a link clicked."
+                                "description": "Percentage of `opens` that included a click."
                               },
                               "unsubscribe_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of sent emails that resulted in an unsubscribe."
+                                "description": "Percentage of `recipients` who unsubscribed via an email in this sequence."
                               },
                               "bounce_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of sent emails that bounced."
+                                "description": "Percentage of `recipients` who bounced."
                               },
                               "complaint_rate": {
                                 "type": "number",
                                 "nullable": true,
-                                "description": "Percentage of sent emails marked as spam."
+                                "description": "Percentage of `recipients` who marked an email as spam."
                               }
                             }
                           }
@@ -10958,14 +11143,14 @@
                 },
                 "example": {
                   "sequence": {
-                    "id": 31,
+                    "id": 7,
                     "name": "Full Series",
                     "hold": true,
                     "repeat": true,
-                    "created_at": "2026-07-28T03:01:49Z",
-                    "updated_at": "2026-07-28T03:01:49Z",
-                    "email_address": "joe1150@ck.lol",
-                    "email_template_id": 38,
+                    "created_at": "2026-11-24T16:55:48Z",
+                    "updated_at": "2026-11-24T16:55:48Z",
+                    "email_address": "joe106@ck.lol",
+                    "email_template_id": 15,
                     "send_days": [
                       "monday",
                       "wednesday",
@@ -10978,13 +11163,13 @@
                       {
                         "type": "sequence",
                         "ids": [
-                          30
+                          6
                         ]
                       },
                       {
                         "type": "tag",
                         "ids": [
-                          3
+                          1
                         ]
                       }
                     ],
@@ -11147,8 +11332,8 @@
               },
               "example": {
                 "name": "Full Series",
-                "email_address": "joe1150@ck.lol",
-                "email_template_id": 38,
+                "email_address": "joe106@ck.lol",
+                "email_template_id": 15,
                 "send_days": [
                   "monday",
                   "wednesday",
@@ -11163,13 +11348,13 @@
                   {
                     "type": "tag",
                     "ids": [
-                      3
+                      1
                     ]
                   },
                   {
                     "type": "sequence",
                     "ids": [
-                      30
+                      6
                     ]
                   }
                 ]
@@ -11205,7 +11390,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 82
+            "example": 17
           }
         ],
         "responses": {
@@ -11317,7 +11502,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 24
+            "example": 5
           },
           {
             "name": "include",
@@ -11401,62 +11586,62 @@
                             "recipients": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of emails sent across the sequence. Denominator for the rate fields."
+                              "description": "Number of distinct subscribers who received at least one email from this sequence. Denominator for the rate fields."
                             },
                             "opens": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of sent emails that were opened."
+                              "description": "Number of distinct subscribers who opened at least one email in this sequence."
                             },
                             "clicks": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of sent emails that had a link clicked."
+                              "description": "Number of distinct subscribers who clicked a link in at least one email in this sequence."
                             },
                             "email_unsubscribes": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of unsubscribe events on emails sent by this sequence (email-level events, not current subscription state)."
+                              "description": "Number of distinct subscribers who unsubscribed via an email in this sequence (email-level events, not current subscription state)."
                             },
                             "bounces": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of sent emails that bounced."
+                              "description": "Number of distinct subscribers whose emails from this sequence bounced."
                             },
                             "complaints": {
                               "type": "integer",
                               "nullable": true,
-                              "description": "Number of sent emails that were marked as spam."
+                              "description": "Number of distinct subscribers who marked an email in this sequence as spam."
                             },
                             "open_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of sent emails that were opened."
+                              "description": "Percentage of `recipients` who opened at least one email."
                             },
                             "click_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of sent emails that had a link clicked."
+                              "description": "Percentage of `recipients` who clicked a link in at least one email."
                             },
                             "click_to_open_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of opened emails that had a link clicked."
+                              "description": "Percentage of `opens` that included a click."
                             },
                             "unsubscribe_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of sent emails that resulted in an unsubscribe."
+                              "description": "Percentage of `recipients` who unsubscribed via an email in this sequence."
                             },
                             "bounce_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of sent emails that bounced."
+                              "description": "Percentage of `recipients` who bounced."
                             },
                             "complaint_rate": {
                               "type": "number",
                               "nullable": true,
-                              "description": "Percentage of sent emails marked as spam."
+                              "description": "Percentage of `recipients` who marked an email as spam."
                             }
                           }
                         }
@@ -11484,7 +11669,7 @@
                 },
                 "example": {
                   "sequence": {
-                    "id": 23,
+                    "id": 4,
                     "name": "Welcome sequence",
                     "hold": false,
                     "repeat": false,
@@ -11591,7 +11776,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 61
+            "example": 13
           }
         ],
         "responses": {
@@ -11695,14 +11880,14 @@
                 },
                 "example": {
                   "sequence": {
-                    "id": 50,
+                    "id": 11,
                     "name": "New Name",
                     "hold": true,
                     "repeat": true,
-                    "created_at": "2026-07-28T03:01:51Z",
-                    "updated_at": "2026-07-28T03:01:52Z",
-                    "email_address": "joe1180@ck.lol",
-                    "email_template_id": 40,
+                    "created_at": "2026-11-24T16:55:48Z",
+                    "updated_at": "2026-11-24T16:55:48Z",
+                    "email_address": "joe111@ck.lol",
+                    "email_template_id": 16,
                     "send_days": [
                       "tuesday",
                       "thursday"
@@ -11714,13 +11899,13 @@
                       {
                         "type": "sequence",
                         "ids": [
-                          49
+                          10
                         ]
                       },
                       {
                         "type": "tag",
                         "ids": [
-                          4
+                          2
                         ]
                       }
                     ],
@@ -11909,8 +12094,8 @@
               },
               "example": {
                 "name": "New Name",
-                "email_address": "joe1180@ck.lol",
-                "email_template_id": 40,
+                "email_address": "joe111@ck.lol",
+                "email_template_id": 16,
                 "send_days": [
                   "tuesday",
                   "thursday"
@@ -11924,13 +12109,13 @@
                   {
                     "type": "tag",
                     "ids": [
-                      4
+                      2
                     ]
                   },
                   {
                     "type": "sequence",
                     "ids": [
-                      49
+                      10
                     ]
                   }
                 ]
@@ -12047,7 +12232,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 269
+            "example": 67
           },
           {
             "name": "status",
@@ -12167,9 +12352,9 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 923,
+                      "id": 115,
                       "first_name": null,
-                      "email_address": "subscriber494@kit.dev",
+                      "email_address": "subscriber59@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -12178,9 +12363,9 @@
                       }
                     },
                     {
-                      "id": 922,
+                      "id": 114,
                       "first_name": null,
-                      "email_address": "subscriber493@kit.dev",
+                      "email_address": "subscriber58@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -12189,9 +12374,9 @@
                       }
                     },
                     {
-                      "id": 921,
+                      "id": 113,
                       "first_name": null,
-                      "email_address": "subscriber492@kit.dev",
+                      "email_address": "subscriber57@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "added_at": "2023-02-17T11:43:55Z",
@@ -12203,8 +12388,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzkyM10=",
-                    "end_cursor": "WzkyMV0=",
+                    "start_cursor": "WzExNV0=",
+                    "end_cursor": "WzExM10=",
                     "per_page": 500
                   }
                 }
@@ -12290,7 +12475,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 338
+            "example": 77
           }
         ],
         "responses": {
@@ -12352,7 +12537,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1034,
+                    "id": 121,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -12422,7 +12607,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1035,
+                    "id": 122,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -12561,7 +12746,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1012
+            "example": 119
           },
           {
             "name": "sequence_id",
@@ -12570,7 +12755,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 307
+            "example": 71
           }
         ],
         "responses": {
@@ -12632,7 +12817,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1008,
+                    "id": 117,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -12702,7 +12887,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1009,
+                    "id": 118,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -12979,7 +13164,7 @@
                 "example": {
                   "snippets": [
                     {
-                      "id": 5,
+                      "id": 1,
                       "name": "Welcome message",
                       "snippet_type": "inline",
                       "archived": false,
@@ -12988,7 +13173,7 @@
                       "updated_at": "2023-02-17T11:43:55Z",
                       "content": "Hello {{ subscriber.first_name }}",
                       "document": {
-                        "id": 292,
+                        "id": 27,
                         "value": null,
                         "value_html": "content",
                         "value_plain": null,
@@ -12999,8 +13184,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzVd",
-                    "end_cursor": "WzVd",
+                    "start_cursor": "WzFd",
+                    "end_cursor": "WzFd",
                     "per_page": 500
                   }
                 }
@@ -13135,16 +13320,16 @@
                 },
                 "example": {
                   "snippet": {
-                    "id": 31,
+                    "id": 6,
                     "name": "Cat Fact of the Day",
                     "snippet_type": "inline",
                     "archived": false,
                     "key": "cat-fact-of-the-day",
-                    "created_at": "2026-07-28T03:02:06Z",
-                    "updated_at": "2026-07-28T03:02:06Z",
+                    "created_at": "2026-11-24T16:55:51Z",
+                    "updated_at": "2026-11-24T16:55:51Z",
                     "content": "Did you know, {{ subscriber.first_name }}? Cats can rotate their ears 180 degrees.",
                     "document": {
-                      "id": 318,
+                      "id": 32,
                       "value": null,
                       "value_html": null,
                       "value_plain": null,
@@ -13312,7 +13497,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 25
+            "example": 5
           }
         ],
         "responses": {
@@ -13397,7 +13582,7 @@
                 },
                 "example": {
                   "snippet": {
-                    "id": 24,
+                    "id": 4,
                     "name": "Welcome message",
                     "snippet_type": "inline",
                     "archived": false,
@@ -13406,7 +13591,7 @@
                     "updated_at": "2023-02-17T11:43:55Z",
                     "content": "Hello {{ subscriber.first_name }}",
                     "document": {
-                      "id": 311,
+                      "id": 30,
                       "value": null,
                       "value_html": "content",
                       "value_plain": null,
@@ -13496,7 +13681,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 60
+            "example": 10
           }
         ],
         "responses": {
@@ -13581,16 +13766,16 @@
                 },
                 "example": {
                   "snippet": {
-                    "id": 59,
+                    "id": 9,
                     "name": "Dog Fact of the Day",
                     "snippet_type": "inline",
                     "archived": false,
                     "key": "welcome-message",
                     "created_at": "2023-02-17T11:43:55Z",
-                    "updated_at": "2026-07-28T03:02:11Z",
+                    "updated_at": "2026-11-24T16:55:51Z",
                     "content": "Hello {{ subscriber.first_name }}",
                     "document": {
-                      "id": 346,
+                      "id": 35,
                       "value": null,
                       "value_html": "content",
                       "value_plain": null,
@@ -13869,21 +14054,21 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 601,
+                      "id": 62,
                       "first_name": null,
                       "email_address": "brooke@convertkit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 602,
+                      "id": 63,
                       "first_name": "Camille",
                       "email_address": "camille@convertkit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 600,
+                      "id": 61,
                       "first_name": "Alice",
                       "email_address": "alice@convertkit.dev",
                       "state": "active",
@@ -14155,7 +14340,7 @@
             "schema": {
               "type": "string"
             },
-            "example": "subscriber90@kit.dev,subscriber91@kit.dev,subscriber92@kit.dev"
+            "example": "alice@convertkit.dev"
           },
           {
             "name": "include",
@@ -14487,7 +14672,7 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 204,
+                      "id": 13,
                       "state": "active",
                       "first_name": "Alice",
                       "email_address": "alice@convertkit.dev",
@@ -14523,7 +14708,7 @@
                       }
                     },
                     {
-                      "id": 205,
+                      "id": 14,
                       "state": "active",
                       "first_name": "Benito",
                       "email_address": "benito@convertkit.dev",
@@ -14557,7 +14742,7 @@
                       }
                     },
                     {
-                      "id": 206,
+                      "id": 15,
                       "state": "active",
                       "first_name": "Camille",
                       "email_address": "camille@convertkit.dev",
@@ -14579,7 +14764,7 @@
                       "location": null
                     },
                     {
-                      "id": 207,
+                      "id": 16,
                       "state": "active",
                       "first_name": "Elliot",
                       "email_address": "elliot@convertkit.dev",
@@ -14651,7 +14836,7 @@
             }
           },
           "422": {
-            "description": "raises an error when sorting on cancelled_at without the cancelled status",
+            "description": "Returns a 422 with an error message when one or more of the parameters are invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -14751,7 +14936,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 357,
+                    "id": 26,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "inactive",
@@ -14826,7 +15011,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 353,
+                    "id": 24,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -14942,7 +15127,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 355,
+                    "id": 25,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -15520,7 +15705,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 340
+            "example": 20
           }
         ],
         "responses": {
@@ -15621,7 +15806,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 339,
+                    "id": 19,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -15636,7 +15821,7 @@
                       "country": "US",
                       "latitude": 9.99,
                       "longitude": 9.99,
-                      "timezone": "US/EST"
+                      "timezone": "America/New_York"
                     }
                   }
                 }
@@ -15722,7 +15907,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 391
+            "example": 33
           }
         ],
         "responses": {
@@ -15790,7 +15975,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 382,
+                    "id": 29,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -15906,7 +16091,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 384,
+                    "id": 30,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -16081,7 +16266,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 348
+            "example": 23
           }
         ],
         "responses": {
@@ -16240,7 +16425,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1133
+            "example": 136
           }
         ],
         "responses": {
@@ -16303,7 +16488,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1128,
+                    "id": 135,
                     "location": {
                       "city": "Boise",
                       "state_province": "Idaho",
@@ -16479,7 +16664,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1105
+            "example": 133
           }
         ],
         "responses": {
@@ -16542,7 +16727,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1100,
+                    "id": 132,
                     "location": {
                       "city": "Boise",
                       "state_province": "Idaho",
@@ -16740,7 +16925,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1103
+            "example": 139
           }
         ],
         "responses": {
@@ -16823,7 +17008,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1103,
+                    "id": 139,
                     "stats": {
                       "sent": 2,
                       "opened": 1,
@@ -16934,7 +17119,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1137
+            "example": 143
           }
         ],
         "responses": {
@@ -17003,12 +17188,12 @@
                 "example": {
                   "tags": [
                     {
-                      "id": 140,
+                      "id": 57,
                       "name": "Tag B",
                       "tagged_at": "2023-02-17T10:43:55Z"
                     },
                     {
-                      "id": 141,
+                      "id": 58,
                       "name": "Tag A",
                       "tagged_at": "2023-02-17T10:43:55Z"
                     }
@@ -17016,8 +17201,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzEyXQ==",
-                    "end_cursor": "WzExXQ==",
+                    "start_cursor": "WzZd",
+                    "end_cursor": "WzVd",
                     "per_page": 500
                   }
                 }
@@ -17144,7 +17329,7 @@
                         "Tag does not exist"
                       ],
                       "tag": {
-                        "id": 92
+                        "id": 30
                       }
                     }
                   ]
@@ -17345,22 +17530,22 @@
                 "example": {
                   "tags": [
                     {
-                      "id": 74,
+                      "id": 21,
                       "name": "Existing Tag",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 75,
+                      "id": 22,
                       "name": "Attended Event",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 76,
+                      "id": 23,
                       "name": "Newsletter",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 77,
+                      "id": 24,
                       "name": "Re-engage",
                       "created_at": "2023-02-17T11:43:55Z"
                     }
@@ -17734,14 +17919,14 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 656,
+                      "id": 77,
                       "first_name": "Sub",
                       "email_address": "sub@example.com",
                       "created_at": "2023-02-17T11:43:55Z",
                       "tagged_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 656,
+                      "id": 77,
                       "first_name": "Sub",
                       "email_address": "sub@example.com",
                       "created_at": "2023-02-17T11:43:55Z",
@@ -17754,7 +17939,7 @@
                         "Subscriber does not exist"
                       ],
                       "tagging": {
-                        "tag_id": 112,
+                        "tag_id": 40,
                         "subscriber_id": null
                       }
                     },
@@ -17764,7 +17949,7 @@
                       ],
                       "tagging": {
                         "tag_id": null,
-                        "subscriber_id": 656
+                        "subscriber_id": 77
                       }
                     }
                   ]
@@ -18058,12 +18243,12 @@
                 "example": {
                   "tags": [
                     {
-                      "id": 12,
+                      "id": 4,
                       "name": "Tag B",
                       "created_at": "2023-02-17T11:43:55Z"
                     },
                     {
-                      "id": 11,
+                      "id": 3,
                       "name": "Tag A",
                       "created_at": "2023-02-17T11:43:55Z"
                     }
@@ -18071,8 +18256,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "MTI=",
-                    "end_cursor": "MTE=",
+                    "start_cursor": "WzRd",
+                    "end_cursor": "WzNd",
                     "per_page": 500
                   }
                 }
@@ -18159,7 +18344,7 @@
                 },
                 "example": {
                   "tag": {
-                    "id": 26,
+                    "id": 7,
                     "name": "Completed",
                     "created_at": "2023-02-17T11:43:55Z"
                   }
@@ -18200,7 +18385,7 @@
                 },
                 "example": {
                   "tag": {
-                    "id": 25,
+                    "id": 6,
                     "name": "Completed",
                     "created_at": "2023-02-17T11:43:55Z"
                   }
@@ -18287,6 +18472,91 @@
       }
     },
     "/v4/tags/{id}": {
+      "delete": {
+        "summary": "Delete a tag",
+        "tags": [
+          "Tags"
+        ],
+        "security": [
+          {
+            "API Key": []
+          },
+          {
+            "OAuth2": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 15
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deletes the tag"
+          },
+          "401": {
+            "description": "Returns a 401 if the token and/or account cannot be authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "The access token is invalid"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Returns a 404 when the provided id does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "errors"
+                  ]
+                },
+                "example": {
+                  "errors": [
+                    "Not Found"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-mcp": {
+          "enabled": true
+        }
+      },
       "put": {
         "summary": "Update tag name",
         "description": "Renames a tag. The tag keeps its `id` and all of its subscribers — only the `name` changes, and the new name is reflected everywhere the tag is used (forms, automations, filters). Returns `422` when the new name is blank or already used by another tag in the account (names are unique, case-insensitive).",
@@ -18309,7 +18579,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 46
+            "example": 11
           }
         ],
         "responses": {
@@ -18346,7 +18616,7 @@
                 },
                 "example": {
                   "tag": {
-                    "id": 44,
+                    "id": 9,
                     "name": "signed up",
                     "created_at": "2023-02-17T11:43:55Z"
                   }
@@ -18481,7 +18751,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 284
+            "example": 78
           }
         ],
         "responses": {
@@ -18680,7 +18950,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 170
+            "example": 62
           },
           {
             "name": "tagged_after",
@@ -18804,9 +19074,9 @@
                 "example": {
                   "subscribers": [
                     {
-                      "id": 1140,
+                      "id": 146,
                       "first_name": null,
-                      "email_address": "subscriber634@kit.dev",
+                      "email_address": "subscriber78@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "tagged_at": "2023-02-17T11:43:55Z",
@@ -18815,9 +19085,9 @@
                       }
                     },
                     {
-                      "id": 1139,
+                      "id": 145,
                       "first_name": null,
-                      "email_address": "subscriber633@kit.dev",
+                      "email_address": "subscriber77@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "tagged_at": "2023-02-17T11:43:55Z",
@@ -18826,9 +19096,9 @@
                       }
                     },
                     {
-                      "id": 1138,
+                      "id": 144,
                       "first_name": null,
-                      "email_address": "subscriber632@kit.dev",
+                      "email_address": "subscriber76@kit.dev",
                       "state": "active",
                       "created_at": "2023-02-17T11:43:55Z",
                       "tagged_at": "2023-02-17T11:43:55Z",
@@ -18840,8 +19110,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WyIyMDIzLTAyLTE3VDExOjQzOjU1LjAwMFoiLDE3XQ==",
-                    "end_cursor": "WyIyMDIzLTAyLTE3VDExOjQzOjU1LjAwMFoiLDE1XQ==",
+                    "start_cursor": "WyIyMDIzLTAyLTE3VDExOjQzOjU1LjAwMFoiLDld",
+                    "end_cursor": "WyIyMDIzLTAyLTE3VDExOjQzOjU1LjAwMFoiLDdd",
                     "per_page": 500
                   }
                 }
@@ -18927,7 +19197,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 241
+            "example": 71
           }
         ],
         "responses": {
@@ -18989,7 +19259,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1276,
+                    "id": 152,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -19059,7 +19329,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1277,
+                    "id": 153,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -19198,7 +19468,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1301
+            "example": 158
           },
           {
             "name": "tag_id",
@@ -19207,7 +19477,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 262
+            "example": 74
           }
         ],
         "responses": {
@@ -19293,7 +19563,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 1258
+            "example": 150
           },
           {
             "name": "tag_id",
@@ -19302,7 +19572,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 218
+            "example": 66
           }
         ],
         "responses": {
@@ -19364,7 +19634,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1256,
+                    "id": 148,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -19434,7 +19704,7 @@
                 },
                 "example": {
                   "subscriber": {
-                    "id": 1257,
+                    "id": 149,
                     "first_name": "Alice",
                     "email_address": "alice@convertkit.dev",
                     "state": "active",
@@ -19679,7 +19949,7 @@
                 "example": {
                   "webhook_endpoints": [
                     {
-                      "id": 2,
+                      "id": 1,
                       "name": "My webhook",
                       "url": "https://hooks.example.com/incoming",
                       "events": [
@@ -19697,8 +19967,8 @@
                   "pagination": {
                     "has_previous_page": false,
                     "has_next_page": false,
-                    "start_cursor": "WzJd",
-                    "end_cursor": "WzJd",
+                    "start_cursor": "WzFd",
+                    "end_cursor": "WzFd",
                     "per_page": 500
                   }
                 }
@@ -19835,7 +20105,7 @@
                 },
                 "example": {
                   "webhook_endpoint": {
-                    "id": 20,
+                    "id": 5,
                     "name": "My webhook",
                     "url": "https://hooks.example.com/incoming",
                     "events": [
@@ -19883,7 +20153,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 57
+            "example": 11
           }
         ],
         "responses": {
@@ -19943,7 +20213,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 17
+            "example": 4
           }
         ],
         "responses": {
@@ -20011,7 +20281,7 @@
                 },
                 "example": {
                   "webhook_endpoint": {
-                    "id": 13,
+                    "id": 2,
                     "name": "My webhook",
                     "url": "https://hooks.example.com/incoming",
                     "events": [
@@ -20081,7 +20351,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 48
+            "example": 8
           }
         ],
         "requestBody": {
@@ -20193,7 +20463,7 @@
                 },
                 "example": {
                   "webhook_endpoint": {
-                    "id": 29,
+                    "id": 6,
                     "name": "Updated name",
                     "url": "https://hooks.example.com/v2",
                     "events": [
@@ -20703,7 +20973,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 95
+            "example": 18
           }
         ],
         "responses": {
@@ -20771,7 +21041,7 @@
                 },
                 "example": {
                   "webhook_endpoint": {
-                    "id": 85,
+                    "id": 16,
                     "name": "My webhook",
                     "url": "https://hooks.example.com/incoming",
                     "events": [
@@ -20843,7 +21113,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 78
+            "example": 15
           }
         ],
         "requestBody": {
@@ -20934,7 +21204,7 @@
                 },
                 "example": {
                   "webhook_endpoint": {
-                    "id": 66,
+                    "id": 12,
                     "name": "My webhook",
                     "url": "https://hooks.example.com/incoming",
                     "events": [
@@ -21152,19 +21422,19 @@
                   "webhooks": [
                     {
                       "id": 2,
-                      "account_id": 1776,
+                      "account_id": 187,
                       "event": {
                         "name": "tag_add",
-                        "tag_id": 50
+                        "tag_id": 16
                       },
                       "target_url": "http://example.convertkit.dev/tags"
                     },
                     {
                       "id": 1,
-                      "account_id": 1776,
+                      "account_id": 187,
                       "event": {
                         "name": "form_subscribe",
-                        "form_id": 7
+                        "form_id": 2
                       },
                       "target_url": "http://example.convertkit.dev/"
                     }
@@ -21277,8 +21547,8 @@
                 },
                 "example": {
                   "webhook": {
-                    "id": 9,
-                    "account_id": 1802,
+                    "id": 3,
+                    "account_id": 188,
                     "event": {
                       "name": "subscriber_activate",
                       "initiator_value": null
@@ -21434,7 +21704,7 @@
             "schema": {
               "type": "integer"
             },
-            "example": 31
+            "example": 7
           }
         ],
         "responses": {
