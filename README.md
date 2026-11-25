@@ -563,11 +563,13 @@ run a command in an interactive terminal, kit asks whether to share them, and
 the default answer is no. kit never asks in CI, or when its input or output
 isn't a terminal, and sends nothing there unless you've already opted in.
 
-If you opt in, kit sends which command ran, whether it succeeded, and basic
-environment info like CLI/Node version and OS, tied to a random install ID,
-and, on a crash, an error report. It never includes the arguments, flags,
-request/response bodies, or output of a command, which routinely carry
-subscriber emails and content.
+If you opt in, kit sends one `CLI Command Run` event each time a command
+finishes. The event's `command` property says which command ran, such as
+`tags list`, and the event also carries whether it succeeded and basic
+environment info like CLI/Node version and OS, tied to a random install ID.
+Shell tab completion sends no event. On a crash, kit also sends an error
+report. kit never sends the arguments, flags, request/response bodies, or
+output of a command, which routinely carry subscriber emails and content.
 
 Change your answer any time:
 

@@ -17,7 +17,6 @@ import { randomUUID } from 'node:crypto';
 import { platform } from 'node:os';
 import { getOrCreateInstallId } from './config.js';
 import { VERSION } from './package-info.js';
-import { EVENT_NAMES } from './telemetry-events.js';
 import { freshKeys } from './telemetry-keys.js';
 import { telemetryAllowed } from './telemetry-consent.js';
 
@@ -33,6 +32,11 @@ export { telemetryAllowed };
 const { SEGMENT_WRITE_KEY } = await freshKeys(import.meta.url);
 
 const SESSION_ID = randomUUID();
+
+// Every command sends this one event, told apart by its `command` property.
+// A name per command would need each new name approved in Mixpanel before it
+// showed up there, and renaming this one would split its history.
+const COMMAND_EVENT = 'CLI Command Run';
 
 // ── Segment client ───────────────────────────────────────────────────────
 
@@ -71,18 +75,9 @@ export function trackCommand({ command, status, durationMs, statusCode }) {
 
     client.track({
       anonymousId: getOrCreateInstallId(),
-      event: EVENT_NAMES[command] || 'Unknown Command Run',
+      event: COMMAND_EVENT,
       properties: {
-        // Not command *arguments* (never sent — see the module header), just
-        // which command this is. This is what actually lets a reused event
-        // name (e.g. every `config set-*` command firing "CLI Config
-        // Updated") stay analyzable — filter or group by `command` rather
-        // than needing a separate event per command.
         command,
-        // Distinguishes this from a same-named event the product itself may
-        // already emit server-side (e.g. a recipient-initiated unsubscribe
-        // vs. `kit subscribers unsubscribe`, both landing as "Subscriber
-        // Unsubscribed") — flagged in code review of the taxonomy map.
         source: 'cli',
         session_id: SESSION_ID,
         status,
