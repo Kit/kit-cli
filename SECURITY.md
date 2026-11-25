@@ -10,7 +10,7 @@ any of these:
 - Email: [security@kit.com](mailto:security@kit.com)
 
 Please don't report security issues in public GitHub issues, pull requests or
-discussions. We acknowledge every report within 48 hours.
+discussions. We'll acknowledge every report we receive.
 
 Found a vulnerability in Kit itself, such as the Kit API or the Kit app, while
 using the CLI? Use the same form or email.
@@ -32,7 +32,7 @@ Security fixes go into the latest release on npm. Run `kit upgrade`, or
 
 ## What happens next
 
-1. We acknowledge your report within 48 hours.
+1. We will acknowledge your report.
 2. We investigate and confirm the vulnerability.
 3. We fix it and publish a new release.
 4. We disclose it publicly after users have had time to upgrade.
