@@ -536,7 +536,11 @@ Run `kit <command> --help` for full flag details on any command.
 to the command that reaches it. A test holds the map to the spec and to the
 command tree, so a spec change that adds or drops an endpoint fails the suite
 until someone triages it, and the map can never name a command that no longer
-exists. Today it covers all 73 operations.
+exists.
+
+Operations with no command yet are in the `PENDING` list in that file. A daily
+workflow opens one issue, labelled `api-spec-change`, for each of them and for
+each new field or parameter on an endpoint that has a command.
 
 ## Claude Code Skill
 

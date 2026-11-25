@@ -1,9 +1,16 @@
 /**
  * Maps every operation in spec/v4.json to the CLI command that reaches it.
  *
- * The API spec check workflow opens an issue whenever the spec moves. Triaging
- * that issue means answering one question per changed endpoint: does the CLI
- * cover this? This map is that answer, written down.
+ * Every operation is in one of three lists:
+ *
+ *   - COVERAGE: a command reaches it
+ *   - PENDING: the CLI has no command for it yet
+ *   - NOT_EXPOSED: the CLI leaves it alone on purpose
+ *
+ * The API spec check workflow opens one GitHub issue for each PENDING
+ * operation, and for each operation the spec has that this file does not
+ * mention (see scripts/spec-gap-issues.js). An operation leaves PENDING when
+ * its command lands.
  *
  * scripts/spec-coverage.test.js holds the map to the spec:
  *
@@ -15,8 +22,8 @@
  * someone updates this file, and an entry can never name a command that was
  * renamed or deleted.
  *
- * Set `command` to null and give a `reason` for an operation the CLI leaves
- * alone on purpose.
+ * When the spec gains an endpoint, add it to PENDING. That keeps the tests
+ * green, and the issue tracks the work.
  */
 export const COVERAGE = {
   // ── Account ──────────────────────────────────────────────────────────────
@@ -141,17 +148,20 @@ export const NOT_EXPOSED = {
   'GET /v4/webhooks': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
   'POST /v4/webhooks': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
   'DELETE /v4/webhooks/{id}': 'Legacy resource superseded by /webhook_endpoints; use `kit webhooks` instead.',
-
-  // Endpoints the API added before the CLI got a command for them. Move each
-  // to COVERAGE when its command lands.
-  'GET /v4/apps': 'Not yet exposed: the CLI has no command for the Apps API.',
-  'GET /v4/apps/{id}': 'Not yet exposed: the CLI has no command for the Apps API.',
-  'GET /v4/kit_fields': 'Not yet exposed: the CLI has no command for Kit Fields.',
-  'GET /v4/webhook_endpoints/{id}/deliveries':
-    'Not yet exposed: `kit webhooks` has no delivery history subcommand.',
-  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}':
-    'Not yet exposed: `kit webhooks` has no delivery history subcommand.',
 };
+
+/**
+ * Operations the API has and the CLI has no command for yet. Each one has an
+ * open `api-spec-change` issue. When its command lands, move it to COVERAGE.
+ * If the CLI will never have one, move it to NOT_EXPOSED with the reason.
+ */
+export const PENDING = [
+  'GET /v4/apps',
+  'GET /v4/apps/{id}',
+  'GET /v4/kit_fields',
+  'GET /v4/webhook_endpoints/{id}/deliveries',
+  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
+];
 
 /** Lists every operation key in a spec document, in the same shape as COVERAGE. */
 export function specOperations(spec) {

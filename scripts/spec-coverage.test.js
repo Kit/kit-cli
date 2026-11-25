@@ -1,16 +1,16 @@
 /**
  * Holds spec/coverage.js to the spec and to the command tree.
  *
- * This is the test that makes an api-spec-change issue actionable. When the spec
- * gains or loses an endpoint, the first two tests here fail and name it. When a
- * command is renamed or removed, the third fails and names it.
+ * When the spec gains or loses an endpoint, the first two tests here fail and
+ * name it. When a command is renamed or removed, the third fails and names it.
+ * scripts/spec-gap-issues.js opens the issue for each endpoint the CLI lacks.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COVERAGE, NOT_EXPOSED, specOperations } from '../spec/coverage.js';
+import { COVERAGE, NOT_EXPOSED, PENDING, specOperations } from '../spec/coverage.js';
 import { buildProgram, commandPaths } from '../src/program.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -27,19 +27,23 @@ describe('spec coverage', () => {
   });
 
   test('every spec operation is accounted for', () => {
-    const missing = OPERATIONS.filter((op) => !(op in COVERAGE) && !(op in NOT_EXPOSED));
+    const missing = OPERATIONS.filter(
+      (op) => !(op in COVERAGE) && !(op in NOT_EXPOSED) && !PENDING.includes(op)
+    );
     assert.deepEqual(
       missing,
       [],
-      `The spec has operations that spec/coverage.js does not mention. Add a CLI ` +
-        `command for each one, or add it to NOT_EXPOSED with a reason:\n  ` +
+      `The spec has operations that spec/coverage.js does not mention. Add each ` +
+        `one to PENDING until its command lands, or to NOT_EXPOSED with a reason:\n  ` +
         missing.join('\n  ')
     );
   });
 
   test('no coverage entry names an operation the spec dropped', () => {
     const known = new Set(OPERATIONS);
-    const stale = [...Object.keys(COVERAGE), ...Object.keys(NOT_EXPOSED)].filter((op) => !known.has(op));
+    const stale = [...Object.keys(COVERAGE), ...Object.keys(NOT_EXPOSED), ...PENDING].filter(
+      (op) => !known.has(op)
+    );
     assert.deepEqual(
       stale,
       [],
@@ -65,9 +69,10 @@ describe('spec coverage', () => {
     assert.deepEqual(unexplained, []);
   });
 
-  test('an operation is not both covered and skipped', () => {
-    const both = Object.keys(COVERAGE).filter((op) => op in NOT_EXPOSED);
-    assert.deepEqual(both, []);
+  test('an operation is in only one list', () => {
+    const all = [...Object.keys(COVERAGE), ...Object.keys(NOT_EXPOSED), ...PENDING];
+    const repeated = all.filter((op, i) => all.indexOf(op) !== i);
+    assert.deepEqual(repeated, []);
   });
 });
 
