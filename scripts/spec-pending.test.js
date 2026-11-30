@@ -6,11 +6,11 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { COVERAGE, NOT_EXPOSED, specOperations } from '../spec/coverage.js';
+import { COVERAGE, NOT_EXPOSED, PENDING, specOperations } from '../spec/coverage.js';
 import { findGaps } from './spec-gap-issues.js';
 import { pendingOperations, rewritePending } from './spec-pending.js';
 
@@ -163,29 +163,39 @@ describe('rewritePending', () => {
 // ── the script ───────────────────────────────────────────────────────────────
 
 describe('node scripts/spec-pending.js', () => {
+  // Made-up operations, so the test holds whatever the stored spec has.
+  const FAKE = '/v4/__spec_pending_test__';
+  const NEW_OPS = [`DELETE ${FAKE}/{id}`, `GET ${FAKE}`];
+  const DROPPED_OP = `GET ${FAKE}/dropped`;
+
   test('leaves a spec change that passes the spec coverage checks', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'kit-cli-spec-pending-'));
     try {
       const spec = structuredClone(STORED_SPEC);
-      spec.paths['/v4/tags/{id}'].delete = { summary: 'Delete a tag' };
-      spec.paths['/v4/subscribers/{subscriber_id}/kit_fields'] = { patch: { summary: 'Update Kit Fields' } };
-      delete spec.paths['/v4/kit_fields'];
+      spec.paths[FAKE] = { get: { summary: 'Made up' } };
+      spec.paths[`${FAKE}/{id}`] = { delete: { summary: 'Made up' } };
       const specFile = join(dir, 'v4.json');
       // .mjs: a .js file outside the package is not loaded as an ES module on Node 20.
       const coverageFile = join(dir, 'coverage.mjs');
       writeFileSync(specFile, JSON.stringify(spec));
-      copyFileSync(COVERAGE_FILE, coverageFile);
+      writeFileSync(coverageFile, rewritePending(readFileSync(COVERAGE_FILE, 'utf8'), [...PENDING, DROPPED_OP]).source);
 
       const output = execFileSync(process.execPath, [SCRIPT, '--spec', specFile, '--coverage', coverageFile], {
         encoding: 'utf8',
       });
-      assert.match(output, /added to PENDING: DELETE \/v4\/tags\/\{id\}/);
-      assert.match(output, /added to PENDING: PATCH \/v4\/subscribers\/\{subscriber_id\}\/kit_fields/);
-      assert.match(output, /removed from PENDING: GET \/v4\/kit_fields/);
+      assert.deepEqual(
+        output.trim().split('\n'),
+        [...NEW_OPS.map((op) => `added to PENDING: ${op}`), `removed from PENDING: ${DROPPED_OP}`]
+      );
 
       const updated = await import(pathToFileURL(coverageFile).href);
       assert.deepEqual(updated.COVERAGE, COVERAGE);
       assert.deepEqual(updated.NOT_EXPOSED, NOT_EXPOSED);
+      assert.deepEqual(
+        updated.PENDING.filter((op) => !op.includes(FAKE)),
+        PENDING,
+        'the real entries keep their order'
+      );
 
       const operations = specOperations(spec);
       const listed = [...Object.keys(updated.COVERAGE), ...Object.keys(updated.NOT_EXPOSED), ...updated.PENDING];
