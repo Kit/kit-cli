@@ -44,6 +44,7 @@ describe('runChecks', () => {
 
   test('reports a valid, unexpired OAuth token as ok', async () => {
     setTokens('access-tok', 'refresh-tok', Math.floor(Date.now() / 1000), 3600);
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ account: { id: 1 } }) });
     const results = await runChecks();
     const auth = results.find((r) => r.label === 'Authentication');
     assert.equal(auth.ok, true);
