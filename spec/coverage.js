@@ -19,11 +19,13 @@
  *   - every command named here exists in the command tree
  *
  * So a spec change that adds or removes an endpoint fails the tests until
- * someone updates this file, and an entry can never name a command that was
+ * this file catches up, and an entry can never name a command that was
  * renamed or deleted.
  *
- * When the spec gains an endpoint, add it to PENDING. That keeps the tests
- * green, and the issue tracks the work.
+ * The spec check's pull request catches PENDING up itself
+ * (scripts/spec-pending.js): it adds each new endpoint and drops each one the
+ * spec no longer has. The issue tracks the work. When the spec drops an
+ * endpoint that COVERAGE or NOT_EXPOSED names, a person updates this file.
  */
 export const COVERAGE = {
   // ── Account ──────────────────────────────────────────────────────────────
@@ -154,6 +156,9 @@ export const NOT_EXPOSED = {
  * Operations the API has and the CLI has no command for yet. Each one has an
  * open `api-spec-change` issue. When its command lands, move it to COVERAGE.
  * If the CLI will never have one, move it to NOT_EXPOSED with the reason.
+ *
+ * scripts/spec-pending.js edits this list one line per entry and keeps its
+ * order: a new entry goes before the first entry that sorts after it.
  */
 export const PENDING = [
   'GET /v4/apps',
