@@ -57,9 +57,9 @@ Load it from your shell rc file:
 
 /**
  * The hidden completion backend, invoked by the shell on every tab press.
- * Deliberately not wrapped in withErrorHandler: that would fire a telemetry
- * event on every keystroke a user tab-completes, which is noise, not
- * signal — see the NO_EVENT entry for '__complete' in telemetry-events.js.
+ * Deliberately not wrapped in withErrorHandler, which is what sends the
+ * usage event: one on every keystroke a user tab-completes would be noise,
+ * not signal.
  */
 export function completeCommand(program) {
   const cmd = new Command('__complete')

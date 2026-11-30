@@ -4,9 +4,8 @@
  * `words` is every word typed after `kit` so far, with the last one being
  * the word currently being completed (an empty string right after a
  * trailing space). Walks the live command tree — the same one
- * scripts/cli-surface.js and src/telemetry-events.js walk — so completions
- * can never drift from the actual command surface; there's no separate list
- * to keep in sync.
+ * scripts/cli-surface.js walks — so completions can never drift from the
+ * actual command surface; there's no separate list to keep in sync.
  *
  * Only completes command/subcommand names and option flags, not argument
  * values (subscriber IDs, tag names, and so on have no fixed set to

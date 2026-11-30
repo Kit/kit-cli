@@ -46,10 +46,11 @@ telemetry off, it stays off.
 
 ## Usage events
 
-After you opt in, kit sends one event each time a command finishes. The
-event's name describes the command, such as `Subscribers Listed` or
-`Tag Created`. [`src/telemetry-events.js`](src/telemetry-events.js) lists
-every event name.
+After you opt in, kit sends one event each time a command finishes. Every
+command sends the same event, `CLI Command Run`, and its `command` field says
+which command ran, such as `tags list`. kit sends no event for shell tab
+completion, which runs each time you press Tab after setting up
+`kit completion`.
 
 Each event carries these fields:
 

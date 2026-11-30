@@ -7,12 +7,15 @@
  * to https://api.segment.io/v1/batch with a `{ batch: [...] }` body). Each
  * test imports src/telemetry.js fresh, via a cache-busting query string,
  * after setting KIT_SEGMENT_WRITE_KEY — the write key is read once at
- * module-load time in telemetry-keys.js.
+ * module-load time in telemetry-keys.js. The last block instead runs the real
+ * program, which loads telemetry.js the way the CLI does.
  */
-import { test, describe, before, after } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import config, { setTelemetryEnabled } from '../src/config.js';
+import { buildProgram } from '../src/program.js';
+import { capture } from './helpers.js';
 
 const _originalFetch = globalThis.fetch;
 let _seq = 0;
@@ -112,12 +115,14 @@ describe('trackCommand', () => {
   });
   after(() => { globalThis.fetch = _originalFetch; });
 
-  test('sends the mapped event name for a known command', async () => {
+  test('sends a CLI Command Run event that names the command in its properties', async () => {
     const getCaptured = mockSegmentFetch();
     const { trackCommand, flushTelemetry } = await freshTelemetry();
     trackCommand({ command: 'subscribers list', status: 'success', durationMs: 42 });
     await flushTelemetry({ timeout: 2000 });
-    assert.equal(getCaptured().batch[0].event, 'Subscribers Listed');
+    const event = getCaptured().batch[0];
+    assert.equal(event.event, 'CLI Command Run');
+    assert.equal(event.properties.command, 'subscribers list');
   });
 
   test('never includes argv or output in properties', async () => {
@@ -157,14 +162,6 @@ describe('trackCommand', () => {
     for (const field of ['anonymousId', ...Object.keys(event.properties)]) {
       assert.ok(notice.includes(`| \`${field}\` |`), `TELEMETRY.md has no row for \`${field}\``);
     }
-  });
-
-  test('falls back to a generic event name for an unmapped command', async () => {
-    const getCaptured = mockSegmentFetch();
-    const { trackCommand, flushTelemetry } = await freshTelemetry();
-    trackCommand({ command: 'not-a-real-command', status: 'success', durationMs: 1 });
-    await flushTelemetry({ timeout: 2000 });
-    assert.equal(getCaptured().batch[0].event, 'Unknown Command Run');
   });
 
   test('never sends a Kit account ID or looks one up, even when credentials exist', async () => {
@@ -240,6 +237,67 @@ describe('trackCommand', () => {
 
     const captured = getCaptured();
     assert.ok(captured, 'expected the event to send within 1s without calling flushTelemetry()');
-    assert.equal(captured.batch[0].event, 'Account Viewed');
+    assert.equal(captured.batch[0].event, 'CLI Command Run');
+  });
+});
+
+describe('usage events from the real program', () => {
+  let savedEnv;
+  const segmentEvents = [];
+
+  before(() => {
+    savedEnv = { ...process.env };
+    process.env.KIT_SEGMENT_WRITE_KEY = 'test-write-key';
+    process.env.KIT_API_KEY = 'test-api-key';
+    process.env.KIT_API_BASE = 'https://api.test.invalid/v4';
+    delete process.env.KIT_NO_TELEMETRY;
+    delete process.env.DO_NOT_TRACK;
+    setTelemetryEnabled(true);
+    globalThis.fetch = async (url, opts = {}) => {
+      if (String(url).includes('segment.io')) segmentEvents.push(...JSON.parse(opts.body).batch);
+      const body = { tags: [], pagination: {} };
+      return { ok: true, status: 200, statusText: 'OK', text: async () => '{}', json: async () => body };
+    };
+  });
+
+  beforeEach(() => { segmentEvents.length = 0; });
+
+  after(() => {
+    globalThis.fetch = _originalFetch;
+    for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];
+    Object.assign(process.env, savedEnv);
+  });
+
+  async function run(argv) {
+    const output = capture();
+    try {
+      await buildProgram().parseAsync(argv, { from: 'user' });
+    } finally {
+      output.restore();
+    }
+    return output;
+  }
+
+  async function waitFor(predicate, ms = 1000) {
+    const deadline = Date.now() + ms;
+    while (!predicate() && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  }
+
+  test('a command sends one CLI Command Run event carrying its command path', async () => {
+    await run(['tags', 'list']);
+    await waitFor(() => segmentEvents.length > 0);
+    assert.deepEqual(
+      segmentEvents.map((e) => [e.event, e.properties.command]),
+      [['CLI Command Run', 'tags list']]
+    );
+  });
+
+  test('shell tab-completion (`__complete`) sends nothing', async () => {
+    const output = await run(['__complete', 'subscribers', 'l']);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.match(output.out(), /^list$/m, 'the completion itself ran');
+    assert.deepEqual(segmentEvents, []);
   });
 });
