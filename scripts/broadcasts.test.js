@@ -2,8 +2,8 @@
  * Tests for src/commands/broadcasts.js
  *
  * Covers the list filters added in issues #4 and #11, the account-wide stats
- * endpoint and its filters from issues #7 and #11, and the link clicks endpoint
- * from issue #13.
+ * endpoint and its filters from issues #7 and #11, the link clicks endpoint
+ * from issue #13, and allow_content_loss on update from issue #78.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -265,6 +265,28 @@ describe('broadcasts create and update still work', () => {
     assert.deepEqual(call.body, { subject: 'New' });
   });
 
+  test('update --allow-content-loss sends allow_content_loss true', async () => {
+    const res = await run(
+      ['update', '12', '--email-template-id', '3', '--allow-content-loss'],
+      { broadcast: BROADCAST }
+    );
+    assert.deepEqual(onlyCall(res).body, { email_template_id: 3, allow_content_loss: true });
+  });
+
+  test('update omits allow_content_loss by default', async () => {
+    const res = await run(['update', '12', '--email-template-id', '3'], { broadcast: BROADCAST });
+    assert.ok(!('allow_content_loss' in onlyCall(res).body));
+  });
+
+  test('update --allow-content-loss goes ahead without a confirmation prompt', async () => {
+    const res = await run(
+      ['update', '12', '--email-template-id', '3', '--allow-content-loss'],
+      { broadcast: BROADCAST }
+    );
+    assert.equal(res.exitCode, undefined);
+    assert.equal(onlyCall(res).method, 'PUT');
+  });
+
   test('delete DELETEs the broadcast', async () => {
     const res = await run(['delete', '12', '--force'], { __status: 204 });
     const call = onlyCall(res);
@@ -287,6 +309,11 @@ describe('broadcasts command wiring', () => {
     for (const flag of ['--status', '--sent-after', '--sent-before']) {
       assert.ok(flags.includes(flag), `missing flag: ${flag}`);
     }
+  });
+
+  test('update exposes --allow-content-loss', () => {
+    const flags = optionFlags(findSubcommand(broadcastsCommand(), 'update'));
+    assert.ok(flags.includes('--allow-content-loss'));
   });
 
   test('clicks is registered', () => {

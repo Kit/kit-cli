@@ -198,7 +198,11 @@ export function broadcastsCommand() {
     .option('--public', 'publish to the web')
     .option('--no-public', 'save as draft')
     .option('--send-at <datetime>', 'schedule send time (ISO8601)')
-    .option('--email-template-id <id>', 'email template ID');
+    .option('--email-template-id <id>', 'email template ID')
+    .option(
+      '--allow-content-loss',
+      "with --email-template-id and no --content, switch templates even if that discards the broadcast's content or unsaved edits open in Kit's editor"
+    );
   addForceOption(update, SCHEDULE_FORCE_DESCRIPTION).action(
     withErrorHandler(async (id, opts) => {
       const safeId = validatePathSegment(id, 'broadcast ID');
@@ -209,6 +213,7 @@ export function broadcastsCommand() {
       if (opts.public !== undefined) body.public = opts.public;
       if (opts.sendAt) body.send_at = opts.sendAt;
       if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
+      if (opts.allowContentLoss) body.allow_content_loss = true;
 
       if (opts.sendAt) {
         await confirmOrExit(

@@ -802,6 +802,7 @@
         }
       ],
       "options": [
+        "--allow-content-loss",
         "--content",
         "--description",
         "--email-template-id",
