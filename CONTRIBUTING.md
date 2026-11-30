@@ -53,7 +53,7 @@ Then force-push your branch.
 
 ## Making a change
 
-Kit CLI needs Node.js 20 or later.
+Kit CLI needs Node.js 22 or later.
 
 ```
 npm ci
