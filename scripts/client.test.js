@@ -18,6 +18,7 @@ import {
   del,
   patch,
   paginate,
+  setRetryHooks,
   parseIdList,
   parseCsvList,
   validateFloatInRange,
@@ -371,9 +372,13 @@ describe('HTTP client', () => {
     process.env.KIT_API_BASE = 'https://api.kit.com/v4';
     _oauthSnap = oauthSnapshot();
     clearOAuth(); // force API-key auth path; avoids expired-token refresh
+    // A GET that fails with a 5xx now retries. Skip the real waits. The
+    // retry behavior itself is covered in scripts/retry.test.js.
+    setRetryHooks({ sleep: async () => {}, random: () => 0 });
   });
 
   after(() => {
+    setRetryHooks(null);
     delete process.env.KIT_API_KEY;
     if (_baseSnap !== undefined) {
       process.env.KIT_API_BASE = _baseSnap;
