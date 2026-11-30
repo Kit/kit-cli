@@ -30,7 +30,7 @@ describe('runChecks', () => {
     globalThis.fetch = _originalFetch;
   });
 
-  test('reports the running Node.js version as ok (test suite requires 20+)', async () => {
+  test('reports the running Node.js version as ok (test suite requires 22+)', async () => {
     const results = await runChecks();
     const node = results.find((r) => r.label === 'Node.js version');
     assert.equal(node.ok, true);

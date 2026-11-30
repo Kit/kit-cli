@@ -175,7 +175,7 @@ describe('node scripts/spec-pending.js', () => {
       spec.paths[FAKE] = { get: { summary: 'Made up' } };
       spec.paths[`${FAKE}/{id}`] = { delete: { summary: 'Made up' } };
       const specFile = join(dir, 'v4.json');
-      // .mjs: a .js file outside the package is not loaded as an ES module on Node 20.
+      // .mjs: outside the package, no package.json marks a .js file as an ES module.
       const coverageFile = join(dir, 'coverage.mjs');
       writeFileSync(specFile, JSON.stringify(spec));
       writeFileSync(coverageFile, rewritePending(readFileSync(COVERAGE_FILE, 'utf8'), [...PENDING, DROPPED_OP]).source);
