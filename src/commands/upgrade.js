@@ -6,7 +6,7 @@ import { printSuccess, withErrorHandler } from '../output.js';
 import { VERSION, PACKAGE_NAME, REPOSITORY } from '../package-info.js';
 import { refreshLatest, NOT_FOUND, UNREACHABLE } from '../update-check.js';
 import { isNewer } from '../semver.js';
-
+import { detectInstaller } from '../installer.js';
 
 /**
  * The upgrade command for each package manager, as an argv array.
@@ -24,24 +24,9 @@ const UPGRADE_COMMANDS = {
   brew: ['brew', 'upgrade', PACKAGE_NAME],
 };
 
-/**
- * Works out how this copy of the CLI was installed, from its own path.
- *
- * Returns a package manager key, or 'source' when the CLI runs from a checkout.
- * `npm link` and `npm i && npm link`, which the README describes, both land on
- * 'source' because the real path stays inside the git working tree.
- */
-export function detectInstaller(modulePath) {
-  const path = String(modulePath).replace(/\\/g, '/');
-
-  if (/\/(?:\.bun|\.cache\/\.bun)\//.test(path) || /\/bun\/install\//.test(path)) return 'bun';
-  if (/\/(?:Cellar|linuxbrew|homebrew)\//i.test(path)) return 'brew';
-  if (/\/\.pnpm(?:-global)?\//.test(path) || /\/pnpm\/global\//.test(path)) return 'pnpm';
-  if (/\/\.(?:yarn|config\/yarn)\//.test(path) || /\/Yarn\/(?:Data|config)\//i.test(path)) return 'yarn';
-  if (path.includes('/node_modules/')) return 'npm';
-
-  return 'source';
-}
+// detectInstaller lives in installer.js so update-check.js can use it without an
+// import cycle. Re-exported here so existing importers keep working.
+export { detectInstaller };
 
 /** The argv array that upgrades an install of the given kind, or null. */
 export function upgradeArgv(installer) {

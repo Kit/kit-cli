@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { statSync, chmodSync } from 'node:fs';
 import { doctorCommand, runChecks } from '../src/commands/doctor.js';
 import { runCommand, oauthSnapshot, clearOAuth, restoreOAuth } from './helpers.js';
-import config, { setApiKey, setTokens } from '../src/config.js';
+import config, { setApiKey, setTokens, setCachedDeprecation } from '../src/config.js';
+import { VERSION, PACKAGE_NAME } from '../src/package-info.js';
 
 const _originalFetch = globalThis.fetch;
 
@@ -169,6 +170,26 @@ describe('runChecks', () => {
     assert.equal(results.find((r) => r.label === 'Telemetry').detail, 'Disabled.');
     delete process.env.KIT_NO_UPDATE_CHECK;
     delete process.env.KIT_NO_TELEMETRY;
+  });
+
+  test('reports a deprecated running version, still as informational', async () => {
+    const keys = ['updateDeprecatedMessage', 'updateDeprecatedVersion', 'updateDeprecatedPackage', 'updateDeprecationCheckedAt'];
+    const saved = Object.fromEntries(keys.map((k) => [k, config.get(k)]));
+    const savedEnv = { KIT_NO_UPDATE_CHECK: process.env.KIT_NO_UPDATE_CHECK, CI: process.env.CI };
+    delete process.env.KIT_NO_UPDATE_CHECK;
+    delete process.env.CI;
+    try {
+      setCachedDeprecation('Security fix in 9.9.9.', VERSION, PACKAGE_NAME);
+      const update = (await runChecks()).find((r) => r.label === 'Update check');
+      assert.equal(update.ok, true);
+      assert.match(update.detail, /is deprecated: Security fix in 9\.9\.9\./);
+    } finally {
+      for (const k of keys) config.set(k, saved[k]);
+      for (const [k, v] of Object.entries(savedEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 });
 

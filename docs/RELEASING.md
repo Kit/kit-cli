@@ -198,6 +198,46 @@ Then move the `latest` tag if it still points at the bad version:
 npm dist-tag add <name>@0.0.3 latest
 ```
 
+## Flag a bad or insecure release
+
+Use `npm deprecate` when people must stop using a version. Examples are a
+security fix, data loss, or a release that sends wrong API requests. Do not use it
+for an ordinary bug fix. The regular update notice already covers that.
+
+The CLI checks whether its own version is deprecated. If it is, the CLI prints a
+yellow warning on stderr before every command. The warning shows your message
+and the right upgrade command for the install. That is `kit upgrade` for a
+package install, or `git pull && npm install` for a source checkout. npm also
+prints your message when someone installs a deprecated version.
+
+1. Publish the fixed release first. The deprecation must point at a version
+   people can install.
+2. Deprecate every affected version with a semver range that excludes the fix:
+
+   ```
+   npm deprecate @convertkit/cli@"<1.0.2" "Security fix in 1.0.2. Run kit upgrade."
+   ```
+
+3. Check the result:
+
+   ```
+   npm view @convertkit/cli@1.0.1 deprecated
+   ```
+
+Write the message for the person who sees it. Say what is wrong and which
+version fixes it. Keep it to one short sentence or two. The CLI collapses the
+message to one line and cuts it at 300 characters.
+
+Users see the warning on the first run after their next background check. That
+check runs at most once a day, so allow up to a day before everyone sees it.
+Users who turned the update check off, or who run in CI, do not see it.
+
+To remove a deprecation, pass an empty message:
+
+```
+npm deprecate @convertkit/cli@"<1.0.2" ""
+```
+
 ## Update notices in the CLI
 
 `kit upgrade` hands the work to the package manager that installed the CLI. It
@@ -208,6 +248,13 @@ unaudited code.
 The passive notice reads a cached version number from config. It never blocks a
 command and never fails one. A background request refreshes the cache at most
 once a day. The notice goes to stderr, so `--format json` output stays parseable.
+A source checkout gets `git pull && npm install` in place of `kit upgrade`.
+
+A second background request reads the running version's metadata from the
+registry and caches its `deprecated` message. The cache is keyed by package name
+and version, so an upgrade or a rename never carries an old warning along. A
+deprecated version gets a louder notice in place of the plain one. See "Flag a
+bad or insecure release" above.
 
 Users turn it off in two ways:
 

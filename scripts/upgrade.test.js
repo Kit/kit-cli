@@ -11,12 +11,18 @@ import {
   updateCheckAllowed,
   noticeIfOutdated,
   refreshLatest,
+  refreshDeprecation,
+  refreshLatestInBackground,
+  deprecationCacheIsStale,
+  cachedDeprecation,
+  upgradeHint,
   OK,
   NOT_FOUND,
   UNREACHABLE,
   DISABLED,
 } from '../src/update-check.js';
 import { detectInstaller, upgradeArgv, upgradeCommand } from '../src/commands/upgrade.js';
+import { detectInstaller as sharedDetectInstaller } from '../src/installer.js';
 import config from '../src/config.js';
 import { runCommand, findSubcommand } from './helpers.js';
 
@@ -24,14 +30,21 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 
 // The update check reads config and env. Save and restore both around each test,
 // and clear CI, which is set in the very environment these tests run in.
+const CACHE_KEYS = [
+  'updateCheck',
+  'updateCheckedAt',
+  'updateLatestVersion',
+  'updateLatestPackage',
+  'updateDeprecatedMessage',
+  'updateDeprecatedVersion',
+  'updateDeprecatedPackage',
+  'updateDeprecationCheckedAt',
+];
 let snapshot;
 
 beforeEach(() => {
   snapshot = {
-    updateCheck: config.get('updateCheck'),
-    updateCheckedAt: config.get('updateCheckedAt'),
-    updateLatestVersion: config.get('updateLatestVersion'),
-    updateLatestPackage: config.get('updateLatestPackage'),
+    config: Object.fromEntries(CACHE_KEYS.map((k) => [k, config.get(k)])),
     CI: process.env.CI,
     KIT_NO_UPDATE_CHECK: process.env.KIT_NO_UPDATE_CHECK,
     KIT_REGISTRY: process.env.KIT_REGISTRY,
@@ -44,13 +57,14 @@ beforeEach(() => {
   config.set('updateCheckedAt', 0);
   config.set('updateLatestVersion', '');
   config.set('updateLatestPackage', PACKAGE_NAME);
+  config.set('updateDeprecatedMessage', '');
+  config.set('updateDeprecatedVersion', '');
+  config.set('updateDeprecatedPackage', '');
+  config.set('updateDeprecationCheckedAt', 0);
 });
 
 afterEach(() => {
-  config.set('updateCheck', snapshot.updateCheck);
-  config.set('updateCheckedAt', snapshot.updateCheckedAt);
-  config.set('updateLatestVersion', snapshot.updateLatestVersion);
-  config.set('updateLatestPackage', snapshot.updateLatestPackage);
+  for (const k of CACHE_KEYS) config.set(k, snapshot.config[k]);
   for (const key of ['CI', 'KIT_NO_UPDATE_CHECK', 'KIT_REGISTRY']) {
     if (snapshot[key] === undefined) delete process.env[key];
     else process.env[key] = snapshot[key];
@@ -145,7 +159,7 @@ describe('noticeIfOutdated', () => {
   test('prints when the cache holds a newer version', () => {
     config.set('updateLatestVersion', '9.9.9');
     const lines = [];
-    const notice = noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.0' });
+    const notice = noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.0', installer: 'npm' });
     assert.ok(notice);
     assert.match(lines[0], /1\.0\.0 -> 9\.9\.9/);
     assert.match(lines[0], /kit upgrade/);
@@ -498,6 +512,379 @@ describe('cache keyed by package name', () => {
     const r = await refreshLatest();
     assert.equal(called, true, 'a foreign cache must not be served');
     assert.equal(r.version, '1.2.3');
+  });
+});
+
+// ── the notice for a source checkout ───────────────────────────────────────
+
+describe('notice for a source checkout', () => {
+  beforeEach(() => config.set('updateLatestVersion', '9.9.9'));
+
+  test('tells a source checkout to use git, not kit upgrade', () => {
+    // `kit upgrade` refuses to run in a checkout, so pointing at it is a dead end.
+    const lines = [];
+    noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.0', installer: 'source' });
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /git pull && npm install/);
+    assert.doesNotMatch(lines[0], /kit upgrade/);
+  });
+
+  for (const installer of ['npm', 'pnpm', 'yarn', 'bun', 'brew']) {
+    test(`tells a ${installer} install to run kit upgrade`, () => {
+      const lines = [];
+      noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.0', installer });
+      assert.match(lines[0], /`kit upgrade`/);
+      assert.doesNotMatch(lines[0], /git pull/);
+    });
+  }
+
+  test('upgradeHint names the right command', () => {
+    assert.equal(upgradeHint('source'), '`git pull && npm install`');
+    assert.equal(upgradeHint('npm'), '`kit upgrade`');
+  });
+
+  test('detectInstaller moved to installer.js, and upgrade.js still exports it', () => {
+    assert.equal(detectInstaller, sharedDetectInstaller);
+  });
+
+  test('update-check.js does not import the upgrade command', () => {
+    // upgrade.js imports update-check.js. The reverse would be an import cycle.
+    const body = readFileSync(new URL('../src/update-check.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(body, /commands\/upgrade\.js/);
+  });
+});
+
+// ── deprecated versions ────────────────────────────────────────────────────
+
+/** Caches a deprecation message as if refreshDeprecation() had stored it. */
+function cacheDeprecation(message, version, packageName = PACKAGE_NAME) {
+  config.set('updateDeprecatedMessage', message);
+  config.set('updateDeprecatedVersion', version);
+  config.set('updateDeprecatedPackage', packageName);
+  config.set('updateDeprecationCheckedAt', Date.now());
+}
+
+describe('notice for a deprecated version', () => {
+  test('shows the deprecation message and the upgrade command', () => {
+    cacheDeprecation('Security fix in 1.0.2. Run kit upgrade.', '1.0.1');
+    config.set('updateLatestVersion', '1.0.2');
+    const lines = [];
+    const notice = noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' });
+    assert.ok(notice);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /kit 1\.0\.1 is deprecated: Security fix in 1\.0\.2\./);
+    assert.match(lines[0], /Upgrade to 1\.0\.2 now\. Run `kit upgrade`\./);
+  });
+
+  test('tells a source checkout to use git', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    config.set('updateLatestVersion', '1.0.2');
+    const lines = [];
+    noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'source' });
+    assert.match(lines[0], /is deprecated: Broken release\./);
+    assert.match(lines[0], /git pull && npm install/);
+    assert.doesNotMatch(lines[0], /kit upgrade/);
+  });
+
+  test('replaces the plain notice rather than adding to it', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    config.set('updateLatestVersion', '1.0.2');
+    const lines = [];
+    noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' });
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(lines[0], /Update available/);
+  });
+
+  test('shows even when no newer version is cached', () => {
+    // The latest-version cache can be empty, stale, or behind. The warning
+    // still matters, so it does not depend on it.
+    cacheDeprecation('Broken release.', '1.0.1');
+    config.set('updateLatestVersion', '');
+    const lines = [];
+    const notice = noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' });
+    assert.ok(notice);
+    assert.match(lines[0], /is deprecated/);
+    assert.match(lines[0], /Upgrade now\. Run `kit upgrade`\./);
+  });
+
+  test('shows even when the cached latest is the running version', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    config.set('updateLatestVersion', '1.0.1');
+    const lines = [];
+    assert.ok(noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' }));
+    assert.match(lines[0], /is deprecated/);
+  });
+
+  test('a version that is not deprecated gets only the plain notice', () => {
+    cacheDeprecation('', '1.0.1');
+    config.set('updateLatestVersion', '1.0.2');
+    const lines = [];
+    noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' });
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^Update available: 1\.0\.1 -> 1\.0\.2\./);
+    assert.doesNotMatch(lines[0], /deprecated/);
+  });
+
+  test('a version that is not deprecated and is current shows nothing', () => {
+    cacheDeprecation('', '1.0.1');
+    config.set('updateLatestVersion', '1.0.1');
+    const lines = [];
+    assert.equal(noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' }), null);
+    assert.equal(lines.length, 0);
+  });
+
+  test('ignores a message cached for a different version', () => {
+    // After an upgrade the cache still names the old version until the next
+    // check. The new version must not inherit the old warning.
+    cacheDeprecation('Broken release.', '1.0.1');
+    const lines = [];
+    assert.equal(noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.2', installer: 'npm' }), null);
+    assert.equal(lines.length, 0);
+    assert.equal(cachedDeprecation('1.0.2'), '');
+  });
+
+  test('ignores a message cached for a different package', () => {
+    cacheDeprecation('Broken release.', '1.0.1', 'kit-cli');
+    const lines = [];
+    assert.equal(noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' }), null);
+    assert.equal(lines.length, 0);
+  });
+
+  test('says nothing when the check is disabled', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    process.env.KIT_NO_UPDATE_CHECK = '1';
+    const lines = [];
+    assert.equal(noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' }), null);
+    assert.equal(lines.length, 0);
+  });
+
+  test('makes no network request', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    let called = false;
+    globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
+    noticeIfOutdated({ write: () => {}, current: '1.0.1', installer: 'npm' });
+    assert.equal(called, false);
+  });
+
+  test('writes on stderr, not stdout', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    const logs = [];
+    const errors = [];
+    const origLog = console.log;
+    const origErr = console.error;
+    console.log = (...a) => logs.push(a.join(' '));
+    console.error = (...a) => errors.push(a.join(' '));
+    try {
+      noticeIfOutdated({ current: '1.0.1', installer: 'npm' });
+    } finally {
+      console.log = origLog;
+      console.error = origErr;
+    }
+    assert.equal(logs.length, 0);
+    assert.equal(errors.length, 1);
+  });
+
+  test('never throws, even when writing fails', () => {
+    cacheDeprecation('Broken release.', '1.0.1');
+    const write = () => { throw new Error('EPIPE'); };
+    assert.equal(noticeIfOutdated({ write, current: '1.0.1', installer: 'npm' }), null);
+  });
+});
+
+// ── refreshDeprecation ─────────────────────────────────────────────────────
+
+describe('refreshDeprecation', () => {
+  const versionDoc = (body) => async () => ({ ok: true, status: 200, json: async () => body });
+
+  test('caches the message, keyed by package and running version', async () => {
+    globalThis.fetch = versionDoc({ version: VERSION, deprecated: 'Security fix in 9.9.9.' });
+    assert.deepEqual(await refreshDeprecation(), { status: OK, message: 'Security fix in 9.9.9.' });
+    assert.equal(config.get('updateDeprecatedMessage'), 'Security fix in 9.9.9.');
+    assert.equal(config.get('updateDeprecatedVersion'), VERSION);
+    assert.equal(config.get('updateDeprecatedPackage'), PACKAGE_NAME);
+    assert.ok(config.get('updateDeprecationCheckedAt') > 0);
+    assert.equal(cachedDeprecation(), 'Security fix in 9.9.9.');
+  });
+
+  test('caches an empty message for a version that is not deprecated', async () => {
+    globalThis.fetch = versionDoc({ version: VERSION });
+    assert.deepEqual(await refreshDeprecation(), { status: OK, message: '' });
+    assert.equal(config.get('updateDeprecatedVersion'), VERSION);
+    assert.equal(cachedDeprecation(), '');
+  });
+
+  test('asks for the running version, not latest', async () => {
+    let url;
+    globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({}) }; };
+    await refreshDeprecation();
+    assert.equal(url, `https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`);
+  });
+
+  test('honors KIT_REGISTRY for mirrors', async () => {
+    process.env.KIT_REGISTRY = 'https://npm.internal.example/';
+    let url;
+    globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({}) }; };
+    await refreshDeprecation();
+    assert.equal(url, `https://npm.internal.example/${PACKAGE_NAME}/${VERSION}`);
+  });
+
+  test('sends the same User-Agent and a short timeout', async () => {
+    let opts;
+    globalThis.fetch = async (u, o) => { opts = o; return { ok: true, status: 200, json: async () => ({}) }; };
+    await refreshDeprecation();
+    assert.match(opts.headers['User-Agent'], /^kit-cli\//);
+    assert.ok(opts.signal, 'the request must carry an abort signal');
+  });
+
+  test('caches "not deprecated" when the registry has no such version', async () => {
+    globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+    assert.deepEqual(await refreshDeprecation(), { status: NOT_FOUND, message: '' });
+    assert.equal(config.get('updateDeprecatedVersion'), VERSION);
+    assert.equal(deprecationCacheIsStale(), false);
+  });
+
+  test('an unreachable registry shows nothing, writes nothing, and does not throw', async () => {
+    globalThis.fetch = async () => { throw new Error('ENOTFOUND'); };
+    assert.deepEqual(await refreshDeprecation(), { status: UNREACHABLE, message: null });
+    assert.equal(config.get('updateDeprecatedVersion'), '');
+    assert.equal(config.get('updateDeprecationCheckedAt'), 0);
+
+    const lines = [];
+    assert.equal(noticeIfOutdated({ write: (s) => lines.push(s), current: VERSION, installer: 'npm' }), null);
+    assert.equal(lines.length, 0);
+  });
+
+  test('reports unreachable for a server error', async () => {
+    globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
+    assert.equal((await refreshDeprecation()).status, UNREACHABLE);
+    assert.equal(config.get('updateDeprecationCheckedAt'), 0);
+  });
+
+  test('reports unreachable for a malformed body', async () => {
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad json'); } });
+    assert.equal((await refreshDeprecation()).status, UNREACHABLE);
+  });
+
+  for (const [label, setup] of [
+    ['KIT_NO_UPDATE_CHECK', () => { process.env.KIT_NO_UPDATE_CHECK = '1'; }],
+    ['CI', () => { process.env.CI = 'true'; }],
+    ['the config toggle', () => config.set('updateCheck', false)],
+  ]) {
+    test(`makes no request when ${label} turns the check off`, async () => {
+      setup();
+      let called = false;
+      globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
+      assert.equal((await refreshDeprecation()).status, DISABLED);
+      assert.equal(called, false);
+    });
+  }
+
+  test('strips control characters, so the registry cannot drive the terminal', async () => {
+    globalThis.fetch = versionDoc({ deprecated: 'Bad\u001b[2J release.\nUpgrade\u0007 now.' });
+    const { message } = await refreshDeprecation();
+    assert.doesNotMatch(message, /[\u0000-\u001f\u007f-\u009f]/);
+    assert.equal(message, 'Bad [2J release. Upgrade now.');
+  });
+
+  test('caps a long message', async () => {
+    globalThis.fetch = versionDoc({ deprecated: 'x'.repeat(5000) });
+    const { message } = await refreshDeprecation();
+    assert.ok(message.length <= 300);
+    assert.ok(message.endsWith('...'));
+  });
+
+  test('treats a non-string deprecated field as not deprecated', async () => {
+    globalThis.fetch = versionDoc({ deprecated: true });
+    assert.equal((await refreshDeprecation()).message, '');
+  });
+});
+
+// ── deprecationCacheIsStale ────────────────────────────────────────────────
+
+describe('deprecationCacheIsStale', () => {
+  const now = 1_000_000_000_000;
+
+  test('a never-checked cache is stale', () => {
+    assert.equal(deprecationCacheIsStale(now), true);
+  });
+
+  test('a fresh entry for the running version is not stale', () => {
+    cacheDeprecation('', VERSION);
+    config.set('updateDeprecationCheckedAt', now);
+    assert.equal(deprecationCacheIsStale(now + 60_000), false);
+  });
+
+  test('an entry older than a day is stale', () => {
+    cacheDeprecation('', VERSION);
+    config.set('updateDeprecationCheckedAt', now);
+    assert.equal(deprecationCacheIsStale(now + 25 * 60 * 60 * 1000), true);
+  });
+
+  test('an entry for another version is stale, so an upgrade checks again', () => {
+    cacheDeprecation('', '0.0.0-other');
+    config.set('updateDeprecationCheckedAt', now);
+    assert.equal(deprecationCacheIsStale(now + 60_000), true);
+  });
+
+  test('an entry for another package is stale', () => {
+    cacheDeprecation('', VERSION, 'kit-cli');
+    config.set('updateDeprecationCheckedAt', now);
+    assert.equal(deprecationCacheIsStale(now + 60_000), true);
+  });
+});
+
+// ── refreshLatestInBackground ──────────────────────────────────────────────
+
+describe('refreshLatestInBackground', () => {
+  // The refreshes are not awaited. Let their promise chains finish before the
+  // test ends, so no write lands after afterEach restores the config.
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  function recordFetches() {
+    const urls = [];
+    globalThis.fetch = async (u) => {
+      urls.push(String(u));
+      return { ok: true, status: 200, json: async () => ({ version: '1.0.0' }) };
+    };
+    return urls;
+  }
+
+  test('checks both the latest version and deprecation when both are stale', async () => {
+    const urls = recordFetches();
+    refreshLatestInBackground();
+    await settle();
+    assert.ok(urls.includes(`https://registry.npmjs.org/${PACKAGE_NAME}/latest`));
+    assert.ok(urls.includes(`https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`));
+  });
+
+  test('makes no request when both caches are fresh', async () => {
+    config.set('updateLatestVersion', '1.0.0');
+    config.set('updateCheckedAt', Date.now());
+    cacheDeprecation('', VERSION);
+    const urls = recordFetches();
+    refreshLatestInBackground();
+    await settle();
+    assert.deepEqual(urls, []);
+  });
+
+  test('checks deprecation alone after an upgrade', async () => {
+    // The latest-version cache is fresh, but the deprecation entry names the
+    // version that was just replaced.
+    config.set('updateLatestVersion', '1.0.0');
+    config.set('updateCheckedAt', Date.now());
+    cacheDeprecation('Broken release.', '0.0.0-old');
+    const urls = recordFetches();
+    refreshLatestInBackground();
+    await settle();
+    assert.deepEqual(urls, [`https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`]);
+  });
+
+  test('makes no request when the check is disabled', async () => {
+    process.env.KIT_NO_UPDATE_CHECK = '1';
+    const urls = recordFetches();
+    refreshLatestInBackground();
+    await settle();
+    assert.deepEqual(urls, []);
   });
 });
 
