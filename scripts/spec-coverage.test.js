@@ -33,8 +33,9 @@ describe('spec coverage', () => {
     assert.deepEqual(
       missing,
       [],
-      `The spec has operations that spec/coverage.js does not mention. Add each ` +
-        `one to PENDING until its command lands, or to NOT_EXPOSED with a reason:\n  ` +
+      `The spec has operations that spec/coverage.js does not mention. Run ` +
+        '`node scripts/spec-pending.js` to add each one to PENDING until its ' +
+        `command lands, or add it to NOT_EXPOSED with a reason:\n  ` +
         missing.join('\n  ')
     );
   });

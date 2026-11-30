@@ -534,13 +534,16 @@ Run `kit <command> --help` for full flag details on any command.
 
 [`spec/coverage.js`](spec/coverage.js) maps every operation in the stored API spec
 to the command that reaches it. A test holds the map to the spec and to the
-command tree, so a spec change that adds or drops an endpoint fails the suite
-until someone triages it, and the map can never name a command that no longer
-exists.
+command tree, so the map can never miss an endpoint, name one the spec dropped,
+or name a command that no longer exists.
 
 Operations with no command yet are in the `PENDING` list in that file. A daily
 workflow opens one issue, labelled `api-spec-change`, for each of them and for
-each new field or parameter on an endpoint that has a command.
+each new field or parameter on an endpoint that has a command. When the spec
+changes, the workflow's pull request adds each new endpoint to `PENDING` itself,
+and the issue is where it gets triaged. If the spec drops an endpoint that a
+command reaches, the suite fails until someone decides what happens to that
+command.
 
 ## Claude Code Skill
 

@@ -48,23 +48,37 @@ jobs:
         if: steps.diff.outputs.has_changes == 'true'
         run: mv spec/v4.new.json spec/v4.json
 
+      # Adds each endpoint the new spec has and spec/coverage.js does not
+      # mention to PENDING, and drops each PENDING endpoint the spec no longer
+      # has. The pull request then passes the spec coverage tests as it stands,
+      # and the issue step above tracks each new endpoint.
+      - name: Update PENDING in spec/coverage.js
+        if: steps.diff.outputs.has_changes == 'true'
+        run: node scripts/spec-pending.js
+
       # The signed-commits ruleset covers every branch, not only main, so the
       # sync branch needs verified commits too. sign-commits has the action
       # create them through the API as github-actions[bot].
       #
       # The branch name is fixed, so a spec that changes again before the PR is
-      # merged updates this PR instead of opening another one.
+      # merged updates this PR instead of opening another one. A run that
+      # updates the branch rebuilds it from main and drops any commit pushed to
+      # it by hand.
       #
       # A PR opened with GITHUB_TOKEN does not start the Tests workflow. Run
-      # `npm test` on the branch: spec-coverage.test.js fails on purpose until
-      # every new endpoint is in spec/coverage.js. Add each one to PENDING.
+      # `npm test` on the branch. It still fails when the spec drops an endpoint
+      # that COVERAGE or NOT_EXPOSED names, because a person has to decide what
+      # happens to that command. Push that change to this branch and merge the
+      # PR before the next run.
       - name: Open or update the spec pull request
         if: steps.diff.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: chore/api-spec-sync
           delete-branch: true
-          add-paths: spec/v4.json
+          add-paths: |
+            spec/v4.json
+            spec/coverage.js
           sign-commits: true
           signoff: true
           commit-message: 'chore: update Kit API spec snapshot'
