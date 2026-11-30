@@ -273,7 +273,7 @@ export const DEFAULT_OAUTH_CLIENT_ID = 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjz
 // does not serve the install route, and the app only exists in production, so
 // the URL is fixed to the production app host rather than derived from the
 // API base URL like the OAuth endpoints are.
-export const DEFAULT_OAUTH_APP_ID = 'KIT_CLI_APP_ID';
+export const DEFAULT_OAUTH_APP_ID = '6248';
 export const DEFAULT_OAUTH_INSTALL_URL = `https://app.kit.com/apps/${DEFAULT_OAUTH_APP_ID}/install`;
 
 // A page Kit hosts that forwards the browser to the local server
