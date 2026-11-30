@@ -360,6 +360,10 @@ emails delete [--force] <sequenceId> <id>   Asks first
 `list` and `get` take `--include stats`. `emails list` also takes
 `--include-content`.
 
+`emails update --email-template-id` without `--content` fails with a 409 when
+switching templates would discard the email's content. Add
+`--allow-content-loss` to switch anyway.
+
 #### snippets
 
 ```

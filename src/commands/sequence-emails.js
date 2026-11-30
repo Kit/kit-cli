@@ -179,7 +179,11 @@ export function sequenceEmailsCommand() {
     .option('--delay-value <n>', 'how long to wait after the previous email')
     .option('--delay-unit <unit>', `delay unit (${DELAY_UNITS.join(', ')})`);
   addFormatOption(update);
-  addEmailBodyOptions(update).action(
+  addEmailBodyOptions(update).option(
+    '--allow-content-loss',
+    "with --email-template-id and no --content, switch templates even if that discards the email's content"
+  );
+  update.action(
     withErrorHandler(async (sequenceId, id, opts) => {
       const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
       const safeId = validatePathSegment(id, 'email ID');
@@ -188,6 +192,7 @@ export function sequenceEmailsCommand() {
         console.error('Nothing to update. Pass at least one field, e.g. --subject.');
         process.exit(1);
       }
+      if (opts.allowContentLoss) body.allow_content_loss = true;
       const res = await put(`/sequences/${safeSeqId}/emails/${safeId}`, body);
       const email = res.email || res;
       printSuccess(`Sequence email ${id} updated.`);

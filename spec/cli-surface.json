@@ -719,6 +719,7 @@
         }
       ],
       "options": [
+        "--allow-content-loss",
         "--content",
         "--delay-unit",
         "--delay-value",
