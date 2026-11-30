@@ -1,0 +1,5 @@
+# Code owners for Kit CLI.
+# GitHub requests a review from these owners on every pull request.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+* @Kit/ecosystem-engineers
