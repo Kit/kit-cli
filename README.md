@@ -245,6 +245,7 @@ sequences delete
 sequences emails delete
 subscribers unsubscribe
 subscribers location delete
+tags delete
 tags remove
 tags remove-by-email
 webhooks delete
@@ -417,6 +418,7 @@ field key. Keys are the field's `key`, not its label, so `last_name` rather than
 list [options]
 create <name>
 update <id> <name>            Rename a tag
+delete [--force] <id>         Asks first. Removes the tag from every subscriber
 subscribers [options] <tagId>
 add <tagId> <subscriberId>
 add-by-email <tagId> <email>

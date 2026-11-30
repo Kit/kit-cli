@@ -362,6 +362,18 @@
         "--format"
       ]
     },
+    "tags delete": {
+      "arguments": [
+        {
+          "name": "id",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--force"
+      ]
+    },
     "tags subscribers": {
       "arguments": [
         {

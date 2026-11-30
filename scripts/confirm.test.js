@@ -52,6 +52,7 @@ const GUARDED = [
   { argv: ['sequences', 'emails', 'delete', '23', '7'], method: 'DELETE', path: '/v4/sequences/23/emails/7', mentions: /email 7 from sequence 23/ },
   { argv: ['subscribers', 'unsubscribe', '41'], method: 'POST', path: '/v4/subscribers/41/unsubscribe', mentions: /subscriber 41/ },
   { argv: ['subscribers', 'location', 'delete', '41'], method: 'DELETE', path: '/v4/subscribers/41/location', mentions: /subscriber 41/ },
+  { argv: ['tags', 'delete', '8'], method: 'DELETE', path: '/v4/tags/8', mentions: /tag 8/ },
   { argv: ['tags', 'remove', '8', '41'], method: 'DELETE', path: '/v4/tags/8/subscribers/41', mentions: /tag 8 from subscriber 41/ },
   { argv: ['tags', 'remove-by-email', '8', 'ada@example.com'], method: 'DELETE', path: '/v4/tags/8/subscribers', mentions: /tag 8 from subscriber ada@example\.com/ },
   { argv: ['webhooks', 'delete', '13'], method: 'DELETE', path: '/v4/webhook_endpoints/13', mentions: /webhook 13/ },

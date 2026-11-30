@@ -125,6 +125,7 @@ export const COVERAGE = {
   'GET /v4/tags': 'tags list',
   'POST /v4/tags': 'tags create',
   'PUT /v4/tags/{id}': 'tags update',
+  'DELETE /v4/tags/{id}': 'tags delete',
   'GET /v4/tags/{tag_id}/subscribers': 'tags subscribers',
   'POST /v4/tags/{tag_id}/subscribers': 'tags add-by-email',
   'DELETE /v4/tags/{tag_id}/subscribers': 'tags remove-by-email',
@@ -165,7 +166,6 @@ export const PENDING = [
   'GET /v4/apps/{id}',
   'GET /v4/kit_fields',
   'PATCH /v4/subscribers/{subscriber_id}/kit_fields',
-  'DELETE /v4/tags/{id}',
   'GET /v4/webhook_endpoints/{id}/deliveries',
   'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
 ];
