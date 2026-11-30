@@ -16,6 +16,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { BLOCKED_MARKER, blockNetworkEnv } from './block-network.js';
 
 const CONCURRENCY = 4;
 const SCRIPTS_DIR = 'scripts';
@@ -47,6 +48,7 @@ function runFile(file, index) {
         // injecting a fake backend instead — see scripts/keychain.test.js
         // and scripts/config-credentials.test.js.
         KIT_CREDENTIAL_STORE: 'file',
+        ...blockNetworkEnv(),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -55,7 +57,8 @@ function runFile(file, index) {
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (out += d));
 
-    child.on('close', (code) => {
+    child.on('close', (exitCode) => {
+      const code = exitCode === 0 && out.includes(BLOCKED_MARKER) ? 1 : exitCode;
       for (const key of Object.keys(totals)) {
         const m = new RegExp(`^# ${key} (\\d+)$`, 'm').exec(out);
         if (m) totals[key] += Number(m[1]);

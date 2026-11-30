@@ -15,11 +15,12 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { blockNetworkEnv } from './block-network.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'kit-cli-test-file-'));
 
 const result = spawnSync(process.execPath, ['--test', ...process.argv.slice(2)], {
-  env: { ...process.env, KIT_CONFIG_DIR: scratch },
+  env: { ...process.env, KIT_CONFIG_DIR: scratch, ...blockNetworkEnv() },
   stdio: 'inherit',
 });
 
