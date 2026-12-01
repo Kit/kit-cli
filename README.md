@@ -617,16 +617,19 @@ public issue for it.
 
 ## Support
 
-Support for the CLI is best-effort and goes through GitHub issues. There is no
-SLA.
+Need help with your Kit account, your subscribers or the data in them? Contact
+[Kit Support](https://kit.com/support).
 
-Found a bug or have a feature request for the CLI itself? [Open an
-issue](https://github.com/Kit/kit-cli/issues).
+Found a bug in the CLI itself, such as a problem installing it, logging in with
+`kit login` or running a command? Or have an idea for a new command? [Open an
+issue](https://github.com/Kit/kit-cli/issues/new/choose). Issues are public, so
+don't paste API keys, OAuth tokens or subscriber email addresses into them.
+Support for the CLI through GitHub issues is best-effort, with no SLA.
+
+Found a security vulnerability? Don't open an issue. Report it privately, as
+[SECURITY.md](SECURITY.md) describes.
 
 Want to contribute a fix? See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-For help with your Kit account, subscribers, or the API, use Kit's own support
-channels.
 
 ## Using with AI agents
 

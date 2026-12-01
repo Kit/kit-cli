@@ -12,7 +12,8 @@ Please don't report security issues in public GitHub issues, pull requests or
 discussions. We'll acknowledge every report we receive.
 
 Found a vulnerability in Kit itself, such as the Kit API or the Kit app, while
-using the CLI? Use the same form or email.
+using the CLI? Report it through
+[Kit's vulnerability report form](https://kit.com/report-vulnerability).
 
 ## What to include
 
@@ -26,8 +27,9 @@ Don't include real API keys, OAuth tokens or subscriber data in a report.
 
 ## Supported versions
 
-Security fixes go into the latest release on npm. Run `kit upgrade`, or
-`npm install -g @convertkit/cli@latest`, to get it.
+Security fixes go into the latest version. To get it, run the command you
+installed with again, such as `npm install -g github:Kit/kit-cli`. Once Kit CLI
+is on npm, `kit upgrade` does this for you.
 
 ## What happens next
 
