@@ -78,6 +78,25 @@ export function tagsCommand() {
     })
   );
 
+  // Delete tag
+  const deleteTag = cmd.command('delete <id>').description('Delete a tag');
+  addForceOption(deleteTag).action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'tag ID');
+      await confirmOrExit(
+        {
+          action: `delete tag ${id}`,
+          warning:
+            'Every subscriber loses this tag, and segments, rules, sequences and automations that use it may change. ' +
+            'A sequence that excludes this tag starts emailing the subscribers it held back. This cannot be undone.',
+        },
+        opts
+      );
+      await del(`/tags/${safeId}`);
+      printSuccess(`Tag ${id} deleted.`);
+    })
+  );
+
   // List subscribers for tag
   const subs = cmd
     .command('subscribers <tagId>')

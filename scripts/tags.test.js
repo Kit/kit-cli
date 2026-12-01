@@ -2,8 +2,9 @@
  * Tests for src/commands/tags.js and the bulk tag operations in
  * src/commands/bulk.js
  *
- * Covers bulk tag deletion from issue #10, and the tag rename plus
- * remove-by-email endpoints named in issue #12.
+ * Covers bulk tag deletion from issue #10, the tag rename plus
+ * remove-by-email endpoints named in issue #12, and single tag deletion from
+ * issue #71.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +54,42 @@ describe('tags update', () => {
 
   test('rejects a path-traversing tag ID', async () => {
     const res = await tags(['update', '../account', 'VIPs'], { tag: TAG });
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+});
+
+// ── tags delete ────────────────────────────────────────────────────────────
+
+describe('tags delete', () => {
+  test('DELETEs /tags/{id}', async () => {
+    const res = await tags(['delete', '8', '--force'], { __status: 204 });
+    const call = onlyCall(res);
+    assert.equal(call.method, 'DELETE');
+    assert.equal(call.path, '/v4/tags/8');
+  });
+
+  test('sends no request body or query', async () => {
+    const res = await tags(['delete', '8', '--force'], { __status: 204 });
+    const call = onlyCall(res);
+    assert.equal(call.body, undefined);
+    assert.deepEqual(call.query, {});
+  });
+
+  test('confirms the deletion', async () => {
+    const res = await tags(['delete', '8', '--force'], { __status: 204 });
+    assert.match(res.out, /Tag 8 deleted/);
+  });
+
+  test('warns that subscribers lose the tag and excluding sequences start sending', async () => {
+    const res = await tags(['delete', '8'], { __status: 204 });
+    assert.equal(res.calls.length, 0);
+    assert.match(res.err, /Every subscriber loses this tag/);
+    assert.match(res.err, /A sequence that excludes this tag starts emailing the subscribers it held back/);
+  });
+
+  test('rejects a path-traversing tag ID', async () => {
+    const res = await tags(['delete', '../account', '--force'], { __status: 204 });
     assert.equal(res.calls.length, 0);
     assert.equal(res.exitCode, 1);
   });
@@ -215,6 +252,11 @@ describe('tags command wiring', () => {
     const cmd = tagsCommand();
     assert.ok(findSubcommand(cmd, 'update'));
     assert.ok(findSubcommand(cmd, 'remove-by-email'));
+  });
+
+  test('adds delete with a --force option', () => {
+    const flags = optionFlags(findSubcommand(tagsCommand(), 'delete'));
+    assert.ok(flags.includes('--force'));
   });
 
   test('subscribers exposes the documented filters', () => {
