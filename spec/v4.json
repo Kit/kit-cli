@@ -4162,7 +4162,7 @@
                   },
                   "subscriber_filter": {
                     "type": "array",
-                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). If nothing is provided, will default to all of your subscribers. Each entry matches subscribers in any of its `ids`. To require several tags or segments under `all`, send one entry for each, for example `[{ \"all\": [{ \"type\": \"tag\", \"ids\": [1] }, { \"type\": \"tag\", \"ids\": [2] }] }]`.",
+                    "description": "Filters your subscribers. At this time, we only support using only one filter group type via the API (e.g. `all`, `any`, or `none` but no combinations). Leave it out to keep the broadcast's current filter. An empty filter targets all of your subscribers. Each entry matches subscribers in any of its `ids`. To require several tags or segments under `all`, send one entry for each, for example `[{ \"all\": [{ \"type\": \"tag\", \"ids\": [1] }, { \"type\": \"tag\", \"ids\": [2] }] }]`.",
                     "items": {
                       "type": "object",
                       "properties": {
