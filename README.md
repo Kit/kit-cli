@@ -295,6 +295,10 @@ clicks [options] <id>         Link click stats
 `list` and `stats` filter on `--status <draft|scheduled|sending|completed|aborted>`,
 `--sent-after`, and `--sent-before`.
 
+`update --email-template-id` without `--content` fails with a 409 when switching
+templates would discard the broadcast's content or overwrite unsaved edits open in
+Kit's editor. Add `--allow-content-loss` to switch anyway.
+
 #### custom-fields
 
 ```
