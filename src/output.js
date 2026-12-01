@@ -124,13 +124,15 @@ export function addPaginationOptions(cmd) {
  *
  * `--slim` stays accepted so existing scripts keep working, but it's now a
  * no-op and hidden from help. `--no-slim` is the way back to full responses.
- * Order matters: commander takes the default from the `--no-slim` declaration,
- * so it has to come first.
+ * The default is set explicitly on `--slim`. Commander 15 no longer infers a
+ * default of true when both the positive and negative options are defined.
  */
 export function addSlimOption(cmd, omitted) {
   return cmd
     .option('--no-slim', `include ${omitted} (slower, larger response)`)
-    .addOption(new Option('--slim', 'omit expensive optional fields (default)').hideHelp());
+    .addOption(
+      new Option('--slim', 'omit expensive optional fields (default)').default(true).hideHelp(),
+    );
 }
 
 export function withErrorHandler(fn) {
