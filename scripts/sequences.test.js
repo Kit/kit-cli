@@ -1,8 +1,9 @@
 /**
  * Tests for src/commands/sequences.js and src/commands/sequence-emails.js
  *
- * Covers the sequence CRUD endpoints added in issue #4 and the sequence email
- * CRUD endpoints added in issue #6.
+ * Covers the sequence CRUD endpoints added in issue #4, the sequence email
+ * CRUD endpoints added in issue #6, and allow_content_loss on sequence email
+ * update from issue #79.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -373,6 +374,26 @@ describe('sequences emails update', () => {
     const res = await run(['emails', 'update', '23', '7', '--no-published'], { email: EMAIL });
     assert.equal(onlyCall(res).body.published, false);
   });
+
+  test('--allow-content-loss sends allow_content_loss true', async () => {
+    const res = await run(
+      ['emails', 'update', '23', '7', '--email-template-id', '3', '--allow-content-loss'],
+      { email: EMAIL }
+    );
+    assert.deepEqual(onlyCall(res).body, { email_template_id: 3, allow_content_loss: true });
+  });
+
+  test('omits allow_content_loss by default', async () => {
+    const res = await run(['emails', 'update', '23', '7', '--email-template-id', '3'], { email: EMAIL });
+    assert.ok(!('allow_content_loss' in onlyCall(res).body));
+  });
+
+  test('--allow-content-loss alone is not a field to update', async () => {
+    const res = await run(['emails', 'update', '23', '7', '--allow-content-loss'], { email: EMAIL });
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /Nothing to update/);
+  });
 });
 
 describe('sequences emails delete', () => {
@@ -406,6 +427,12 @@ describe('sequences command wiring', () => {
     for (const name of ['list', 'get', 'create', 'update', 'delete']) {
       assert.ok(findSubcommand(cmd, 'emails', name), `missing emails subcommand: ${name}`);
     }
+  });
+
+  test('only emails update exposes --allow-content-loss', () => {
+    const cmd = sequencesCommand();
+    assert.ok(optionFlags(findSubcommand(cmd, 'emails', 'update')).includes('--allow-content-loss'));
+    assert.ok(!optionFlags(findSubcommand(cmd, 'emails', 'create')).includes('--allow-content-loss'));
   });
 
   test('create exposes every writable sequence field', () => {

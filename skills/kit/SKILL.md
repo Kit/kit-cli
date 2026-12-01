@@ -142,7 +142,7 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit sequences emails list <seqId> [--include-content] [--include stats]` — List the emails in a sequence
 - `kit sequences emails get <seqId> <id> [--include stats]` — Get one sequence email
 - `kit sequences emails create <seqId> --subject "..." --delay-value <n> --delay-unit <days|hours>` — Add an email (`--content`, `--preview-text`, `--published/--no-published`, `--send-days`, `--position`, `--email-template-id`)
-- `kit sequences emails update <seqId> <id>` — Update an email (same flags as create)
+- `kit sequences emails update <seqId> <id>` — Update an email (same flags as create, plus `--allow-content-loss`). Changing `--email-template-id` without `--content` fails with a 409 if it would discard the email's content. Retry with `--allow-content-loss` only after the user agrees to lose it
 - `kit sequences emails delete <seqId> <id>` — Delete an email. Confirm first
 
 **Broadcasts:**
