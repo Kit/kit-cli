@@ -81,10 +81,11 @@ describe('tags delete', () => {
     assert.match(res.out, /Tag 8 deleted/);
   });
 
-  test('warns that subscribers lose the tag', async () => {
+  test('warns that subscribers lose the tag and excluding sequences start sending', async () => {
     const res = await tags(['delete', '8'], { __status: 204 });
     assert.equal(res.calls.length, 0);
     assert.match(res.err, /Every subscriber loses this tag/);
+    assert.match(res.err, /A sequence that excludes this tag starts emailing the subscribers it held back/);
   });
 
   test('rejects a path-traversing tag ID', async () => {

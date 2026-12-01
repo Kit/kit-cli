@@ -119,7 +119,7 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit tags remove <tagId> <subscriberId>` — Remove a tag from a subscriber. Confirm first
 - `kit tags remove-by-email <tagId> <email>` — Remove a tag from a subscriber by email. Confirm first
 - `kit tags update <id> <name>` — Rename a tag
-- `kit tags delete <id>` — Delete a tag and remove it from every subscriber. Confirm first
+- `kit tags delete <id>` — Delete a tag and remove it from every subscriber. A sequence that excludes the tag starts emailing the subscribers it held back, and segments, rules and automations that use it may change. Confirm first
 
 **Forms:**
 - `kit forms list` — List all forms (filters: `-s/--status`, `-t/--type`)

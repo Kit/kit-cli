@@ -84,7 +84,12 @@ export function tagsCommand() {
     withErrorHandler(async (id, opts) => {
       const safeId = validatePathSegment(id, 'tag ID');
       await confirmOrExit(
-        { action: `delete tag ${id}`, warning: 'Every subscriber loses this tag too. This cannot be undone.' },
+        {
+          action: `delete tag ${id}`,
+          warning:
+            'Every subscriber loses this tag, and segments, rules, sequences and automations that use it may change. ' +
+            'A sequence that excludes this tag starts emailing the subscribers it held back. This cannot be undone.',
+        },
         opts
       );
       await del(`/tags/${safeId}`);
