@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help with your Kit account or data
+    url: https://kit.com/support
+    about: Questions about your Kit account, billing, subscribers or broadcasts go to Kit Support.
+  - name: Report a security vulnerability
+    url: https://github.com/Kit/kit-cli/security/policy
+    about: Don't open a public issue. Report it privately, as the security policy describes.

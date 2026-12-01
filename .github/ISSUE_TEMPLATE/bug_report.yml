@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Kit CLI doesn't work, such as installing it, kit login or a command.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Don't paste API keys, OAuth tokens or subscriber email addresses.** If an error or output includes one, replace it with `[removed]` first.
+
+        Questions about your Kit account or the data in it go to [Kit Support](https://kit.com/support). Report security vulnerabilities privately, as the [security policy](https://github.com/Kit/kit-cli/security/policy) describes, not in an issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The command you ran, what you expected, and what happened instead.
+      placeholder: I ran `kit broadcasts stats --status completed` and expected …, but …
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full error or output, with keys, tokens and email addresses removed.
+      render: text
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `kit doctor`
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Kit CLI version
+      description: The output of `kit --version`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Node.js version
+      placeholder: macOS 15, Node.js 22.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How did you install it?
+      options:
+        - From GitHub (npm install -g github:Kit/kit-cli)
+        - From npm
+        - From a clone (npm link)
+        - Not sure
+  - type: checkboxes
+    id: no-secrets
+    attributes:
+      label: Before you submit
+      options:
+        - label: I removed API keys, OAuth tokens and subscriber email addresses from everything above.
+          required: true
