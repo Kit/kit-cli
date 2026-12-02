@@ -53,6 +53,13 @@ const config = new Conf({
     updateCheckedAt: { type: 'number', default: 0 }, // unix ms
     updateLatestVersion: { type: 'string', default: '' },
     updateLatestPackage: { type: 'string', default: '' },
+    // The npm deprecation message for one exact version of one package. '' when
+    // that version is not deprecated. The version and package say which release
+    // the message belongs to, so an upgrade or a rename makes it stale.
+    updateDeprecatedMessage: { type: 'string', default: '' },
+    updateDeprecatedVersion: { type: 'string', default: '' },
+    updateDeprecatedPackage: { type: 'string', default: '' },
+    updateDeprecationCheckedAt: { type: 'number', default: 0 }, // unix ms
     // '' until the user answers the first-run prompt or runs
     // `kit config set-telemetry`. Telemetry stays off until 'granted'.
     telemetryConsent: { type: 'string', default: '', enum: ['', 'granted', 'denied'] },
@@ -404,6 +411,27 @@ export function setCachedLatestVersion(version, packageName) {
   config.set('updateLatestVersion', version);
   config.set('updateLatestPackage', packageName);
   config.set('updateCheckedAt', Date.now());
+}
+
+/**
+ * The cached deprecation result, with the package and version it describes.
+ * update-check.js ignores it unless both match the CLI that is running.
+ */
+export function getCachedDeprecation() {
+  return {
+    message: config.get('updateDeprecatedMessage'),
+    version: config.get('updateDeprecatedVersion'),
+    packageName: config.get('updateDeprecatedPackage'),
+    checkedAt: config.get('updateDeprecationCheckedAt'),
+  };
+}
+
+/** Stores the deprecation message for a version. Pass '' when it is not deprecated. */
+export function setCachedDeprecation(message, version, packageName) {
+  config.set('updateDeprecatedMessage', message);
+  config.set('updateDeprecatedVersion', version);
+  config.set('updateDeprecatedPackage', packageName);
+  config.set('updateDeprecationCheckedAt', Date.now());
 }
 
 // --- Telemetry ---

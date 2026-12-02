@@ -3,26 +3,33 @@
  *
  * Two halves, deliberately kept apart so no command ever waits on the network:
  *
- *   noticeIfOutdated()   reads the cache only. Synchronous, no I/O beyond config.
- *   refreshLatest()      asks the registry and writes the cache for next time.
+ *   noticeIfOutdated()     reads the cache only. Synchronous, no I/O beyond config.
+ *   refreshLatest()        asks the registry for the newest version.
+ *   refreshDeprecation()   asks the registry whether the running version is
+ *                          deprecated. Both write the cache for next time.
  *
  * The notice goes to stderr, so `--format json` output stays parseable.
  */
+import { chalkStderr } from 'chalk';
 import {
   getUpdateCheckEnabled,
   getCachedLatestVersion,
   getCachedLatestPackage,
   getUpdateCheckedAt,
   setCachedLatestVersion,
+  getCachedDeprecation,
+  setCachedDeprecation,
 } from './config.js';
 import { VERSION, PACKAGE_NAME, USER_AGENT } from './package-info.js';
 import { isNewer } from './semver.js';
+import { installedVia } from './installer.js';
 
 export { isNewer };
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 2000;
+const MAX_MESSAGE_LENGTH = 300;
 
 /** Outcomes of asking the registry for the newest version. */
 export const OK = 'ok';
@@ -78,19 +85,72 @@ export function cacheIsStale(now = Date.now()) {
   return now - getUpdateCheckedAt() > CACHE_TTL_MS;
 }
 
+/** True when the deprecation cache is missing, for another release, or past the TTL. */
+export function deprecationCacheIsStale(now = Date.now(), current = VERSION) {
+  const cached = getCachedDeprecation();
+  if (cached.packageName !== PACKAGE_NAME || cached.version !== current) return true;
+  return now - cached.checkedAt > CACHE_TTL_MS;
+}
+
 /**
- * Prints a one-line notice when the cache holds a newer version.
- * Reads the cache only. Never touches the network. Returns the notice or null.
+ * The cached deprecation message for the running version, or ''.
+ *
+ * Keyed by package name and by version. A message cached for 1.0.1 says nothing
+ * about 1.0.2, so an upgrade must not carry the warning along. The package check
+ * is the same guard cachedVersion() keeps.
  */
-export function noticeIfOutdated({ write = (s) => console.error(s), current = VERSION } = {}) {
-  if (!updateCheckAllowed()) return null;
+export function cachedDeprecation(current = VERSION) {
+  const cached = getCachedDeprecation();
+  if (cached.packageName !== PACKAGE_NAME || cached.version !== current) return '';
+  return cached.message;
+}
 
-  const latest = cachedVersion();
-  if (!latest || !isNewer(latest, current)) return null;
+/** What to run to update, which depends on how the CLI was installed. */
+export function upgradeHint(installer) {
+  return installer === 'source' ? '`git pull && npm install`' : '`kit upgrade`';
+}
 
-  const notice = `Update available: ${current} -> ${latest}. Run \`kit upgrade\`.`;
-  write(notice);
-  return notice;
+/**
+ * Prints a notice when the running version is deprecated or out of date.
+ * Reads the cache only. Never touches the network. Never throws. Returns the
+ * notice or null.
+ *
+ * A deprecated version gets the louder notice, even when the cache knows of no
+ * newer version. It replaces the plain notice rather than adding to it.
+ *
+ * @param {object} [options]
+ * @param {(s: string) => void} [options.write] where the notice goes
+ * @param {string} [options.current] the running version
+ * @param {string} [options.installer] how the CLI was installed, from
+ *   detectInstaller(). Defaults to this copy's own install.
+ */
+export function noticeIfOutdated({ write = (s) => console.error(s), current = VERSION, installer } = {}) {
+  try {
+    if (!updateCheckAllowed()) return null;
+
+    const hint = upgradeHint(installer ?? installedVia());
+    const latest = cachedVersion();
+    const deprecated = cachedDeprecation(current);
+
+    if (deprecated) {
+      const target = latest && isNewer(latest, current) ? ` to ${latest}` : '';
+      const notice = [
+        `! kit ${current} is deprecated: ${deprecated}`,
+        `! Upgrade${target} now. Run ${hint}.`,
+      ].join('\n');
+      write(chalkStderr.yellow(notice));
+      return notice;
+    }
+
+    if (!latest || !isNewer(latest, current)) return null;
+
+    const notice = `Update available: ${current} -> ${latest}. Run ${hint}.`;
+    write(notice);
+    return notice;
+  } catch {
+    // A broken config file or a closed stderr. A notice is never worth an error.
+    return null;
+  }
 }
 
 /**
@@ -138,12 +198,70 @@ export async function refreshLatest({ force = false, automatic = true } = {}) {
 }
 
 /**
- * Warms the cache without blocking the command that is running.
+ * Makes a registry message safe to print on one line.
  *
- * Node keeps the process alive until the request settles, which is why the fetch
- * carries a short timeout. It runs at most once per TTL.
+ * The text comes from the registry, or from whatever KIT_REGISTRY points at. A
+ * control character could move the cursor or recolor the terminal, so this
+ * strips them and caps the length.
+ */
+function cleanMessage(value) {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.length > MAX_MESSAGE_LENGTH ? `${text.slice(0, MAX_MESSAGE_LENGTH - 3)}...` : text;
+}
+
+/**
+ * Asks the registry whether the running version is deprecated.
+ *
+ * `npm deprecate` sets a `deprecated` string on a version's metadata. That is how
+ * a maintainer flags a bad or insecure release. This reads it for VERSION and
+ * caches the message, or '' when the version is not deprecated.
+ *
+ * A 404 means the registry has no such version, as in a source checkout ahead of
+ * the last release. That is a real answer, so it is cached as "not deprecated".
+ * An unreachable registry writes nothing, so the next run tries again.
+ *
+ * Returns `{ status, message }`. It never throws.
+ */
+export async function refreshDeprecation() {
+  if (!updateCheckAllowed()) return { status: DISABLED, message: null };
+
+  try {
+    const res = await fetch(`${registryBase()}/${PACKAGE_NAME}/${encodeURIComponent(VERSION)}`, {
+      headers: {
+        Accept: 'application/vnd.npm.install-v1+json, application/json',
+        'User-Agent': USER_AGENT,
+      },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+
+    if (res.status === 404) {
+      setCachedDeprecation('', VERSION, PACKAGE_NAME);
+      return { status: NOT_FOUND, message: '' };
+    }
+    if (!res.ok) return { status: UNREACHABLE, message: null };
+
+    const body = await res.json();
+    if (!body || typeof body !== 'object') return { status: UNREACHABLE, message: null };
+
+    const message = cleanMessage(body.deprecated);
+    setCachedDeprecation(message, VERSION, PACKAGE_NAME);
+    return { status: OK, message };
+  } catch {
+    // Offline, blocked, slow, or malformed. A notice is never worth an error.
+    return { status: UNREACHABLE, message: null };
+  }
+}
+
+/**
+ * Warms both caches without blocking the command that is running.
+ *
+ * Node keeps the process alive until the requests settle, which is why each fetch
+ * carries a short timeout. Each runs at most once per TTL. The deprecation check
+ * also runs once right after an upgrade, because the cache names the old version.
  */
 export function refreshLatestInBackground() {
-  if (!updateCheckAllowed() || !cacheIsStale()) return;
-  void refreshLatest();
+  if (!updateCheckAllowed()) return;
+  if (cacheIsStale()) void refreshLatest();
+  if (deprecationCacheIsStale()) void refreshDeprecation();
 }

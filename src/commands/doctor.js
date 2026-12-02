@@ -9,9 +9,9 @@ import config, {
   getBaseUrl,
   getCachedLatestVersion,
 } from '../config.js';
-import { USER_AGENT, MIN_NODE_MAJOR } from '../package-info.js';
+import { USER_AGENT, MIN_NODE_MAJOR, VERSION } from '../package-info.js';
 import { withErrorHandler } from '../output.js';
-import { cacheIsStale, updateCheckAllowed } from '../update-check.js';
+import { cacheIsStale, cachedDeprecation, updateCheckAllowed } from '../update-check.js';
 
 function checkNodeVersion() {
   const major = Number(process.versions.node.split('.')[0]);
@@ -131,11 +131,16 @@ async function checkReachability() {
 }
 
 function checkUpdateStatus() {
-  const detail = !updateCheckAllowed()
-    ? 'Update checks are disabled.'
-    : cacheIsStale()
-      ? 'No recent check yet — one will run in the background shortly.'
-      : `Latest known version: ${getCachedLatestVersion()}.`;
+  if (!updateCheckAllowed()) {
+    return { label: 'Update check', ok: true, detail: 'Update checks are disabled.' };
+  }
+  const latest = cacheIsStale()
+    ? 'No recent check yet — one will run in the background shortly.'
+    : `Latest known version: ${getCachedLatestVersion()}.`;
+  // Still informational, like the rest of this check. The notice before every
+  // command is what pushes the user to act.
+  const deprecated = cachedDeprecation();
+  const detail = deprecated ? `${latest} This version (${VERSION}) is deprecated: ${deprecated}` : latest;
   return { label: 'Update check', ok: true, detail };
 }
 

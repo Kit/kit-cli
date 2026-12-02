@@ -530,9 +530,17 @@ upgrade --dry-run             Show the command that would run
 `kit upgrade` detects how the CLI was installed and delegates to that package
 manager. It never downloads or unpacks a release itself.
 
-The CLI also prints a one-line notice on stderr when a newer version exists. It
-reads a cached version number, so it never delays a command. A background request
-refreshes the cache at most once a day. Turn it off with
+The CLI also prints a one-line notice on stderr when a newer version exists. If
+you run the CLI from a git checkout, the notice tells you to run
+`git pull && npm install` instead of `kit upgrade`.
+
+If the maintainers deprecate your version on npm, for example after a security
+fix, the CLI prints a louder warning instead. The warning shows the deprecation
+message and the command to upgrade. It appears even when no newer version is
+cached.
+
+Both notices read cached data, so they never delay a command. A background
+request refreshes the cache at most once a day. Turn the check off with
 `kit config set-update-check false`, or with `KIT_NO_UPDATE_CHECK=1`. It stays off
 whenever `CI` is set.
 
