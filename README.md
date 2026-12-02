@@ -665,14 +665,16 @@ public issue for it.
 
 ## Support
 
-Need help with your Kit account, your subscribers or the data in them? Contact
-[Kit Support](https://kit.com/support).
+Need help? Contact [Kit Support](https://kit.com/support). They help with the
+CLI itself, such as a problem installing it, logging in with `kit login` or
+running a command, as well as your Kit account, your subscribers and the data in
+them. You don't need a GitHub account.
 
-Found a bug in the CLI itself, such as a problem installing it, logging in with
-`kit login` or running a command? Or have an idea for a new command? [Open an
-issue](https://github.com/Kit/kit-cli/issues/new/choose). Issues are public, so
-don't paste API keys, OAuth tokens or subscriber email addresses into them.
-Support for the CLI through GitHub issues is best-effort, with no SLA.
+If you use GitHub, you can also [open an
+issue](https://github.com/Kit/kit-cli/issues/new/choose) to report a bug in the
+CLI or suggest a new command. Issues are public, so don't paste API keys, OAuth
+tokens or subscriber email addresses into them. Support through GitHub issues is
+best-effort, with no SLA.
 
 Found a security vulnerability? Don't open an issue. Report it privately, as
 [SECURITY.md](SECURITY.md) describes.
