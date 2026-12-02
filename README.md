@@ -540,6 +540,37 @@ whenever `CI` is set.
 
 Run `kit <command> --help` for full flag details on any command.
 
+## Rate limits and retries
+
+Kit limits how many API requests each credential can send. An API key gets 120
+requests per minute. An OAuth token gets 600. See Kit's [rate limit
+docs](https://developers.kit.com/api-reference/rate-limits).
+
+kit retries a failed request on its own:
+
+- A rate-limited request (HTTP 429) retries for every command.
+- A server error (HTTP 5xx) or a dropped connection retries only for `GET`,
+  `PUT`, and `DELETE` requests. kit never resends a `POST` or `PATCH` after
+  these errors, because the first request may have already worked.
+- Other errors, such as a 404 or a validation error, don't retry.
+
+Each wait is about twice as long as the one before, with some randomness, and
+never longer than 60 seconds. If the API sends a `Retry-After` header, kit
+waits that long instead. kit gives up after 5 attempts and shows the last
+error. Each retry prints a line on stderr, so stdout and `--format json` output
+stay clean:
+
+```
+Rate limited, retrying in 3.2s (attempt 2 of 5)
+```
+
+Set `KIT_MAX_RETRIES` to change the number of retries. `KIT_MAX_RETRIES=0`
+turns retries off.
+
+```
+KIT_MAX_RETRIES=0 kit subscribers list
+```
+
 ## API coverage
 
 [`spec/coverage.js`](spec/coverage.js) maps every operation in the stored API spec

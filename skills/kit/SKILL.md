@@ -219,3 +219,4 @@ All list commands support:
 6. **Show pagination info.** When results are paginated, let the user know there are more results and offer to fetch the next page.
 7. **Watch for warnings.** `kit subscribers create` and `kit subscribers update` print warnings on stderr when the API ignores a custom field key. Custom field keys are the field's `key`, not its label, so `last_name` rather than `Last Name`. If you see a warning, check the key with `kit custom-fields list`.
 8. **Handle errors gracefully.** If a command fails, explain what went wrong and suggest a fix. If a bulk command fails with 401, remind the user that bulk requires OAuth.
+9. **Don't retry failed commands yourself.** `kit` already retries rate limits (429) and safe server errors with backoff, and prints `Rate limited, retrying in ...` lines on stderr while it waits. If a command still fails, it gave up after 5 attempts. Tell the user, and don't wrap `kit` in your own retry loop.

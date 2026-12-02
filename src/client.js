@@ -4,6 +4,41 @@ import { USER_AGENT } from './package-info.js';
 
 const MAX_PAGINATE_PAGES = 100;
 
+// Retry policy, from https://developers.kit.com/api-reference/rate-limits.
+// Kit asks clients to back off exponentially after a 429 and to try a 500
+// again after a short wait. Waits double from BASE_DELAY_MS and use full
+// jitter, so many scripts that hit the limit together don't retry in step.
+// No single wait is longer than MAX_DELAY_MS, because 60 seconds is enough
+// for Kit's rate limit window to reset.
+const DEFAULT_MAX_RETRIES = 4; // 5 attempts in all
+const BASE_DELAY_MS = 1000;
+const MAX_DELAY_MS = 60_000;
+
+// A 5xx or a dropped connection can come after the API already acted on the
+// request. Sending a POST or PATCH again could then create a second record
+// or apply a change twice. GET, PUT, and DELETE give the same result when
+// repeated, so only they retry on these failures. A 429 is different: Kit
+// rejected the request without acting on it, so every method retries.
+const IDEMPOTENT_METHODS = new Set(['GET', 'PUT', 'DELETE']);
+
+// Per-credential rate limits, for the hint when a 429 persists.
+const RATE_LIMITS = { apiKey: 120, oauth: 600 };
+
+const defaultRetryHooks = {
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  random: Math.random,
+};
+let retryHooks = defaultRetryHooks;
+
+/**
+ * Replaces the sleep and random functions the retry loop uses, so tests can
+ * run without waiting and with predictable delays. Pass null to restore the
+ * real ones.
+ */
+export function setRetryHooks(hooks) {
+  retryHooks = hooks ? { ...defaultRetryHooks, ...hooks } : defaultRetryHooks;
+}
+
 class KitApiError extends Error {
   constructor(status, errors) {
     super(errors.join('; '));
@@ -185,6 +220,76 @@ async function getAuthHeader() {
   return { 'X-Kit-Api-Key': apiKey };
 }
 
+/**
+ * How many times to retry a failed request. KIT_MAX_RETRIES overrides the
+ * default, and 0 turns retries off. A value that isn't a whole number is
+ * ignored, so a typo never makes the CLI retry forever.
+ */
+function maxRetries() {
+  const raw = process.env.KIT_MAX_RETRIES;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_MAX_RETRIES;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : DEFAULT_MAX_RETRIES;
+}
+
+/** Exponential backoff with full jitter, for the given retry (1-based). */
+function backoffDelay(retry) {
+  const ceiling = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** (retry - 1));
+  return Math.floor(retryHooks.random() * ceiling);
+}
+
+/**
+ * Reads a Retry-After header, in seconds or as an HTTP date. Returns the
+ * wait in milliseconds, capped at MAX_DELAY_MS, or undefined when the
+ * header is missing or unreadable. Kit doesn't send it today, but a server
+ * that does knows better than our own guess.
+ */
+function retryAfterDelay(res) {
+  const value = res.headers?.get?.('retry-after');
+  if (!value) return undefined;
+
+  let ms;
+  if (/^\s*\d+(\.\d+)?\s*$/.test(value)) {
+    ms = Number(value) * 1000;
+  } else {
+    const date = Date.parse(value);
+    if (Number.isNaN(date)) return undefined;
+    ms = date - Date.now();
+  }
+  return Math.min(MAX_DELAY_MS, Math.max(0, ms));
+}
+
+function formatDelay(ms) {
+  const seconds = ms / 1000;
+  return seconds < 10 ? `${Number(seconds.toFixed(1))}s` : `${Math.round(seconds)}s`;
+}
+
+async function readErrors(res) {
+  try {
+    const json = await res.json();
+    return json.errors || [json.message || res.statusText];
+  } catch {
+    return [res.statusText];
+  }
+}
+
+function rateLimitHint(authHeader, attempts) {
+  const tried = attempts > 1 ? `Still rate limited after ${attempts} attempts. ` : '';
+  if (authHeader['Authorization']) {
+    return `${tried}Kit allows ${RATE_LIMITS.oauth} requests per minute for each OAuth token. Wait a minute, then try again.`;
+  }
+  return (
+    `${tried}Kit allows ${RATE_LIMITS.apiKey} requests per minute for each API key, ` +
+    `or ${RATE_LIMITS.oauth} with OAuth. Wait a minute, then try again, or run \`kit login\` to use OAuth.`
+  );
+}
+
+// Retry notices go to stderr, never stdout. Scripts and `--format json`
+// read stdout and expect only the command's result there.
+function announceRetry(reason, delayMs, nextAttempt, totalAttempts) {
+  console.error(`${reason}, retrying in ${formatDelay(delayMs)} (attempt ${nextAttempt} of ${totalAttempts})`);
+}
+
 async function request(method, path, { body, query } = {}) {
   const url = new URL(`${getBaseUrl()}${path}`);
 
@@ -196,42 +301,70 @@ async function request(method, path, { body, query } = {}) {
     }
   }
 
-  const authHeader = await getAuthHeader();
-  const headers = {
-    ...authHeader,
-    'Accept': 'application/json',
-    'User-Agent': USER_AGENT,
-  };
+  const canRetryFailure = IDEMPOTENT_METHODS.has(method);
+  const totalAttempts = maxRetries() + 1;
 
-  const opts = { method, headers };
+  for (let attempt = 1; ; attempt++) {
+    // Built on each attempt, so a token that expires during a long wait is
+    // refreshed before the next try.
+    const authHeader = await getAuthHeader();
+    const headers = {
+      ...authHeader,
+      'Accept': 'application/json',
+      'User-Agent': USER_AGENT,
+    };
 
-  // body !== undefined, not a truthy check: every existing caller either
-  // omits the argument entirely (undefined, meaning "no body") or passes a
-  // constructed object (always truthy) -- but `kit api`'s raw escape hatch
-  // can pass any JSON value, including a genuinely falsy one (0, null,
-  // false), and a truthy check would silently drop those instead of
-  // sending them.
-  if (body !== undefined && (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
-    headers['Content-Type'] = 'application/json';
-    opts.body = JSON.stringify(body);
-  }
+    const opts = { method, headers };
 
-  const res = await fetch(url.toString(), opts);
-
-  if (res.status === 204) return null;
-
-  if (!res.ok) {
-    let errors;
-    try {
-      const json = await res.json();
-      errors = json.errors || [json.message || res.statusText];
-    } catch {
-      errors = [res.statusText];
+    // body !== undefined, not a truthy check: every existing caller either
+    // omits the argument entirely (undefined, meaning "no body") or passes a
+    // constructed object (always truthy) -- but `kit api`'s raw escape hatch
+    // can pass any JSON value, including a genuinely falsy one (0, null,
+    // false), and a truthy check would silently drop those instead of
+    // sending them.
+    if (body !== undefined && (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
     }
-    throw new KitApiError(res.status, errors);
-  }
 
-  return res.json();
+    const lastAttempt = attempt >= totalAttempts;
+
+    let res;
+    try {
+      res = await fetch(url.toString(), opts);
+    } catch (err) {
+      // No response at all: DNS, a refused or reset connection, a timeout.
+      if (!canRetryFailure || lastAttempt) throw err;
+      const delay = backoffDelay(attempt);
+      announceRetry('Network error', delay, attempt + 1, totalAttempts);
+      await retryHooks.sleep(delay);
+      continue;
+    }
+
+    if (res.status === 204) return null;
+    if (res.ok) return res.json();
+
+    const retryable = res.status === 429 || (res.status >= 500 && canRetryFailure);
+
+    if (!retryable || lastAttempt) {
+      const errors = await readErrors(res);
+      if (res.status === 429) errors.push(rateLimitHint(authHeader, attempt));
+      throw new KitApiError(res.status, errors);
+    }
+
+    // Release the connection before we wait. Real responses have a body
+    // stream; test doubles may not.
+    try {
+      await res.body?.cancel();
+    } catch {
+      // Nothing useful to do if the stream is already closed.
+    }
+
+    const delay = retryAfterDelay(res) ?? backoffDelay(attempt);
+    const reason = res.status === 429 ? 'Rate limited' : `Server error (${res.status})`;
+    announceRetry(reason, delay, attempt + 1, totalAttempts);
+    await retryHooks.sleep(delay);
+  }
 }
 
 export async function get(path, query) {
