@@ -71,9 +71,13 @@ kit login
 
 `kit login` opens your browser so you can approve access to your Kit account.
 It logs in through the Kit CLI app, so there's nothing to register or configure
-first. After you approve, Kit sends the browser to
-`https://app.kit.com/oauth/cli/callback`, which hands the login back to the CLI
-on `http://127.0.0.1:9876/callback`. Port 9876 needs to be free while you log in.
+first. The browser opens the app's install page in Kit's App Store, which
+starts the login on the CLI's local server at `http://127.0.0.1:9876`. After
+you approve, Kit sends the browser to `https://app.kit.com/oauth/cli/callback`,
+which hands the login back to the CLI on `http://127.0.0.1:9876/callback`. The
+CLI saves its tokens, then sends the browser back to the install page so the
+Kit CLI shows up as an installed app on your account. Port 9876 needs to be
+free while you log in.
 
 Tokens are stored locally and refreshed automatically. Run `kit logout` to clear them.
 
@@ -93,6 +97,9 @@ export KIT_CLIENT_ID=<id>
 
 Token refreshes use the same client ID. `--client-id` and `kit config set-client-id`
 save it. If you use `KIT_CLIENT_ID`, keep it set for later commands too.
+
+With your own app, `kit login` opens Kit's authorize page directly rather than
+an install page, and the login doesn't appear as an installed app.
 
 Register `https://app.kit.com/oauth/cli/callback` as the app's redirect URI.
 Kit hosts that page, and it forwards the browser to the CLI on

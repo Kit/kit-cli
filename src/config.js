@@ -267,6 +267,15 @@ export function setApiKey(key) {
 
 export const DEFAULT_OAUTH_CLIENT_ID = 'dp19T6ED9n64PG2QHNmej27s8QWkN0Wp4Z2z7sjzumo';
 
+// The Kit CLI app's App Store id: the number in the app's URL under the Kit
+// Apps account, https://app.kit.com/apps/<id>. `kit login` goes through that
+// app's install route so Kit records the CLI as an installed app. The API host
+// does not serve the install route, and the app only exists in production, so
+// the URL is fixed to the production app host rather than derived from the
+// API base URL like the OAuth endpoints are.
+export const DEFAULT_OAUTH_APP_ID = '6248';
+export const DEFAULT_OAUTH_INSTALL_URL = `https://app.kit.com/apps/${DEFAULT_OAUTH_APP_ID}/install`;
+
 // A page Kit hosts that forwards the browser to the local server
 // waitForCallback() in auth.js runs on 127.0.0.1:9876. Developer settings only
 // accept https redirect URIs, so the app can't register the loopback address.

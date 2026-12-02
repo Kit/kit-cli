@@ -49,7 +49,7 @@ describe('login', () => {
       opened = new URL(url);
       throw STOP;
     };
-    await assert.rejects(login('test-client-id', { open }), (err) => err === STOP);
+    await assert.rejects(login('test-client-id', { open, port: 0 }), (err) => err === STOP);
     return opened;
   }
 
