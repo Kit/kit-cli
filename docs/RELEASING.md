@@ -215,7 +215,7 @@ prints your message when someone installs a deprecated version.
 2. Deprecate every affected version with a semver range that excludes the fix:
 
    ```
-   npm deprecate @convertkit/cli@"<1.0.2" "Security fix in 1.0.2. Run kit upgrade."
+   npm deprecate @convertkit/cli@"<1.0.2" "Security fix in 1.0.2."
    ```
 
 3. Check the result:
@@ -225,8 +225,9 @@ prints your message when someone installs a deprecated version.
    ```
 
 Write the message for the person who sees it. Say what is wrong and which
-version fixes it. Keep it to one short sentence or two. The CLI collapses the
-message to one line and cuts it at 300 characters.
+version fixes it. Keep it to one short sentence or two. Leave out the upgrade
+command. The CLI adds the right one for each install on the next line. The CLI
+collapses the message to one line and cuts it at 300 characters.
 
 Users see the warning on the first run after their next background check. That
 check runs at most once a day, so allow up to a day before everyone sees it.

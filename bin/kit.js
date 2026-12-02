@@ -13,13 +13,18 @@ if (process.argv.includes('--kit')) {
   process.exit(0);
 }
 
-// `kit upgrade` reports the new version itself, so the notice would say it twice.
-const runningUpgrade = process.argv[2] === 'upgrade';
+// Commands that show no update notice and make no background request:
+// - `kit upgrade` reports the new version itself, so the notice would say it twice.
+// - `kit __complete` runs on every Tab press. The completion scripts don't
+//   redirect stderr, so a notice would land in the middle of the prompt. A
+//   registry request would also keep the prompt waiting until it settles.
+const QUIET_COMMANDS = new Set(['upgrade', '__complete']);
+const quiet = QUIET_COMMANDS.has(process.argv[2]);
 
 // Reads the cache only, so it never adds latency or a failure mode.
-if (!runningUpgrade) noticeIfOutdated();
+if (!quiet) noticeIfOutdated();
 
 await buildProgram().parseAsync();
 
 // Warms the cache for the next run. Not awaited, and at most once a day.
-if (!runningUpgrade) refreshLatestInBackground();
+if (!quiet) refreshLatestInBackground();

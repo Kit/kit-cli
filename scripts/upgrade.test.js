@@ -457,9 +457,10 @@ describe('bin/kit.js wiring', () => {
     assert.ok(entry.indexOf('noticeIfOutdated') < entry.indexOf('parseAsync'));
   });
 
-  test('suppresses the notice for the upgrade command itself', () => {
-    assert.match(entry, /runningUpgrade/);
-    assert.match(entry, /if \(!runningUpgrade\) noticeIfOutdated\(\)/);
+  test('suppresses the notice and the refresh for upgrade and __complete', () => {
+    assert.match(entry, /QUIET_COMMANDS = new Set\(\['upgrade', '__complete'\]\)/);
+    assert.match(entry, /if \(!quiet\) noticeIfOutdated\(\)/);
+    assert.match(entry, /if \(!quiet\) refreshLatestInBackground\(\)/);
   });
 
   test('does not await the background refresh', () => {
@@ -566,7 +567,7 @@ function cacheDeprecation(message, version, packageName = PACKAGE_NAME) {
 
 describe('notice for a deprecated version', () => {
   test('shows the deprecation message and the upgrade command', () => {
-    cacheDeprecation('Security fix in 1.0.2. Run kit upgrade.', '1.0.1');
+    cacheDeprecation('Security fix in 1.0.2.', '1.0.1');
     config.set('updateLatestVersion', '1.0.2');
     const lines = [];
     const notice = noticeIfOutdated({ write: (s) => lines.push(s), current: '1.0.1', installer: 'npm' });
