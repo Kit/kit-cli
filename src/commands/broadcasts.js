@@ -158,6 +158,12 @@ export function broadcastsCommand() {
     .option('--tag-ids <ids>', 'comma-separated tag IDs to target');
   addForceOption(create, SCHEDULE_FORCE_DESCRIPTION).action(
     withErrorHandler(async (opts) => {
+      // Both flags set the same audience filter, so one would silently
+      // replace the other.
+      if (opts.tagIds && opts.segmentIds) {
+        console.error('Pass either --tag-ids or --segment-ids, not both.');
+        process.exit(1);
+      }
       const body = {
         subject: opts.subject,
         content: opts.content,
@@ -168,7 +174,7 @@ export function broadcastsCommand() {
       if (opts.emailTemplateId) body.email_template_id = validateNumericId(opts.emailTemplateId, 'email template ID');
       if (opts.segmentIds)
         body.subscriber_filter = [{ type: 'segment', ids: parseIdList(opts.segmentIds, 'segment ID') }];
-      if (opts.tagIds)
+      else if (opts.tagIds)
         body.subscriber_filter = [{ type: 'tag', ids: parseIdList(opts.tagIds, 'tag ID') }];
 
       if (opts.sendAt) {

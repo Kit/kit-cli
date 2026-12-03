@@ -32,14 +32,23 @@ These rules come before everything else in this skill, including the guidelines 
    - `kit account` and its `colors`, `creator-profile`, `email-stats`, and `growth-stats` subcommands
    - `kit config show`, `kit doctor`, `kit upgrade --check`, and `kit upgrade --dry-run`
    - `kit api GET`
+   - `kit --version`, `kit help`, and `--help` on any command
 
    Everything else is a write. If you aren't sure whether a command writes, treat it as a write.
 3. **Name the side effects before the user says yes.** Some writes do more than change one record. Call these out each time:
-   - **Emails subscribers:** a broadcast with `--send-at`, a sequence email with `--published`, `kit sequences update --active`, and `kit sequences add` or `add-by-email`, which start the sequence for that subscriber.
+   - **Emails subscribers:**
+     - a broadcast with `--send-at`
+     - a sequence email with `--published`
+     - `kit sequences update --active`
+     - `kit sequences add` or `add-by-email`, which start the sequence for that subscriber
+     - `kit sequences emails create` or `update` with `--position` on an active sequence. An email placed before where subscribers already are sends to them right away.
+     - `kit tags delete`, and `kit sequences update` with new `--exclude-*-ids`. A sequence that stops excluding subscribers starts emailing the ones it held back.
+     - `kit forms add`, `add-by-email`, and `kit bulk forms add` on a double opt-in form, which send the incentive email
    - **Starts automations:** `kit tags add`, `kit tags add-by-email`, `kit forms add`, `kit forms add-by-email`, and `kit purchases create` can trigger automations and rules that send email.
    - **Can't be undone:** every `delete` command, `kit tags remove` and `remove-by-email`, `kit subscribers unsubscribe`, `kit subscribers location delete`, and `--allow-content-loss`, which lets a template change throw away an email's content.
    - **Breaks integrations:** `kit webhooks update` (for example `--status disabled`, a new `--url`, or `--events`, which replaces the whole list), `kit webhooks rotate-secret`, and `kit webhooks revoke-previous-secret` can stop or break deliveries to the receiving server.
-   - **Changes many records:** every `kit bulk` command, and `kit api` with any method except GET.
+   - **Changes many records:** every `kit bulk` command. A bulk command also has the side effects of its single-record version, for every record.
+   - **Reaches any endpoint:** `kit api` with any method except GET. Name the side effects of the endpoint it calls, using the groups above.
    - **Moves credentials:** `kit config set-base-url`, `set-client-id`, and `set-redirect-uri` change where the CLI sends your key or token.
 4. **One yes covers one action.** A yes covers only the command it was given for. It doesn't cover later commands, other records, or a bigger batch. A loop of single-record commands is one action: say how many records it changes and get one yes for the whole loop. For more than a handful of records, prefer a `kit bulk` command.
 5. **Pass `--force` only after that yes.** Some commands also prompt on their own, and the reference below marks them "Prompts". Without a terminal, they refuse to run and exit with an error unless you pass `--force`. Pass `--force` only when the human said yes to that specific action in this conversation. Never add `--force` just to get past the refusal. If a command refuses, stop and ask the human. The `--force` on `kit webhooks rotate-secret` is different: it tells the API to expire the older secret at once. Pass it only when the user asks for that.
@@ -62,8 +71,9 @@ Current auth status:
 
 ## Step 1: Ensure the CLI is Available
 
-If the status above shows `NOT_INSTALLED`, install the CLI from GitHub. The
-package is not on npm yet:
+If the status above shows `NOT_INSTALLED`, the CLI needs to be installed from
+GitHub. The package is not on npm yet. Tell the user you will run this command,
+which installs the CLI globally. Run it once they say yes:
 
 ```
 npm install -g github:Kit/kit-cli
@@ -86,7 +96,7 @@ kit login
 
 Only pass `--client-id <id>` if the user says they want to use their own OAuth app instead of the Kit CLI app.
 
-**API key (fallback):** If the user only has an API key, run:
+**API key (fallback):** If the user only has an API key, tell them you will run this command, which saves the key in the CLI's config. Run it once they say yes:
 
 ```
 kit config set-api-key <their-key>
@@ -174,7 +184,7 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 **Broadcasts:**
 - `kit broadcasts list` — List all broadcasts (filters: `-s/--status <draft|scheduled|sending|completed|aborted>`, `--sent-after`, `--sent-before`). Add `--no-slim` for content and targeting.
 - `kit broadcasts get <id>` — Get broadcast details
-- `kit broadcasts create --subject "..." --content "..." [--description] [--email-template-id] [--send-at ISO8601] [--public] [--tag-ids 1,2] [--segment-ids 1,2]` — Create broadcast. Prompts with `--send-at`, which emails all subscribers unless tag or segment IDs are given
+- `kit broadcasts create --subject "..." --content "..." [--description] [--email-template-id] [--send-at ISO8601] [--public] [--tag-ids 1,2] [--segment-ids 1,2]` — Create broadcast. Prompts with `--send-at`, which emails all subscribers unless tag or segment IDs are given. Pass `--tag-ids` or `--segment-ids`, not both
 - `kit broadcasts update <id> [--subject] [--content] [--description] [--send-at] [--public/--no-public] [--email-template-id] [--allow-content-loss]` — Update broadcast. Prompts with `--send-at`. Changing the template without `--content` fails with a 409 if it would discard the content or unsaved edits. Retry with `--allow-content-loss` only after the user agrees to lose them
 - `kit broadcasts delete <id>` — Delete a draft/scheduled broadcast. Prompts
 - `kit broadcasts stats <id>` — Get engagement stats for one broadcast
@@ -259,7 +269,7 @@ All list commands support:
 
 1. **Be conversational.** Summarize results in natural language after showing tables. For example, after listing subscribers, say something like "You have 142 active subscribers. The most recent signup was jane@example.com on March 5th."
 2. **Use bulk for large operations.** When the user wants to import, tag, or update many records at once, reach for `kit bulk` rather than looping single-record commands. Write the JSON file, tell the user how many records it holds and what it will change, run the bulk command once they say yes, then clean up the file.
-3. **Chain operations when needed.** If the user says "tag all subscribers from form 123 with tag 'vip'", list the form subscribers first (with `-f json`), then build a taggings file. Tell the user how many subscribers it will tag, and use `kit bulk tags add` once they say yes.
+3. **Chain operations when needed.** If the user says "tag all subscribers from form 123 with tag 'vip'", list the form subscribers first (with `-f json --per-page 1000`). Fetch every page with `--after` until the command prints no `Pagination:` line, then build a taggings file. Tell the user how many subscribers it will tag, and use `kit bulk tags add` once they say yes.
 4. **Confirm every write.** Follow the Safety Rules above. Show the command, name its side effects, wait for a yes, and only then run it, with `--force` where it needs one. Reads need no yes.
 5. **Use JSON format for piping.** When you need to process data programmatically (e.g., to extract IDs for a follow-up command), use `-f json` and parse with `jq` or node.
 6. **Show pagination info.** When results are paginated, let the user know there are more results and offer to fetch the next page.
