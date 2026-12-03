@@ -215,8 +215,8 @@ Completions cover command and subcommand names, plus flags — not argument valu
 ```
 Setup:        init, login, logout, account, config, setup-skill, completion
 Resources:    apps, broadcasts, custom-fields, email-templates, forms,
-              posts, purchases, segments, sequences, snippets, subscribers,
-              tags, webhooks
+              kit-fields, posts, purchases, segments, sequences, snippets,
+              subscribers, tags, webhooks
 Advanced:     api, bulk
 Maintenance:  doctor, upgrade, help
 ```
@@ -351,6 +351,17 @@ add <formId> <subscriberId>
 add-by-email <formId> <email>
 ```
 
+#### kit-fields
+
+```
+list [options]                Name, data type, and allowed values of each Kit Field
+```
+
+Kit Fields hold what Subscriber Signals knows about each subscriber, such as job
+title, social profiles, and demographics. They need Subscriber Signals on a paid
+Pro plan. Other accounts get a 422. `subscribers update-kit-fields` sets a
+subscriber's values.
+
 #### posts
 
 ```
@@ -417,6 +428,7 @@ get [options] <id>
 filter [options]              Filter by engagement, sign-up date, state, tags
 create [options] <email>
 update [options] <id>
+update-kit-fields [options] <id>  Set Kit Field values with --fields <json>
 unsubscribe [--force] <id>      Asks first
 tags [options] <id>
 stats [options] <id>
@@ -447,6 +459,15 @@ kit subscribers filter --file conditions.json --include tags,stats --stats-start
 `create` and `update` print a warning on stderr when the API ignores a custom
 field key. Keys are the field's `key`, not its label, so `last_name` rather than
 `Last Name`.
+
+`update-kit-fields` takes a JSON object keyed by the names that
+`kit kit-fields list` shows. Values keep their JSON types. `null` removes a
+value set through this command and leaves values from other sources in place.
+The API checks each value against the field's data type and allowed values:
+
+```
+kit subscribers update-kit-fields 41 --fields '{"age":34,"gender":"female"}'
+```
 
 #### tags
 

@@ -227,6 +227,19 @@
         "--format"
       ]
     },
+    "subscribers update-kit-fields": {
+      "arguments": [
+        {
+          "name": "id",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--fields",
+        "--format"
+      ]
+    },
     "subscribers unsubscribe": {
       "arguments": [
         {
@@ -521,6 +534,16 @@
         }
       ],
       "options": []
+    },
+    "kit-fields": {
+      "arguments": [],
+      "options": []
+    },
+    "kit-fields list": {
+      "arguments": [],
+      "options": [
+        "--format"
+      ]
     },
     "sequences": {
       "arguments": [],

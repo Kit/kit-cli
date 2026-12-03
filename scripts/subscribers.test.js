@@ -2,7 +2,8 @@
  * Tests for src/commands/subscribers.js
  *
  * Covers the slim list parameter from issue #9, the create and update request
- * body changes from issue #8, and the filter endpoint from issue #13.
+ * body changes from issue #8, the filter endpoint from issue #13, and updating
+ * a subscriber's Kit Fields from issue #77.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -306,6 +307,85 @@ describe('subscribers filter', () => {
   });
 });
 
+// ── update-kit-fields ─────────────────────────────────────────────────────
+
+describe('subscribers update-kit-fields', () => {
+  const UPDATED = { subscriber: { id: 41, kit_fields: { age: 34, gender: 'female' } } };
+
+  test('PATCHes /subscribers/{id}/kit_fields', async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{"age":34}'], UPDATED);
+    const call = onlyCall(res);
+    assert.equal(call.method, 'PATCH');
+    assert.equal(call.path, '/v4/subscribers/41/kit_fields');
+  });
+
+  test('wraps the values in kit_fields and keeps their JSON types', async () => {
+    const res = await run(
+      ['update-kit-fields', '41', '--fields', '{"age":34,"gender":"female","presence_of_children":false,"job_title":null}'],
+      UPDATED
+    );
+    assert.deepEqual(onlyCall(res).body, {
+      kit_fields: { age: 34, gender: 'female', presence_of_children: false, job_title: null },
+    });
+  });
+
+  test('prints the values the API returns', async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{"age":34}', '--format', 'table'], UPDATED);
+    assert.match(res.out, /Kit Fields updated for subscriber 41/);
+    assert.match(res.out, /age\s+34/);
+    assert.match(res.out, /gender\s+female/);
+  });
+
+  test('prints only the subscriber as JSON with --format json', async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{"age":34}', '--format', 'json'], UPDATED);
+    assert.deepEqual(JSON.parse(res.out), UPDATED.subscriber);
+  });
+
+  test('rejects invalid JSON without a request', async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{age:34}'], UPDATED);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /Invalid Kit Fields JSON/);
+  });
+
+  test('rejects JSON that is not an object', async () => {
+    for (const fields of ['[{"age":34}]', '"age"', 'null', '34']) {
+      const res = await run(['update-kit-fields', '41', '--fields', fields], UPDATED);
+      assert.equal(res.calls.length, 0, `sent a request for ${fields}`);
+      assert.equal(res.exitCode, 1);
+      assert.match(res.err, /must be an object/);
+    }
+  });
+
+  test('rejects an empty object, which the API requires at least one field in', async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{}'], UPDATED);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /at least one field/);
+  });
+
+  test('requires --fields', () => {
+    const cmd = findSubcommand(subscribersCommand(), 'update-kit-fields');
+    const required = cmd.options.filter((o) => o.mandatory).map((o) => o.long);
+    assert.deepEqual(required, ['--fields']);
+  });
+
+  test('rejects a path-traversing subscriber ID', async () => {
+    const res = await run(['update-kit-fields', '../account', '--fields', '{"age":34}'], UPDATED);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
+  test("passes on the API's message when a value doesn't fit its field", async () => {
+    const res = await run(['update-kit-fields', '41', '--fields', '{"gender":"other"}'], {
+      __status: 422,
+      errors: ['gender must be one of: male, female'],
+    });
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /Error \(422\): gender must be one of: male, female/);
+  });
+});
+
 // ── wiring ─────────────────────────────────────────────────────────────────
 
 describe('subscribers command wiring', () => {
@@ -318,6 +398,12 @@ describe('subscribers command wiring', () => {
 
   test('adds filter', () => {
     assert.ok(findSubcommand(subscribersCommand(), 'filter'));
+  });
+
+  test('adds update-kit-fields with --fields and --format', () => {
+    const flags = optionFlags(findSubcommand(subscribersCommand(), 'update-kit-fields'));
+    assert.ok(flags.includes('--fields'));
+    assert.ok(flags.includes('--format'));
   });
 
   test('list exposes --slim and --no-slim', () => {

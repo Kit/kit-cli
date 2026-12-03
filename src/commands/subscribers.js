@@ -113,6 +113,44 @@ function buildInclude(opts) {
   });
 }
 
+/**
+ * Parses --fields for update-kit-fields into the request's `kit_fields` object.
+ *
+ * The API needs an object with at least one key. Values stay as the JSON gave
+ * them, so 34 goes as a number, true as a boolean, and null removes a value.
+ * The API checks each value against its field's data type and options.
+ */
+function parseKitFields(json) {
+  const parsed = safeJsonParse(json, 'Kit Fields JSON');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    console.error('Kit Fields JSON must be an object of field names and values, e.g. {"job_title":"Editor"}.');
+    process.exit(1);
+  }
+  if (Object.keys(parsed).length === 0) {
+    console.error('Kit Fields JSON needs at least one field. See the names with `kit kit-fields list`.');
+    process.exit(1);
+  }
+  return parsed;
+}
+
+/**
+ * Prints the subscriber's Kit Field values after the write, one per line.
+ * With --format json it prints the whole `subscriber` object instead.
+ */
+function printKitFields(sub, opts) {
+  if (opts.format === 'json') {
+    console.log(JSON.stringify(sub, null, 2));
+    return;
+  }
+  const values = sub?.kit_fields || {};
+  const names = Object.keys(values);
+  if (names.length === 0) {
+    console.log('No Kit Field values.');
+    return;
+  }
+  printDetail(values, names.map((name) => ({ label: name, accessor: (d) => d[name] })), opts);
+}
+
 const LOCATION_FIELDS = [
   { label: 'Subscriber ID', accessor: (d) => d.id },
   { label: 'City', accessor: (d) => d.location?.city },
@@ -332,6 +370,25 @@ export function subscribersCommand() {
         printDetail(res.subscriber || res, DETAIL_FIELDS, opts);
       })
     );
+
+  // Update Kit Fields
+  const updateKitFields = cmd
+    .command('update-kit-fields <id>')
+    .description("Update a subscriber's Kit Field values. Needs Subscriber Signals on a Pro plan")
+    .requiredOption(
+      '--fields <json>',
+      'Kit Field values as a JSON object, keyed by name from `kit kit-fields list`. null removes a value set here'
+    );
+  addFormatOption(updateKitFields);
+  updateKitFields.action(
+    withErrorHandler(async (id, opts) => {
+      const safeId = validatePathSegment(id, 'subscriber ID');
+      const kitFields = parseKitFields(opts.fields);
+      const res = await patch(`/subscribers/${safeId}/kit_fields`, { kit_fields: kitFields });
+      printSuccess(`Kit Fields updated for subscriber ${id}.`, opts);
+      printKitFields(res.subscriber || res, opts);
+    })
+  );
 
   // Unsubscribe
   const unsubscribe = cmd.command('unsubscribe <id>').description('Unsubscribe a subscriber by ID');
