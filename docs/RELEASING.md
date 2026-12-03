@@ -36,9 +36,13 @@ Three workflows make a release. Each one starts the next.
 The version bump goes through a pull request because `main` accepts no direct
 push. The org ruleset requires a pull request for every change, with no bypass.
 
-Prepare release opens the pull request with the workflow token. GitHub starts no
-other workflow for it, so the Tests and DCO checks don't run on it. Release runs
-the full test suite before anything ships.
+Prepare release opens the pull request with the workflow token. GitHub creates
+the Tests and DCO runs for a pull request like that, but holds them until
+someone with write access approves them: select **Approve workflows to run** in
+the pull request's merge box. `dco` is a required check on `main`, so the pull
+request can't merge until the runs are approved and pass. A held run that is
+never approved ends as failed with no jobs. Release runs the full test suite
+again before anything ships.
 
 Tag release starts Release with `workflow_dispatch`. A tag that the workflow
 token creates starts no other workflow. GitHub blocks that so workflows can't
@@ -318,16 +322,18 @@ npm audit signatures
 6. Open the pull request named `chore: release v<version>`.
 7. Make sure it changes only the version in `package.json` and
    `package-lock.json`.
-8. Approve and merge the pull request.
-9. Open Actions > Tag release. Make sure it tagged the merge commit and started
-   Release.
-10. Wait for the `verify` and `verify-package` jobs to pass.
-11. Approve the `npm-publish` environment.
-12. If the step that moves `stable` fails, re-run the `release` job. If it fails
+8. Select **Approve workflows to run** on the pull request. GitHub holds the
+   Tests and DCO runs until then. Wait for them to pass.
+9. Approve and merge the pull request.
+10. Open Actions > Tag release. Make sure it tagged the merge commit and started
+    Release.
+11. Wait for the `verify` and `verify-package` jobs to pass.
+12. Approve the `npm-publish` environment.
+13. If the step that moves `stable` fails, re-run the `release` job. If it fails
     again, run the `git push` command that its error gives.
-13. Open the [Releases page](https://github.com/Kit/kit-cli/releases) and check
+14. Open the [Releases page](https://github.com/Kit/kit-cli/releases) and check
     the new release.
-14. Install the release and check the version:
+15. Install the release and check the version:
 
     ```
     npm install -g "github:Kit/kit-cli#stable"
