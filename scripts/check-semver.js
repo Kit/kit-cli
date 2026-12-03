@@ -6,14 +6,19 @@
  *
  * 1. The version is valid semver.
  * 2. The git tag matches package.json.
- * 3. The version is newer than the last release, on npm and in the git tags.
+ * 3. The version is newer than every earlier tag, and than npm's version.
  * 4. A breaking change to the CLI surface carries a big enough bump.
  *
  * Check 4 is the only one that enforces the *semantic* part of semantic
  * versioning. The first three enforce the syntax and the ordering.
  *
- * Until the package is on npm, the git tags are the only record of earlier
- * releases. Checks 3 and 4 read them, so the gate still works.
+ * Check 4 compares against the release that users have. That is npm's version
+ * on the npm release channel, or else the version on the stable branch. It is
+ * never the newest tag: Tag release creates a tag before anything is checked,
+ * so a tag whose release failed would hide the change that failed it.
+ *
+ * On the github release channel the gate never asks npm. Kit doesn't own the
+ * `@kit` scope there yet, and a stranger's version would skew both checks.
  *
  * Usage:
  *   node scripts/check-semver.js                 # local, checks the working tree
@@ -34,6 +39,7 @@ import {
   newestVersion,
 } from '../src/semver.js';
 import { captureSurface, diffSurface, classifySurfaceDiff } from './cli-surface.js';
+import { RELEASE_CHANNEL, NPM, STABLE_BRANCH } from '../src/package-info.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -53,7 +59,7 @@ function arg(name) {
 
 function git(...args) {
   try {
-    return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;
   }
@@ -69,7 +75,10 @@ if (!isValidVersion(version)) {
 
 // ── 2. the tag matches package.json ────────────────────────────────────────
 
-const tag = arg('--tag') || process.env.GITHUB_REF_NAME || null;
+// GitHub sets GITHUB_REF_NAME on every run, to a branch name as often as a tag.
+// A run that starts from main has it set to `main`, so it counts only for a tag.
+const tag =
+  arg('--tag') || (process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : null) || null;
 
 if (tag) {
   if (!/^v/.test(tag)) {
@@ -92,6 +101,10 @@ if (tag) {
 const published = (() => {
   const given = arg('--published');
   if (given) return given === 'none' ? null : given;
+  if (RELEASE_CHANNEL !== NPM) {
+    notes.push(`The release channel is ${RELEASE_CHANNEL}, so npm was not checked.`);
+    return null;
+  }
   try {
     const out = execFileSync('npm', ['view', pkg.name, 'version'], {
       encoding: 'utf8',
@@ -111,7 +124,6 @@ const tags = (git('tag', '--list', 'v*') || '')
   .map((t) => t.trim())
   .filter((t) => t && t !== `v${version}`);
 const newestTag = newestVersion(tags);
-const newestStableTag = newestVersion(tags, { stable: true });
 
 if (published) {
   if (!isNewer(version, published)) {
@@ -135,11 +147,24 @@ if (!published && !newestTag) {
 
 // ── 4. a breaking surface change needs a big enough bump ───────────────────
 
-// npm's latest version when there is one, or else the newest release tag.
-const baseline = arg('--against') || published || newestStableTag;
+// The version GitHub installs have: package.json on the stable branch. The
+// release workflow moves stable only after a release ships. A prerelease never
+// moves it, so this is always the last stable release.
+const shipped = (() => {
+  const raw = git('show', `origin/${STABLE_BRANCH}:package.json`);
+  if (!raw) return null;
+  try {
+    const stablePkg = JSON.parse(raw);
+    return stablePkg.name === pkg.name && isValidVersion(stablePkg.version) ? stablePkg.version : null;
+  } catch {
+    return null;
+  }
+})();
+
+const baseline = arg('--against') || published || shipped;
 
 if (!baseline) {
-  notes.push('No baseline version, so the surface check was skipped.');
+  notes.push('Nothing has shipped yet, so the surface check was skipped.');
 } else if (isPrerelease(version)) {
   notes.push(`${version} is a prerelease, so the surface check was skipped.`);
 } else {

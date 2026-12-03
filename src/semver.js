@@ -85,15 +85,12 @@ export function requiredBumpForBreaking(toVersion) {
  * The highest version in a list, without its `v` prefix, or null.
  *
  * The release gate passes it the repository's git tags, so it skips any value
- * that is not a version, such as a `stable` tag. With `stable: true` it also
- * skips prereleases, which is what the surface check compares against.
+ * that is not a version, such as a `stable` tag.
  */
-export function newestVersion(values, { stable = false } = {}) {
+export function newestVersion(values) {
   let best = null;
   for (const value of values) {
-    const parsed = parseVersion(value);
-    if (!parsed) continue;
-    if (stable && parsed.prerelease !== null) continue;
+    if (!parseVersion(value)) continue;
     const plain = String(value).trim().replace(/^v/, '');
     if (best === null || isNewer(plain, best)) best = plain;
   }

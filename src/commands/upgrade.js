@@ -4,7 +4,15 @@ import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 import { printSuccess, withErrorHandler } from '../output.js';
 import { VERSION, PACKAGE_NAME, REPOSITORY } from '../package-info.js';
-import { refreshLatest, NOT_FOUND, UNREACHABLE, NPM, GITHUB, STABLE_BRANCH } from '../update-check.js';
+import {
+  refreshLatest,
+  NOT_FOUND,
+  UNREACHABLE,
+  NPM,
+  GITHUB,
+  STABLE_BRANCH,
+  RELEASE_CHANNEL,
+} from '../update-check.js';
 import { isNewer } from '../semver.js';
 import { detectInstaller } from '../installer.js';
 
@@ -68,7 +76,12 @@ function selfPath() {
   return fileURLToPath(import.meta.url);
 }
 
-export function upgradeCommand() {
+/**
+ * @param {object} [options]
+ * @param {string} [options.channel] NPM or GITHUB. Tests set it. The CLI uses
+ *   the release channel from package.json.
+ */
+export function upgradeCommand({ channel = RELEASE_CHANNEL } = {}) {
   const cmd = new Command('upgrade')
     .description('Upgrade the CLI to the newest published version')
     .option('--check', 'report the newest version without installing anything')
@@ -77,10 +90,14 @@ export function upgradeCommand() {
       withErrorHandler(async (opts) => {
         // automatic: false, because the user asked for this directly. Turning
         // off the background notice must not disable the explicit command.
-        const { status, version: latest, source } = await refreshLatest({ force: true, automatic: false });
+        const { status, version: latest, source } = await refreshLatest({
+          force: true,
+          automatic: false,
+          channel,
+        });
 
         if (status === NOT_FOUND) {
-          console.error(`${PACKAGE_NAME} has no release on npm or GitHub yet.`);
+          console.error(`${PACKAGE_NAME} has no release yet.`);
           if (REPOSITORY) {
             console.error('Install the current code straight from GitHub instead:');
             console.error('');
@@ -90,8 +107,13 @@ export function upgradeCommand() {
         }
 
         if (status === UNREACHABLE || !latest) {
-          console.error('Could not reach the registry to check for a newer version.');
-          console.error('Check your connection, or set KIT_REGISTRY if you use a mirror.');
+          if (channel === NPM) {
+            console.error('Could not reach the registry to check for a newer version.');
+            console.error('Check your connection, or set KIT_REGISTRY if you use a mirror.');
+          } else {
+            console.error('Could not reach GitHub to check for a newer version.');
+            console.error('Check your connection and try again.');
+          }
           process.exit(1);
         }
 

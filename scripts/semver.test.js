@@ -152,12 +152,8 @@ describe('newestVersion', () => {
     assert.equal(newestVersion(['stable', 'v0.1.0', 'not-a-version']), '0.1.0');
   });
 
-  test('counts a prerelease by default', () => {
+  test('counts a prerelease', () => {
     assert.equal(newestVersion(['v0.1.0', 'v0.2.0-rc.1']), '0.2.0-rc.1');
-  });
-
-  test('skips prereleases when asked for stable versions only', () => {
-    assert.equal(newestVersion(['v0.1.0', 'v0.2.0-rc.1'], { stable: true }), '0.1.0');
   });
 
   test('returns null for an empty list', () => {

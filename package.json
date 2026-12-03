@@ -43,6 +43,9 @@
     "access": "public",
     "provenance": true
   },
+  "kit": {
+    "releaseChannel": "github"
+  },
   "dependencies": {
     "@segment/analytics-node": "^3.1.0",
     "chalk": "^6.0.1",

@@ -57,7 +57,7 @@ person.
 | Job | Runs | Stops the release when |
 |---|---|---|
 | `verify` | Node 22, 24 | A test fails |
-| `verify-package` | Once | The version breaks a semver rule, or the tarball does not match the source |
+| `verify-package` | Once | The tagged commit is not on `main`, the version breaks a semver rule, or the tarball does not match the source |
 | `release` | After approval | The repacked tarball differs from the verified one |
 
 The `release` job targets the `npm-publish` environment. With a required
@@ -66,8 +66,8 @@ own can't ship anything.
 
 After approval, the `release` job does this, in order:
 
-1. It publishes to npm, but only when the `NPM_PUBLISH` repository variable is
-   `true`. That stays off until the package is on npm.
+1. It publishes to npm, but only when the release channel is `npm`. See "The
+   release channel" below.
 2. It packs the tree again and checks that the bytes match the verified tarball.
 3. It attests the tarball, but only when the repository is public.
 4. It creates the GitHub Release. The notes give the install commands, the
@@ -75,10 +75,36 @@ After approval, the `release` job does this, in order:
    attached.
 5. It moves the `stable` branch to the release commit. A prerelease skips this.
 
+Each step skips work that an earlier run of the job already did. If a later step
+fails, re-run the job and it picks up where it stopped. The npm publish skips a
+version that npm already has. The GitHub Release step uploads the tarball again
+to a release that already exists.
+
 The workflow token can't change workflow files. GitHub may refuse to move
 `stable` past a commit that changed one, such as a Dependabot update to an
 action. The step then fails and prints the `git push` command that moves it by
-hand. The first releases will show how often this happens.
+hand. The first releases will show how often this happens. If it happens on most
+releases, move `stable` with a GitHub App token that can write workflows.
+
+### The release channel
+
+`kit.releaseChannel` in `package.json` says where releases come from. It is
+`github` now and becomes `npm` once the package is on npm.
+
+| Channel | The update check and `kit upgrade` | The deprecation check | The semver gate | The `release` job |
+|---|---|---|---|---|
+| `github` | Read `package.json` on `stable` | Asks nothing | Never asks npm | Doesn't publish to npm |
+| `npm` | Ask the npm registry | Asks npm | Compares with npm's version | Publishes to npm |
+
+On the `github` channel nothing asks npm about `@kit/cli`. Kit doesn't own the
+`@kit` scope on npm yet. Anyone who publishes `@kit/cli` there first could
+otherwise offer every install an "upgrade" to their package. They could also
+mark a version deprecated with their own text, which the CLI would print before
+every command.
+
+Each installed copy reads the channel from its own `package.json`. A change to
+the channel reaches users with the release that carries it. Any value other than
+`npm` counts as `github`.
 
 ### Why GitHub installs use the stable branch
 
@@ -128,10 +154,31 @@ anyone onto it. On npm, a prerelease publishes under the `next` dist-tag.
 2. Add a required reviewer to the `npm-publish` environment. Kit's GitHub plan
    doesn't allow required reviewers on a private repository. Until you add one,
    the `release` job runs without an approval.
-3. Keep "Allow GitHub Actions to create and approve pull requests" on, under
+3. Protect `stable`. Every GitHub install pulls it, and today only the
+   signed-commits rule covers it. Add a branch ruleset that blocks deletion and
+   force pushes, with a bypass for repository admins:
+
+   ```
+   gh api -X POST repos/Kit/kit-cli/rulesets --input - <<'JSON'
+   {
+     "name": "Protect stable",
+     "target": "branch",
+     "enforcement": "active",
+     "conditions": { "ref_name": { "include": ["refs/heads/stable"], "exclude": [] } },
+     "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }],
+     "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }]
+   }
+   JSON
+   ```
+
+   The release workflow only moves `stable` forward, so the ruleset doesn't
+   block it. A writer can still push new commits to `stable`. A rule that blocks
+   that would also block the workflow, unless the workflow moves `stable` with a
+   GitHub App token that the ruleset exempts.
+4. Keep "Allow GitHub Actions to create and approve pull requests" on, under
    Settings > Actions > General. Prepare release needs it to open its pull
    request.
-4. Cut `0.1.0` before the public docs give the `#stable` install command. The
+5. Cut `0.1.0` before the public docs give the `#stable` install command. The
    first release creates `stable`. Until then, that command fails.
 
 The `npm-publish` environment already exists, and only `v*` tags can deploy to
@@ -146,8 +193,10 @@ Do this once Kit owns the `@kit` scope on npm.
 2. Store the token in the `npm-publish` environment as the `NPM_TOKEN` secret.
    npm allows trusted publishing only for a package that already exists, so
    the first publish needs the token.
-3. Set the repository variable `NPM_PUBLISH` to `true`.
-4. Cut a release. The `release` job also publishes it to npm.
+3. Open a pull request that sets `kit.releaseChannel` to `npm` in
+   `package.json`. Merge it.
+4. Cut a release. The `release` job publishes it to npm and moves `stable` as
+   usual.
 5. On npmjs.com, set up trusted publishing for `@kit/cli`. Use repository
    `Kit/kit-cli`, workflow `release.yml` and environment `npm-publish`.
 6. Delete the `NPM_TOKEN` secret and revoke the token.
@@ -157,8 +206,9 @@ Do this once Kit owns the `@kit` scope on npm.
 After step 6, the workflow publishes with its OIDC token. That needs npm 11.5.1
 or later, so the `release` job installs a pinned npm 11.
 
-GitHub installs move to npm on their next `kit upgrade`. The update check asks
-npm first, and `kit upgrade` then runs `npm install -g @kit/cli@latest`.
+GitHub installs still read `stable`, so they upgrade to that release from
+GitHub. It carries the `npm` channel, so from then on they check npm, and
+`kit upgrade` runs `npm install -g @kit/cli@latest`.
 
 `package.json` sets `publishConfig.provenance` to `true`. A local `npm publish`
 therefore fails, because provenance needs a CI identity. This is deliberate. It
@@ -171,10 +221,10 @@ the pull request, and Release runs it again on the tag.
 
 1. **The version is valid semver.** A syntax check.
 2. **The tag matches `package.json`.** A `v0.1.0` tag cannot ship `0.0.9`.
-3. **The version is newer than the last release.** The gate compares it with
-   the version on npm and with the newest `v*` git tag. Until the package is on
-   npm, the tags are the only record. This blocks a re-release and blocks going
-   backwards.
+3. **The version is newer than every earlier tag.** On the `npm` channel it
+   must also be newer than npm's version. This blocks a re-release and blocks
+   going backwards. A tag whose release failed still counts here, so the next
+   release takes the next number.
 4. **A breaking change carries a big enough bump.** This is the only check that
    enforces the *meaning* of a version.
 
@@ -192,8 +242,14 @@ npm run surface
 A test asserts the committed snapshot matches the current tree, so a surface
 change has to be committed on purpose and shows up in review. The gate reads the
 snapshot from the last release, compares it to the one being released, and
-classifies the difference. The last release is the version on npm. Until the
-package is on npm, it is the newest git tag that is not a prerelease.
+classifies the difference. The last release is the one users have: npm's
+version on the `npm` channel, or the version on `stable`.
+
+The gate never compares against the newest tag. Tag release creates a tag before
+anything is checked, so a tag whose release failed would hide the change that
+failed it. Say 1.0.1 fails because it removed a flag. A second try at 1.0.2
+compared with `v1.0.1` would see no change and pass as a patch. Compared with
+`stable`, which is still at 1.0.0, it fails until it gets the right bump.
 
 | Surface change | Smallest allowed bump below 1.0.0 | From 1.0.0 on |
 |---|---|---|
@@ -270,8 +326,8 @@ npm audit signatures
    Release.
 10. Wait for the `verify` and `verify-package` jobs to pass.
 11. Approve the `npm-publish` environment.
-12. If the step that moves `stable` fails, run the `git push` command that its
-    error gives.
+12. If the step that moves `stable` fails, re-run the `release` job. If it fails
+    again, run the `git push` command that its error gives.
 13. Open the [Releases page](https://github.com/Kit/kit-cli/releases) and check
     the new release.
 14. Install the release and check the version:
@@ -297,6 +353,18 @@ Do not add a second copy. Two tests guard this:
 ship.
 
 ## If a release goes wrong
+
+### Before it ships
+
+If Release fails or nobody approves it, the tag stays, and nothing reached users.
+Leave the tag in place. Fix the problem, then run Prepare release again. The new
+version skips the failed one. The semver gate still compares against the version
+on `stable`, so it catches the change that failed the first try.
+
+If only a step after the GitHub Release failed, re-run the `release` job. Each
+step skips what the failed run already did.
+
+### After it ships
 
 Fix it forward with a patch release. Don't delete a tag or a GitHub Release after
 it ships. Someone may have installed it by its tag, and a version number must
@@ -330,8 +398,8 @@ npm dist-tag add @kit/cli@0.0.3 latest
 
 ## Flag a bad or insecure release
 
-This needs the package on npm. Until then, a GitHub install gets no deprecation
-warning. Fix forward and say what changed in the release notes.
+This needs the `npm` release channel. Until then, a GitHub install gets no
+deprecation warning. Fix forward and say what changed in the release notes.
 
 Use `npm deprecate` when people must stop using a version. Examples are a
 security fix, data loss, or a release that sends wrong API requests. Do not use it
@@ -384,16 +452,16 @@ command and never fails one. A background request refreshes the cache at most
 once a day. The notice goes to stderr, so `--format json` output stays parseable.
 A source checkout gets `git pull && npm install` in place of `kit upgrade`.
 
-The background request asks the npm registry for the newest version. While the
-package isn't on npm, npm answers 404. The request then reads `package.json` on
-the `stable` branch from `raw.githubusercontent.com`, and uses it only when the
-package name matches. That needs a public repository. For a release found this
-way, `kit upgrade` installs `github:Kit/kit-cli#stable` with the same package
-manager. Homebrew can't install from GitHub, so a Homebrew install gets the npm
-command to run instead.
+On the `github` release channel, the background request reads `package.json` on
+the `stable` branch from `raw.githubusercontent.com`. It uses the answer only when
+the package name matches. That needs a public repository. `kit upgrade` then
+installs `github:Kit/kit-cli#stable` with the same package manager. Homebrew
+can't install from GitHub, so a Homebrew install gets the npm command to run
+instead. On the `npm` channel, the request asks the npm registry, or the mirror
+in `KIT_REGISTRY`.
 
-A second background request reads the running version's metadata from the
-registry and caches its `deprecated` message. The cache is keyed by package name
+On the `npm` channel, a second background request reads the running version's
+metadata from the registry and caches its `deprecated` message. The cache is keyed by package name
 and version, so an upgrade or a rename never carries an old warning along. A
 deprecated version gets a louder notice in place of the plain one. See "Flag a
 bad or insecure release" above.

@@ -597,14 +597,14 @@ The CLI also prints a one-line notice on stderr when a newer version exists. If
 you run the CLI from a git checkout, the notice tells you to run
 `git pull && npm install` instead of `kit upgrade`.
 
-If the maintainers deprecate your version on npm, for example after a security
-fix, the CLI prints a louder warning instead. The warning shows the deprecation
-message and the command to upgrade. It appears even when no newer version is
-cached.
+Once the package is on npm, the maintainers can deprecate a version there, for
+example after a security fix. If your version is deprecated, the CLI prints a
+louder warning instead. The warning shows the deprecation message and the
+command to upgrade. It appears even when no newer version is cached.
 
 Both notices read cached data, so they never delay a command. A background
-request refreshes the cache at most once a day. It asks the npm registry. Until
-the package is on npm, it reads `package.json` on the `stable` branch from GitHub
+request refreshes the cache at most once a day. It reads `package.json` on the
+`stable` branch from GitHub. Once the package is on npm, it asks the npm registry
 instead. Turn the check off with
 `kit config set-update-check false`, or with `KIT_NO_UPDATE_CHECK=1`. It stays off
 whenever `CI` is set.

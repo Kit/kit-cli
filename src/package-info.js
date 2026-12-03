@@ -34,6 +34,30 @@ export const REPOSITORY = (() => {
   return m ? `${m[1]}/${m[2]}` : null;
 })();
 
+/** Where releases come from. `kit upgrade` installs from the same place. */
+export const NPM = 'npm';
+export const GITHUB = 'github';
+
+/**
+ * Where this release looks for newer releases: `github` or `npm`.
+ *
+ * Set by `kit.releaseChannel` in package.json. Kit doesn't own the `@kit` scope
+ * on npm yet, so anyone could publish `@kit/cli` there. While the channel is
+ * `github`, nothing asks npm about this package: not the update check, not the
+ * deprecation check, and not the release gate. Switch it to `npm` in the release
+ * that first publishes there. See docs/RELEASING.md.
+ *
+ * Anything other than `npm` counts as `github`, so a typo can't turn npm on.
+ */
+export const RELEASE_CHANNEL = pkg.kit?.releaseChannel === NPM ? NPM : GITHUB;
+
+/**
+ * The branch that GitHub installs track. The release workflow moves it to each
+ * new release, so `npm install -g github:<repo>#stable` always gets the newest
+ * one. See docs/RELEASING.md.
+ */
+export const STABLE_BRANCH = 'stable';
+
 /**
  * Identifies this CLI to Kit's API and to npm's registry. Every outbound
  * request in the codebase sends this — see client.js, auth.js, and

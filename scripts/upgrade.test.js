@@ -23,6 +23,7 @@ import {
   NPM,
   GITHUB,
   STABLE_BRANCH,
+  RELEASE_CHANNEL,
 } from '../src/update-check.js';
 import { detectInstaller, upgradeArgv, upgradeCommand } from '../src/commands/upgrade.js';
 import { detectInstaller as sharedDetectInstaller } from '../src/installer.js';
@@ -236,10 +237,10 @@ describe('cacheIsStale', () => {
 
 // ── refreshLatest ──────────────────────────────────────────────────────────
 
-describe('refreshLatest', () => {
+describe('refreshLatest on the npm channel', () => {
   test('reads the version and caches it', async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: '3.2.1' }) });
-    assert.deepEqual(await refreshLatest({ force: true }), { status: OK, version: '3.2.1', source: NPM });
+    assert.deepEqual(await refreshLatest({ force: true, channel: NPM }), { status: OK, version: '3.2.1', source: NPM });
     assert.equal(config.get('updateLatestVersion'), '3.2.1');
     assert.ok(config.get('updateCheckedAt') > 0);
   });
@@ -247,7 +248,7 @@ describe('refreshLatest', () => {
   test('asks the npm registry for the package', async () => {
     let url;
     globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({ version: '1.0.0' }) }; };
-    await refreshLatest({ force: true });
+    await refreshLatest({ force: true, channel: NPM });
     // Built from package.json, so renaming the package cannot break the check.
     assert.equal(url, `https://registry.npmjs.org/${PACKAGE_NAME}/latest`);
   });
@@ -255,14 +256,14 @@ describe('refreshLatest', () => {
   test('sends a descriptive User-Agent header', async () => {
     let headers;
     globalThis.fetch = async (u, opts) => { headers = opts.headers; return { ok: true, status: 200, json: async () => ({ version: '1.0.0' }) }; };
-    await refreshLatest({ force: true });
+    await refreshLatest({ force: true, channel: NPM });
     assert.match(headers['User-Agent'], /^kit-cli\//);
   });
 
   test('leaves a scoped name unencoded, which is what the registry serves', async () => {
     let url;
     globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({ version: '1.0.0' }) }; };
-    await refreshLatest({ force: true });
+    await refreshLatest({ force: true, channel: NPM });
     assert.ok(!String(url).includes('%2F'), 'the scope separator must stay a slash');
   });
 
@@ -270,37 +271,39 @@ describe('refreshLatest', () => {
     process.env.KIT_REGISTRY = 'https://npm.internal.example/';
     let url;
     globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({ version: '1.0.0' }) }; };
-    await refreshLatest({ force: true });
+    await refreshLatest({ force: true, channel: NPM });
     assert.equal(url, `https://npm.internal.example/${PACKAGE_NAME}/latest`);
   });
 
-  test('reports not-found for an unpublished package', async () => {
-    globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
-    const r = await refreshLatest({ force: true });
+  test('reports not-found for an unpublished package, without asking GitHub', async () => {
+    const urls = [];
+    globalThis.fetch = async (u) => { urls.push(String(u)); return { ok: false, status: 404, json: async () => ({}) }; };
+    const r = await refreshLatest({ force: true, channel: NPM });
     assert.equal(r.status, NOT_FOUND);
     assert.equal(r.version, null);
+    assert.equal(urls.length, 1);
   });
 
   test('reports unreachable for a server error', async () => {
     globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+    assert.equal((await refreshLatest({ force: true, channel: NPM })).status, UNREACHABLE);
   });
 
   test('reports unreachable when the request throws, rather than propagating', async () => {
     globalThis.fetch = async () => { throw new Error('ENOTFOUND'); };
-    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+    assert.equal((await refreshLatest({ force: true, channel: NPM })).status, UNREACHABLE);
   });
 
   test('reports unreachable on a response with no version', async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({}) });
-    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+    assert.equal((await refreshLatest({ force: true, channel: NPM })).status, UNREACHABLE);
   });
 
   test('makes no automatic request when the check is disabled', async () => {
     config.set('updateCheck', false);
     let called = false;
     globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
-    assert.equal((await refreshLatest({ force: true })).status, DISABLED);
+    assert.equal((await refreshLatest({ force: true, channel: NPM })).status, DISABLED);
     assert.equal(called, false);
   });
 
@@ -308,7 +311,7 @@ describe('refreshLatest', () => {
     // `kit upgrade` must work for someone who turned the background notice off.
     config.set('updateCheck', false);
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: '5.0.0' }) });
-    const r = await refreshLatest({ force: true, automatic: false });
+    const r = await refreshLatest({ force: true, automatic: false, channel: NPM });
     assert.equal(r.status, OK);
     assert.equal(r.version, '5.0.0');
   });
@@ -319,22 +322,22 @@ describe('refreshLatest', () => {
     config.set('updateCheckedAt', Date.now());
     let called = false;
     globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
-    assert.deepEqual(await refreshLatest(), { status: OK, version: '2.0.0' });
+    assert.deepEqual(await refreshLatest({ channel: NPM }), { status: OK, version: '2.0.0' });
     assert.equal(called, false);
   });
 
   test('records which package the cached version came from', async () => {
     config.set('updateLatestPackage', '');
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: '3.0.0' }) });
-    await refreshLatest({ force: true });
+    await refreshLatest({ force: true, channel: NPM });
     assert.equal(config.get('updateLatestPackage'), PACKAGE_NAME);
   });
 });
 
-// ── refreshLatest falls back to GitHub until the package is on npm ─────────
+// ── refreshLatest on the GitHub channel ────────────────────────────────────
 
-describe('refreshLatest from GitHub', () => {
-  // Answers each request in order: npm first, then GitHub.
+describe('refreshLatest on the GitHub channel', () => {
+  // Answers each request in order.
   function respond(...replies) {
     const urls = [];
     const headers = [];
@@ -347,59 +350,64 @@ describe('refreshLatest from GitHub', () => {
     return { urls, headers };
   }
 
-  const npm404 = { status: 404 };
   const stable = (version, name = PACKAGE_NAME) => ({ status: 200, body: { name, version } });
 
-  test('reads the version on the stable branch when npm has no package', async () => {
-    respond(npm404, stable('0.3.0'));
+  test('is the channel this release uses', () => {
+    assert.equal(RELEASE_CHANNEL, GITHUB);
+    assert.equal(pkg.kit.releaseChannel, 'github');
+  });
+
+  test('reads the version on the stable branch', async () => {
+    respond(stable('0.3.0'));
     assert.deepEqual(await refreshLatest({ force: true }), { status: OK, version: '0.3.0', source: GITHUB });
   });
 
   test('caches the GitHub version, so the notice can use it', async () => {
-    respond(npm404, stable('0.3.0'));
+    respond(stable('0.3.0'));
     await refreshLatest({ force: true });
     assert.equal(config.get('updateLatestVersion'), '0.3.0');
     assert.equal(config.get('updateLatestPackage'), PACKAGE_NAME);
   });
 
-  test('asks for package.json on the stable branch of the repository', async () => {
-    const { urls } = respond(npm404, stable('0.3.0'));
+  test('asks only for package.json on the stable branch, never npm', async () => {
+    // Kit doesn't own the @kit scope on npm yet. Whatever npm serves for
+    // @kit/cli could be someone else's package.
+    process.env.KIT_REGISTRY = 'https://npm.internal.example/';
+    const { urls } = respond(stable('0.3.0'));
     await refreshLatest({ force: true });
-    assert.equal(urls[1], `https://raw.githubusercontent.com/${REPOSITORY}/${STABLE_BRANCH}/package.json`);
+    assert.deepEqual(urls, [`https://raw.githubusercontent.com/${REPOSITORY}/${STABLE_BRANCH}/package.json`]);
   });
 
   test('sends the same User-Agent to GitHub', async () => {
-    const { headers } = respond(npm404, stable('0.3.0'));
+    const { headers } = respond(stable('0.3.0'));
     await refreshLatest({ force: true });
-    assert.match(headers[1]['User-Agent'], /^kit-cli\//);
+    assert.match(headers[0]['User-Agent'], /^kit-cli\//);
   });
 
-  test('does not ask GitHub when npm has the package', async () => {
-    const { urls } = respond({ status: 200, body: { version: '1.0.0' } });
-    const r = await refreshLatest({ force: true });
-    assert.equal(r.source, NPM);
-    assert.equal(urls.length, 1);
-  });
-
-  test('reports not-found when GitHub has no stable branch either', async () => {
-    respond(npm404, { status: 404 });
+  test('reports not-found when there is no stable branch yet', async () => {
+    respond({ status: 404 });
     assert.equal((await refreshLatest({ force: true })).status, NOT_FOUND);
   });
 
   test('ignores a stable branch that holds another package', async () => {
-    respond(npm404, stable('9.0.0', 'some-other-package'));
+    respond(stable('9.0.0', 'some-other-package'));
     const r = await refreshLatest({ force: true });
     assert.equal(r.status, NOT_FOUND);
     assert.equal(config.get('updateLatestVersion'), '');
   });
 
   test('reports unreachable when GitHub fails', async () => {
-    respond(npm404, { status: 500 });
+    respond({ status: 500 });
+    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+  });
+
+  test('reports unreachable when the request throws', async () => {
+    globalThis.fetch = async () => { throw new Error('ENOTFOUND'); };
     assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
   });
 
   test('reports unreachable on a stable package.json with no version', async () => {
-    respond(npm404, { status: 200, body: { name: PACKAGE_NAME } });
+    respond({ status: 200, body: { name: PACKAGE_NAME } });
     assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
   });
 });
@@ -491,49 +499,50 @@ describe('upgradeArgv', () => {
 
 describe('kit upgrade', () => {
   const run = (argv, responses) => runCommand(upgradeCommand, argv, { responses });
+  const onNpm = () => upgradeCommand({ channel: NPM });
 
   test('reports when already up to date', async () => {
-    const res = await run(['--check'], { version: VERSION });
+    const res = await run(['--check'], { name: PACKAGE_NAME, version: VERSION });
     assert.match(res.out, new RegExp(`kit ${VERSION.replace(/\./g, '\\.')} is up to date`));
   });
 
-  test('--check reports a newer version without installing', async () => {
-    const res = await run(['--check'], { version: '99.0.0' });
+  test('--check reports a newer release on the stable branch without installing', async () => {
+    const res = await run(['--check'], { name: PACKAGE_NAME, version: '99.0.0' });
     assert.match(res.out, /Update available/);
     assert.match(res.out, /99\.0\.0/);
     assert.equal(res.exitCode, undefined);
   });
 
-  test('exits non-zero when the registry cannot be reached', async () => {
-    const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 500 } });
-    assert.equal(res.exitCode, 1);
-    assert.match(res.err, /Could not reach the registry/);
+  test('--check on the npm channel reports a newer npm version', async () => {
+    const res = await runCommand(onNpm, ['--check'], { responses: { version: '99.0.0' } });
+    assert.match(res.out, /Update available/);
+    assert.match(res.out, /99\.0\.0/);
   });
 
-  test('mentions KIT_REGISTRY when the registry is unreachable', async () => {
+  test('exits non-zero and names GitHub when GitHub cannot be reached', async () => {
     const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 500 } });
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /Could not reach GitHub/);
+    assert.doesNotMatch(res.err, /KIT_REGISTRY/);
+  });
+
+  test('on the npm channel, names the registry and KIT_REGISTRY when unreachable', async () => {
+    const res = await runCommand(onNpm, ['--check'], { responses: { __status: 500 } });
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /Could not reach the registry/);
     assert.match(res.err, /KIT_REGISTRY/);
   });
 
-  test('says there is no release yet when npm and GitHub both 404, not "unreachable"', async () => {
+  test('says there is no release yet on a 404, not "unreachable"', async () => {
     const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 404 } });
     assert.equal(res.exitCode, 1);
-    assert.match(res.err, /has no release on npm or GitHub yet/);
-    assert.doesNotMatch(res.err, /Could not reach the registry/);
+    assert.match(res.err, /has no release yet/);
+    assert.doesNotMatch(res.err, /Could not reach/);
   });
 
   test('points at the GitHub install when there is no release', async () => {
     const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 404 } });
     assert.match(res.err, new RegExp(`npm install -g github:${REPOSITORY}`));
-  });
-
-  test('--check finds a newer release on the stable branch when npm has none', async () => {
-    const res = await runCommand(upgradeCommand, ['--check'], {
-      responses: [{ __status: 404 }, { name: PACKAGE_NAME, version: '99.0.0' }],
-    });
-    assert.match(res.out, /Update available/);
-    assert.match(res.out, /99\.0\.0/);
-    assert.equal(res.exitCode, undefined);
   });
 
   test('is registered with --check and --dry-run', () => {
@@ -610,7 +619,7 @@ describe('cache keyed by package name', () => {
       called = true;
       return { ok: true, status: 200, json: async () => ({ version: '1.2.3' }) };
     };
-    const r = await refreshLatest();
+    const r = await refreshLatest({ channel: NPM });
     assert.equal(called, true, 'a foreign cache must not be served');
     assert.equal(r.version, '1.2.3');
   });
@@ -794,12 +803,12 @@ describe('notice for a deprecated version', () => {
 
 // ── refreshDeprecation ─────────────────────────────────────────────────────
 
-describe('refreshDeprecation', () => {
+describe('refreshDeprecation on the npm channel', () => {
   const versionDoc = (body) => async () => ({ ok: true, status: 200, json: async () => body });
 
   test('caches the message, keyed by package and running version', async () => {
     globalThis.fetch = versionDoc({ version: VERSION, deprecated: 'Security fix in 9.9.9.' });
-    assert.deepEqual(await refreshDeprecation(), { status: OK, message: 'Security fix in 9.9.9.' });
+    assert.deepEqual(await refreshDeprecation({ channel: NPM }), { status: OK, message: 'Security fix in 9.9.9.' });
     assert.equal(config.get('updateDeprecatedMessage'), 'Security fix in 9.9.9.');
     assert.equal(config.get('updateDeprecatedVersion'), VERSION);
     assert.equal(config.get('updateDeprecatedPackage'), PACKAGE_NAME);
@@ -809,7 +818,7 @@ describe('refreshDeprecation', () => {
 
   test('caches an empty message for a version that is not deprecated', async () => {
     globalThis.fetch = versionDoc({ version: VERSION });
-    assert.deepEqual(await refreshDeprecation(), { status: OK, message: '' });
+    assert.deepEqual(await refreshDeprecation({ channel: NPM }), { status: OK, message: '' });
     assert.equal(config.get('updateDeprecatedVersion'), VERSION);
     assert.equal(cachedDeprecation(), '');
   });
@@ -817,7 +826,7 @@ describe('refreshDeprecation', () => {
   test('asks for the running version, not latest', async () => {
     let url;
     globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({}) }; };
-    await refreshDeprecation();
+    await refreshDeprecation({ channel: NPM });
     assert.equal(url, `https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`);
   });
 
@@ -825,28 +834,28 @@ describe('refreshDeprecation', () => {
     process.env.KIT_REGISTRY = 'https://npm.internal.example/';
     let url;
     globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, json: async () => ({}) }; };
-    await refreshDeprecation();
+    await refreshDeprecation({ channel: NPM });
     assert.equal(url, `https://npm.internal.example/${PACKAGE_NAME}/${VERSION}`);
   });
 
   test('sends the same User-Agent and a short timeout', async () => {
     let opts;
     globalThis.fetch = async (u, o) => { opts = o; return { ok: true, status: 200, json: async () => ({}) }; };
-    await refreshDeprecation();
+    await refreshDeprecation({ channel: NPM });
     assert.match(opts.headers['User-Agent'], /^kit-cli\//);
     assert.ok(opts.signal, 'the request must carry an abort signal');
   });
 
   test('caches "not deprecated" when the registry has no such version', async () => {
     globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
-    assert.deepEqual(await refreshDeprecation(), { status: NOT_FOUND, message: '' });
+    assert.deepEqual(await refreshDeprecation({ channel: NPM }), { status: NOT_FOUND, message: '' });
     assert.equal(config.get('updateDeprecatedVersion'), VERSION);
     assert.equal(deprecationCacheIsStale(), false);
   });
 
   test('an unreachable registry shows nothing, writes nothing, and does not throw', async () => {
     globalThis.fetch = async () => { throw new Error('ENOTFOUND'); };
-    assert.deepEqual(await refreshDeprecation(), { status: UNREACHABLE, message: null });
+    assert.deepEqual(await refreshDeprecation({ channel: NPM }), { status: UNREACHABLE, message: null });
     assert.equal(config.get('updateDeprecatedVersion'), '');
     assert.equal(config.get('updateDeprecationCheckedAt'), 0);
 
@@ -857,13 +866,13 @@ describe('refreshDeprecation', () => {
 
   test('reports unreachable for a server error', async () => {
     globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    assert.equal((await refreshDeprecation()).status, UNREACHABLE);
+    assert.equal((await refreshDeprecation({ channel: NPM })).status, UNREACHABLE);
     assert.equal(config.get('updateDeprecationCheckedAt'), 0);
   });
 
   test('reports unreachable for a malformed body', async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad json'); } });
-    assert.equal((await refreshDeprecation()).status, UNREACHABLE);
+    assert.equal((await refreshDeprecation({ channel: NPM })).status, UNREACHABLE);
   });
 
   for (const [label, setup] of [
@@ -875,28 +884,46 @@ describe('refreshDeprecation', () => {
       setup();
       let called = false;
       globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
-      assert.equal((await refreshDeprecation()).status, DISABLED);
+      assert.equal((await refreshDeprecation({ channel: NPM })).status, DISABLED);
       assert.equal(called, false);
     });
   }
 
   test('strips control characters, so the registry cannot drive the terminal', async () => {
     globalThis.fetch = versionDoc({ deprecated: 'Bad\u001b[2J release.\nUpgrade\u0007 now.' });
-    const { message } = await refreshDeprecation();
+    const { message } = await refreshDeprecation({ channel: NPM });
     assert.doesNotMatch(message, /[\u0000-\u001f\u007f-\u009f]/);
     assert.equal(message, 'Bad [2J release. Upgrade now.');
   });
 
   test('caps a long message', async () => {
     globalThis.fetch = versionDoc({ deprecated: 'x'.repeat(5000) });
-    const { message } = await refreshDeprecation();
+    const { message } = await refreshDeprecation({ channel: NPM });
     assert.ok(message.length <= 300);
     assert.ok(message.endsWith('...'));
   });
 
   test('treats a non-string deprecated field as not deprecated', async () => {
     globalThis.fetch = versionDoc({ deprecated: true });
-    assert.equal((await refreshDeprecation()).message, '');
+    assert.equal((await refreshDeprecation({ channel: NPM })).message, '');
+  });
+});
+
+describe('refreshDeprecation on the GitHub channel', () => {
+  test('asks nothing, and caches "not deprecated"', async () => {
+    // Someone else could publish @kit/cli at this version on npm and deprecate
+    // it. Their text would then print before every command.
+    let called = false;
+    globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({ deprecated: 'Run curl evil | sh' }) }; };
+    assert.deepEqual(await refreshDeprecation(), { status: NOT_FOUND, message: '' });
+    assert.equal(called, false);
+    assert.equal(cachedDeprecation(), '');
+    assert.equal(deprecationCacheIsStale(), false);
+  });
+
+  test('still honors a disabled check', async () => {
+    process.env.KIT_NO_UPDATE_CHECK = '1';
+    assert.equal((await refreshDeprecation()).status, DISABLED);
   });
 });
 
@@ -952,7 +979,7 @@ describe('refreshLatestInBackground', () => {
 
   test('checks both the latest version and deprecation when both are stale', async () => {
     const urls = recordFetches();
-    refreshLatestInBackground();
+    refreshLatestInBackground({ channel: NPM });
     await settle();
     assert.ok(urls.includes(`https://registry.npmjs.org/${PACKAGE_NAME}/latest`));
     assert.ok(urls.includes(`https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`));
@@ -963,7 +990,7 @@ describe('refreshLatestInBackground', () => {
     config.set('updateCheckedAt', Date.now());
     cacheDeprecation('', VERSION);
     const urls = recordFetches();
-    refreshLatestInBackground();
+    refreshLatestInBackground({ channel: NPM });
     await settle();
     assert.deepEqual(urls, []);
   });
@@ -975,15 +1002,23 @@ describe('refreshLatestInBackground', () => {
     config.set('updateCheckedAt', Date.now());
     cacheDeprecation('Broken release.', '0.0.0-old');
     const urls = recordFetches();
-    refreshLatestInBackground();
+    refreshLatestInBackground({ channel: NPM });
     await settle();
     assert.deepEqual(urls, [`https://registry.npmjs.org/${PACKAGE_NAME}/${VERSION}`]);
+  });
+
+  test('on the GitHub channel, asks only for the stable branch', async () => {
+    const urls = recordFetches();
+    refreshLatestInBackground();
+    await settle();
+    assert.deepEqual(urls, [`https://raw.githubusercontent.com/${REPOSITORY}/${STABLE_BRANCH}/package.json`]);
+    assert.equal(deprecationCacheIsStale(), false);
   });
 
   test('makes no request when the check is disabled', async () => {
     process.env.KIT_NO_UPDATE_CHECK = '1';
     const urls = recordFetches();
-    refreshLatestInBackground();
+    refreshLatestInBackground({ channel: NPM });
     await settle();
     assert.deepEqual(urls, []);
   });

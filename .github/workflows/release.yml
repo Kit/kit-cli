@@ -12,9 +12,10 @@ name: Release
 # environment. A tag on its own cannot ship a release. The environment keeps
 # its npm name because npm trusted publishing is set up against it.
 #
-# Until the package is on npm, a release is the GitHub Release plus the
-# `stable` branch, which GitHub installs track. Setting the repository variable
-# NPM_PUBLISH to `true` adds the npm publish. See docs/RELEASING.md.
+# A release is the GitHub Release plus the `stable` branch, which GitHub installs
+# track. Setting `kit.releaseChannel` to `npm` in package.json adds the npm
+# publish. That setting also decides where the CLI looks for updates, so one
+# reviewed change turns both on. See docs/RELEASING.md.
 #
 # Third-party and first-party actions alike are pinned to a commit SHA. A tag is
 # mutable, so `@v7` is a promise, not a guarantee. The comment names the version
@@ -67,9 +68,20 @@ jobs:
 
       - run: npm ci
 
-      # Valid semver, tag matches package.json, newer than the last release on
-      # npm and in the git tags, and a breaking CLI surface change carries a big
-      # enough bump.
+      # A tag can point at any commit, including one on a branch that never
+      # merged. Only merged code may ship, so the commit must be on main.
+      - name: The tagged commit must be on main
+        run: |
+          commit="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $commit, which is not on main. Only merged code can be released."
+            exit 1
+          fi
+          echo "$GITHUB_REF_NAME ($commit) is on main."
+
+      # Valid semver, tag matches package.json, newer than every earlier tag,
+      # and a breaking CLI surface change carries a big enough bump compared
+      # with the release users have.
       - name: Semantic versioning gate
         run: node scripts/check-semver.js --tag "$GITHUB_REF_NAME"
 
@@ -132,8 +144,18 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           cache: npm
 
+      # `kit.releaseChannel` in package.json: `github` until Kit owns the `@kit`
+      # scope on npm, then `npm`. Read from the tagged commit, so the setting
+      # went through review like any other change.
+      - name: Read the release channel
+        id: channel
+        run: |
+          npm_on="$(node -p 'require("./package.json").kit?.releaseChannel === "npm"')"
+          echo "npm=$npm_on" >> "$GITHUB_OUTPUT"
+          echo "Publish to npm: $npm_on"
+
       # Trusted publishing needs npm 11.5.1 or later, and Node 22 ships npm 10.
-      - if: vars.NPM_PUBLISH == 'true'
+      - if: steps.channel.outputs.npm == 'true'
         run: npm install -g npm@11.21.2
 
       - run: npm ci
@@ -154,15 +176,21 @@ jobs:
       # A prerelease publishes under the `next` dist-tag. Publishing it as `latest`
       # would push every `kit upgrade` onto an unstable version.
       #
-      # Off until the package is on npm. Set the repository variable NPM_PUBLISH
-      # to `true` after the one-time setup in docs/RELEASING.md.
+      # Off until the release channel is npm. See the one-time setup in
+      # docs/RELEASING.md.
+      #
+      # A re-run of this job skips a version npm already has, so a later step
+      # that failed can still finish.
       - name: Publish to npm
-        if: vars.NPM_PUBLISH == 'true'
+        if: steps.channel.outputs.npm == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           version="$(node -p 'require("./package.json").version')"
-          if [ "$version" != "${version%%-*}" ]; then
+          name="$(node -p 'require("./package.json").name')"
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "$name@$version is already on npm, so this run skips the publish."
+          elif [ "$version" != "${version%%-*}" ]; then
             echo "Prerelease $version, publishing under the next tag."
             npm publish --tag next
           else
@@ -198,7 +226,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
-          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          ON_NPM: ${{ steps.channel.outputs.npm }}
           ATTESTED: ${{ steps.attest.outcome == 'success' }}
         run: |
           version="$(node -p 'require("./package.json").version')"
@@ -213,7 +241,7 @@ jobs:
           fi
 
           {
-            if [ "$NPM_PUBLISH" = "true" ]; then
+            if [ "$ON_NPM" = "true" ]; then
               integrity="$(npm view "$name@$version" dist.integrity 2>/dev/null || true)"
               [ -n "$integrity" ] || integrity="(not yet propagated)"
               if [ -n "$install_tag" ]; then
@@ -247,6 +275,15 @@ jobs:
             printf 'commit. The asset below is the same bytes.\n'
           } > notes.md
 
+          # A re-run of this job finds the release already there. The repack check
+          # above proved the tarball is the same bytes, so it replaces the asset
+          # and moves on. That lets a re-run finish the stable move below.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$tarball" --clobber
+            echo "The $GITHUB_REF_NAME release already exists, so this run uploaded the tarball again."
+            exit 0
+          fi
+
           # --generate-notes appends the merged pull requests since the last tag.
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
@@ -260,7 +297,8 @@ jobs:
       # the release to them, so it comes last. A prerelease leaves it alone.
       #
       # The move is a fast-forward along main, so it never rewrites history. If
-      # GitHub refuses it, a maintainer can run the command the error prints.
+      # GitHub refuses it, re-run this job, or run the command the error prints.
+      # The steps above skip what a failed run already did.
       - name: Move the stable branch to this release
         env:
           GH_TOKEN: ${{ github.token }}
