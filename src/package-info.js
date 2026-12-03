@@ -41,11 +41,10 @@ export const GITHUB = 'github';
 /**
  * Where this release looks for newer releases: `github` or `npm`.
  *
- * Set by `kit.releaseChannel` in package.json. Kit doesn't own the `@kit` scope
- * on npm yet, so anyone could publish `@kit/cli` there. While the channel is
- * `github`, nothing asks npm about this package: not the update check, not the
- * deprecation check, and not the release gate. Switch it to `npm` in the release
- * that first publishes there. See docs/RELEASING.md.
+ * Set by `kit.releaseChannel` in package.json. While the channel is `github`,
+ * releases go only to GitHub, so nothing asks npm about this package: not the
+ * update check, not the deprecation check, and not the release gate. Switch it
+ * to `npm` in the release that first publishes there. See docs/RELEASING.md.
  *
  * Anything other than `npm` counts as `github`, so a typo can't turn npm on.
  */

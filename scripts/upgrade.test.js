@@ -370,8 +370,8 @@ describe('refreshLatest on the GitHub channel', () => {
   });
 
   test('asks only for package.json on the stable branch, never npm', async () => {
-    // Kit doesn't own the @kit scope on npm yet. Whatever npm serves for
-    // @kit/cli could be someone else's package.
+    // Releases on the GitHub channel don't go to npm, so npm has no say in
+    // which version is newest, even with KIT_REGISTRY set.
     process.env.KIT_REGISTRY = 'https://npm.internal.example/';
     const { urls } = respond(stable('0.3.0'));
     await refreshLatest({ force: true });
@@ -911,8 +911,8 @@ describe('refreshDeprecation on the npm channel', () => {
 
 describe('refreshDeprecation on the GitHub channel', () => {
   test('asks nothing, and caches "not deprecated"', async () => {
-    // Someone else could publish @kit/cli at this version on npm and deprecate
-    // it. Their text would then print before every command.
+    // Releases on the GitHub channel don't go to npm, so a deprecation notice
+    // from npm is never fetched, and never prints.
     let called = false;
     globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({ deprecated: 'Run curl evil | sh' }) }; };
     assert.deepEqual(await refreshDeprecation(), { status: NOT_FOUND, message: '' });

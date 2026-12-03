@@ -168,8 +168,8 @@ export function noticeIfOutdated({ write = (s) => console.error(s), current = VE
  * Asks for the newest release.
  *
  * The release channel decides where. On `github`, it reads package.json on the
- * stable branch and never asks npm, because anyone could publish `@kit/cli`
- * there until Kit owns the scope. On `npm`, it asks the registry.
+ * stable branch and never asks npm, because releases on that channel don't go
+ * to npm. On `npm`, it asks the registry.
  *
  * Returns `{ status, version, source }`. The status separates a package with no
  * release from a source that could not be reached, so a caller can say which
@@ -272,10 +272,9 @@ function cleanMessage(value) {
  * the last release. That is a real answer, so it is cached as "not deprecated".
  * An unreachable registry writes nothing, so the next run tries again.
  *
- * On the `github` release channel it asks nothing. Someone else could publish
- * `@kit/cli` with this version number and deprecate it, and the warning would
- * print their text before every command. So the version counts as not
- * deprecated, and that answer is cached like a 404.
+ * On the `github` release channel it asks nothing. Releases on that channel
+ * don't go to npm, so npm has nothing to say about them. The version counts as
+ * not deprecated, and that answer is cached like a 404.
  *
  * Returns `{ status, message }`. It never throws.
  *
