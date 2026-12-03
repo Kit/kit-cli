@@ -76,13 +76,14 @@ GitHub. The package is not on npm yet. Tell the user you will run this command,
 which installs the CLI globally. Run it once they say yes:
 
 ```
-npm install -g github:Kit/kit-cli
+npm install -g "github:Kit/kit-cli#stable"
 ```
 
+Keep the quotes. Some zsh setups fail on the `#` without them.
+
 After installing, verify with `kit --version`. If the CLI reports that an update
-is available, offer to run `kit upgrade` and run it once the user says yes. Before
-the package is published, `kit upgrade` says so and points back at the GitHub
-install.
+is available, offer to run `kit upgrade` and run it once the user says yes. It
+installs the newest release from GitHub.
 
 ## Step 2: Ensure Authentication is Configured
 

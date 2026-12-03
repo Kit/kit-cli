@@ -4,9 +4,10 @@
  * Two halves, deliberately kept apart so no command ever waits on the network:
  *
  *   noticeIfOutdated()     reads the cache only. Synchronous, no I/O beyond config.
- *   refreshLatest()        asks the registry for the newest version.
- *   refreshDeprecation()   asks the registry whether the running version is
- *                          deprecated. Both write the cache for next time.
+ *   refreshLatest()        asks for the newest release: the stable branch on
+ *                          GitHub, or npm once the release channel is npm.
+ *   refreshDeprecation()   asks npm whether the running version is deprecated.
+ *                          Both write the cache for next time.
  *
  * The notice goes to stderr, so `--format json` output stays parseable.
  */
@@ -20,13 +21,23 @@ import {
   getCachedDeprecation,
   setCachedDeprecation,
 } from './config.js';
-import { VERSION, PACKAGE_NAME, USER_AGENT } from './package-info.js';
+import {
+  VERSION,
+  PACKAGE_NAME,
+  REPOSITORY,
+  USER_AGENT,
+  RELEASE_CHANNEL,
+  NPM,
+  GITHUB,
+  STABLE_BRANCH,
+} from './package-info.js';
 import { isNewer } from './semver.js';
 import { installedVia } from './installer.js';
 
-export { isNewer };
+export { isNewer, NPM, GITHUB, RELEASE_CHANNEL, STABLE_BRANCH };
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
+const GITHUB_RAW = 'https://raw.githubusercontent.com';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 2000;
 const MAX_MESSAGE_LENGTH = 300;
@@ -154,18 +165,26 @@ export function noticeIfOutdated({ write = (s) => console.error(s), current = VE
 }
 
 /**
- * Asks the registry for the newest published version.
+ * Asks for the newest release.
  *
- * Returns `{ status, version }`. The status separates a package that is not
- * published from a registry that could not be reached, so a caller can say which
- * happened. It never throws, so a caller can leave it unawaited.
+ * The release channel decides where. On `github`, it reads package.json on the
+ * stable branch and never asks npm, because anyone could publish `@kit/cli`
+ * there until Kit owns the scope. On `npm`, it asks the registry.
+ *
+ * Returns `{ status, version, source }`. The status separates a package with no
+ * release from a source that could not be reached, so a caller can say which
+ * happened. The source says where the release is, so `kit upgrade` can install
+ * from there. A cached answer has no source, because the notice doesn't need it.
+ * It never throws, so a caller can leave it unawaited.
  *
  * @param {object} [options]
  * @param {boolean} [options.force] ignore a fresh cache and ask anyway
  * @param {boolean} [options.automatic] false when the user asked for this
  *   directly, which skips the update-check preference
+ * @param {string} [options.channel] NPM or GITHUB. Tests set it. The CLI uses
+ *   the release channel from package.json.
  */
-export async function refreshLatest({ force = false, automatic = true } = {}) {
+export async function refreshLatest({ force = false, automatic = true, channel = RELEASE_CHANNEL } = {}) {
   if (automatic && !updateCheckAllowed()) return { status: DISABLED, version: null };
 
   if (!force && !cacheIsStale()) {
@@ -174,27 +193,59 @@ export async function refreshLatest({ force = false, automatic = true } = {}) {
   }
 
   try {
-    const res = await fetch(`${registryBase()}/${PACKAGE_NAME}/latest`, {
-      headers: {
-        Accept: 'application/vnd.npm.install-v1+json, application/json',
-        'User-Agent': USER_AGENT,
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-
-    if (res.status === 404) return { status: NOT_FOUND, version: null };
-    if (!res.ok) return { status: UNREACHABLE, version: null };
-
-    const body = await res.json();
-    const version = typeof body?.version === 'string' ? body.version : null;
-    if (!version) return { status: UNREACHABLE, version: null };
-
-    setCachedLatestVersion(version, PACKAGE_NAME);
-    return { status: OK, version };
+    return channel === NPM ? await latestFromNpm() : await latestFromGitHub();
   } catch {
     // Offline, blocked, slow, or malformed. A notice is never worth an error.
     return { status: UNREACHABLE, version: null };
   }
+}
+
+/** Reads the newest version from the npm registry, or a mirror in KIT_REGISTRY. */
+async function latestFromNpm() {
+  const res = await fetch(`${registryBase()}/${PACKAGE_NAME}/latest`, {
+    headers: {
+      Accept: 'application/vnd.npm.install-v1+json, application/json',
+      'User-Agent': USER_AGENT,
+    },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+
+  if (res.status === 404) return { status: NOT_FOUND, version: null };
+  if (!res.ok) return { status: UNREACHABLE, version: null };
+
+  const body = await res.json();
+  const version = typeof body?.version === 'string' ? body.version : null;
+  if (!version) return { status: UNREACHABLE, version: null };
+
+  setCachedLatestVersion(version, PACKAGE_NAME);
+  return { status: OK, version, source: NPM };
+}
+
+/**
+ * Reads the newest release from package.json on the stable branch.
+ *
+ * A missing branch is a 404, which means there is no release yet. The name must
+ * match too. A stable branch that holds some other package says nothing about
+ * this one, which is the same guard cachedVersion() keeps.
+ */
+async function latestFromGitHub() {
+  if (!REPOSITORY) return { status: NOT_FOUND, version: null };
+
+  const res = await fetch(`${GITHUB_RAW}/${REPOSITORY}/${STABLE_BRANCH}/package.json`, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+
+  if (res.status === 404) return { status: NOT_FOUND, version: null };
+  if (!res.ok) return { status: UNREACHABLE, version: null };
+
+  const body = await res.json();
+  if (body?.name !== PACKAGE_NAME) return { status: NOT_FOUND, version: null };
+  const version = typeof body.version === 'string' ? body.version : null;
+  if (!version) return { status: UNREACHABLE, version: null };
+
+  setCachedLatestVersion(version, PACKAGE_NAME);
+  return { status: OK, version, source: GITHUB };
 }
 
 /**
@@ -221,10 +272,23 @@ function cleanMessage(value) {
  * the last release. That is a real answer, so it is cached as "not deprecated".
  * An unreachable registry writes nothing, so the next run tries again.
  *
+ * On the `github` release channel it asks nothing. Someone else could publish
+ * `@kit/cli` with this version number and deprecate it, and the warning would
+ * print their text before every command. So the version counts as not
+ * deprecated, and that answer is cached like a 404.
+ *
  * Returns `{ status, message }`. It never throws.
+ *
+ * @param {object} [options]
+ * @param {string} [options.channel] NPM or GITHUB, as for refreshLatest()
  */
-export async function refreshDeprecation() {
+export async function refreshDeprecation({ channel = RELEASE_CHANNEL } = {}) {
   if (!updateCheckAllowed()) return { status: DISABLED, message: null };
+
+  if (channel !== NPM) {
+    setCachedDeprecation('', VERSION, PACKAGE_NAME);
+    return { status: NOT_FOUND, message: '' };
+  }
 
   try {
     const res = await fetch(`${registryBase()}/${PACKAGE_NAME}/${encodeURIComponent(VERSION)}`, {
@@ -259,9 +323,12 @@ export async function refreshDeprecation() {
  * Node keeps the process alive until the requests settle, which is why each fetch
  * carries a short timeout. Each runs at most once per TTL. The deprecation check
  * also runs once right after an upgrade, because the cache names the old version.
+ *
+ * @param {object} [options]
+ * @param {string} [options.channel] NPM or GITHUB, as for refreshLatest()
  */
-export function refreshLatestInBackground() {
+export function refreshLatestInBackground({ channel = RELEASE_CHANNEL } = {}) {
   if (!updateCheckAllowed()) return;
-  if (cacheIsStale()) void refreshLatest();
-  if (deprecationCacheIsStale()) void refreshDeprecation();
+  if (cacheIsStale()) void refreshLatest({ channel });
+  if (deprecationCacheIsStale()) void refreshDeprecation({ channel });
 }

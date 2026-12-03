@@ -4,7 +4,15 @@ import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 import { printSuccess, withErrorHandler } from '../output.js';
 import { VERSION, PACKAGE_NAME, REPOSITORY } from '../package-info.js';
-import { refreshLatest, NOT_FOUND, UNREACHABLE } from '../update-check.js';
+import {
+  refreshLatest,
+  NOT_FOUND,
+  UNREACHABLE,
+  NPM,
+  GITHUB,
+  STABLE_BRANCH,
+  RELEASE_CHANNEL,
+} from '../update-check.js';
 import { isNewer } from '../semver.js';
 import { detectInstaller } from '../installer.js';
 
@@ -24,13 +32,43 @@ const UPGRADE_COMMANDS = {
   brew: ['brew', 'upgrade', PACKAGE_NAME],
 };
 
+/**
+ * The same table for a release that is on GitHub only, before the package is on
+ * npm. Each manager installs the stable branch, which the release workflow moves
+ * to every new release. Homebrew can't install from a git URL, so it has none.
+ */
+const GITHUB_TARGET = REPOSITORY ? `github:${REPOSITORY}#${STABLE_BRANCH}` : null;
+const GITHUB_UPGRADE_COMMANDS = GITHUB_TARGET
+  ? {
+      npm: ['npm', 'install', '-g', GITHUB_TARGET],
+      pnpm: ['pnpm', 'add', '-g', GITHUB_TARGET],
+      yarn: ['yarn', 'global', 'add', GITHUB_TARGET],
+      bun: ['bun', 'add', '-g', GITHUB_TARGET],
+    }
+  : {};
+
 // detectInstaller lives in installer.js so update-check.js can use it without an
 // import cycle. Re-exported here so existing importers keep working.
 export { detectInstaller };
 
-/** The argv array that upgrades an install of the given kind, or null. */
-export function upgradeArgv(installer) {
-  return UPGRADE_COMMANDS[installer] || null;
+/**
+ * The argv array that upgrades an install of the given kind, or null.
+ *
+ * @param {string} installer from detectInstaller()
+ * @param {string} [source] where the release is: NPM or GITHUB
+ */
+export function upgradeArgv(installer, source = NPM) {
+  const table = source === GITHUB ? GITHUB_UPGRADE_COMMANDS : UPGRADE_COMMANDS;
+  return table[installer] || null;
+}
+
+/**
+ * The argv as a person would type it. zsh with extendedglob treats `#` as a
+ * pattern, so a part that holds one is shown in quotes. Display only: the
+ * command itself runs with no shell.
+ */
+function displayArgv(argv) {
+  return argv.map((part) => (/[^\w@/.:=+-]/.test(part) ? `"${part}"` : part)).join(' ');
 }
 
 /** Where this module really lives, after symlink resolution. */
@@ -38,7 +76,12 @@ function selfPath() {
   return fileURLToPath(import.meta.url);
 }
 
-export function upgradeCommand() {
+/**
+ * @param {object} [options]
+ * @param {string} [options.channel] NPM or GITHUB. Tests set it. The CLI uses
+ *   the release channel from package.json.
+ */
+export function upgradeCommand({ channel = RELEASE_CHANNEL } = {}) {
   const cmd = new Command('upgrade')
     .description('Upgrade the CLI to the newest published version')
     .option('--check', 'report the newest version without installing anything')
@@ -47,10 +90,14 @@ export function upgradeCommand() {
       withErrorHandler(async (opts) => {
         // automatic: false, because the user asked for this directly. Turning
         // off the background notice must not disable the explicit command.
-        const { status, version: latest } = await refreshLatest({ force: true, automatic: false });
+        const { status, version: latest, source } = await refreshLatest({
+          force: true,
+          automatic: false,
+          channel,
+        });
 
         if (status === NOT_FOUND) {
-          console.error(`${PACKAGE_NAME} is not published to npm yet.`);
+          console.error(`${PACKAGE_NAME} has no release yet.`);
           if (REPOSITORY) {
             console.error('Install the current code straight from GitHub instead:');
             console.error('');
@@ -60,8 +107,13 @@ export function upgradeCommand() {
         }
 
         if (status === UNREACHABLE || !latest) {
-          console.error('Could not reach the registry to check for a newer version.');
-          console.error('Check your connection, or set KIT_REGISTRY if you use a mirror.');
+          if (channel === NPM) {
+            console.error('Could not reach the registry to check for a newer version.');
+            console.error('Check your connection, or set KIT_REGISTRY if you use a mirror.');
+          } else {
+            console.error('Could not reach GitHub to check for a newer version.');
+            console.error('Check your connection and try again.');
+          }
           process.exit(1);
         }
 
@@ -85,8 +137,18 @@ export function upgradeCommand() {
           process.exit(1);
         }
 
-        const argv = upgradeArgv(installer);
-        console.log(chalk.dim(`\n$ ${argv.join(' ')}`));
+        const argv = upgradeArgv(installer, source);
+
+        if (!argv) {
+          console.error('');
+          console.error(`This release is on GitHub only, and ${installer} can't install it.`);
+          console.error('Install it with npm instead:');
+          console.error('');
+          console.error(`  npm install -g "${GITHUB_TARGET}"`);
+          process.exit(1);
+        }
+
+        console.log(chalk.dim(`\n$ ${displayArgv(argv)}`));
 
         if (opts.dryRun) return;
 

@@ -46,7 +46,7 @@ body:
     attributes:
       label: How did you install it?
       options:
-        - From GitHub (npm install -g github:Kit/kit-cli)
+        - 'From GitHub (npm install -g "github:Kit/kit-cli#stable")'
         - From npm
         - From a clone (npm link)
         - Not sure
