@@ -1,0 +1,102 @@
+name: Prepare release
+
+# Start a release from the Actions tab. Pick patch, minor or major. This opens a
+# pull request that changes only the version in package.json and the lockfile.
+# Merging that pull request starts the release. See docs/RELEASING.md.
+#
+# The version goes through a pull request because main accepts no direct push.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: >-
+          patch: fixes only. minor: new commands or flags, or a breaking change
+          before 1.0. major: a breaking change from 1.0 on.
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        required: true
+
+# Nothing gets written unless a job asks for it.
+permissions:
+  contents: read
+
+# Two runs at once would race for the same branch.
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the release branch
+      pull-requests: write   # open the release pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the semver gate reads the earlier release tags
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bump the version
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          npm version "$BUMP" --no-git-tag-version
+          version="$(node -p 'require("./package.json").version')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next version: $version"
+
+      # The same gate the Release workflow runs. It fails here, before a pull
+      # request exists, when the bump is too small for a change to the commands
+      # or flags.
+      - name: Semantic versioning gate
+        run: node scripts/check-semver.js
+
+      - name: Write the pull request body
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          BUMP: ${{ inputs.bump }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          cat > "$RUNNER_TEMP/release-body.md" <<EOF
+          Releases v$VERSION, a $BUMP bump that @$ACTOR started from the Prepare release workflow.
+
+          This pull request changes only the version. When it merges, the Tag release
+          workflow tags the merge commit as \`v$VERSION\` and starts the Release workflow.
+          A maintainer then approves the \`npm-publish\` environment, and the release
+          moves the \`stable\` branch, which GitHub installs track.
+
+          A pull request opened by a workflow does not start the Tests workflow. The
+          Release workflow runs the full test suite before anything ships.
+
+          See [docs/RELEASING.md](https://github.com/$REPO/blob/main/docs/RELEASING.md).
+          EOF
+
+      # The signed-commits ruleset covers every branch, so the commit has to be
+      # verified. sign-commits has the action create it through the API as
+      # github-actions[bot]. The branch name is fixed, so a second run replaces
+      # the open release pull request instead of opening another one.
+      - name: Open the release pull request
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: release/next
+          delete-branch: true
+          add-paths: |
+            package.json
+            package-lock.json
+          sign-commits: true
+          signoff: true
+          commit-message: 'chore: release v${{ steps.bump.outputs.version }}'
+          title: 'chore: release v${{ steps.bump.outputs.version }}'
+          body-path: ${{ runner.temp }}/release-body.md

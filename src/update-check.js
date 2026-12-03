@@ -4,7 +4,8 @@
  * Two halves, deliberately kept apart so no command ever waits on the network:
  *
  *   noticeIfOutdated()     reads the cache only. Synchronous, no I/O beyond config.
- *   refreshLatest()        asks the registry for the newest version.
+ *   refreshLatest()        asks the registry for the newest version, or GitHub
+ *                          while the package is not on npm.
  *   refreshDeprecation()   asks the registry whether the running version is
  *                          deprecated. Both write the cache for next time.
  *
@@ -20,13 +21,14 @@ import {
   getCachedDeprecation,
   setCachedDeprecation,
 } from './config.js';
-import { VERSION, PACKAGE_NAME, USER_AGENT } from './package-info.js';
+import { VERSION, PACKAGE_NAME, REPOSITORY, USER_AGENT } from './package-info.js';
 import { isNewer } from './semver.js';
 import { installedVia } from './installer.js';
 
 export { isNewer };
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
+const GITHUB_RAW = 'https://raw.githubusercontent.com';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 2000;
 const MAX_MESSAGE_LENGTH = 300;
@@ -36,6 +38,17 @@ export const OK = 'ok';
 export const NOT_FOUND = 'not-found';
 export const UNREACHABLE = 'unreachable';
 export const DISABLED = 'disabled';
+
+/** Where a release came from. `kit upgrade` installs from the same place. */
+export const NPM = 'npm';
+export const GITHUB = 'github';
+
+/**
+ * The branch that GitHub installs track. The release workflow moves it to each
+ * new release, so `npm install -g github:<repo>#stable` always gets the newest
+ * one. See docs/RELEASING.md.
+ */
+export const STABLE_BRANCH = 'stable';
 
 /**
  * Whether the environment looks like CI or another unattended container.
@@ -156,9 +169,15 @@ export function noticeIfOutdated({ write = (s) => console.error(s), current = VE
 /**
  * Asks the registry for the newest published version.
  *
- * Returns `{ status, version }`. The status separates a package that is not
- * published from a registry that could not be reached, so a caller can say which
- * happened. It never throws, so a caller can leave it unawaited.
+ * Until the package is on npm, the registry answers 404. The newest release is
+ * then the version in package.json on the stable branch, so this reads that from
+ * GitHub instead. Once the package is on npm, GitHub is never asked.
+ *
+ * Returns `{ status, version, source }`. The status separates a package with no
+ * release from a registry that could not be reached, so a caller can say which
+ * happened. The source says where the release is, so `kit upgrade` can install
+ * from there. A cached answer has no source, because the notice doesn't need it.
+ * It never throws, so a caller can leave it unawaited.
  *
  * @param {object} [options]
  * @param {boolean} [options.force] ignore a fresh cache and ask anyway
@@ -182,7 +201,7 @@ export async function refreshLatest({ force = false, automatic = true } = {}) {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
-    if (res.status === 404) return { status: NOT_FOUND, version: null };
+    if (res.status === 404) return await latestFromGitHub();
     if (!res.ok) return { status: UNREACHABLE, version: null };
 
     const body = await res.json();
@@ -190,11 +209,38 @@ export async function refreshLatest({ force = false, automatic = true } = {}) {
     if (!version) return { status: UNREACHABLE, version: null };
 
     setCachedLatestVersion(version, PACKAGE_NAME);
-    return { status: OK, version };
+    return { status: OK, version, source: NPM };
   } catch {
     // Offline, blocked, slow, or malformed. A notice is never worth an error.
     return { status: UNREACHABLE, version: null };
   }
+}
+
+/**
+ * Reads the newest release from package.json on the stable branch.
+ *
+ * A missing branch is a 404, which means there is no release yet. The name must
+ * match too. A stable branch that holds some other package says nothing about
+ * this one, which is the same guard cachedVersion() keeps.
+ */
+async function latestFromGitHub() {
+  if (!REPOSITORY) return { status: NOT_FOUND, version: null };
+
+  const res = await fetch(`${GITHUB_RAW}/${REPOSITORY}/${STABLE_BRANCH}/package.json`, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+
+  if (res.status === 404) return { status: NOT_FOUND, version: null };
+  if (!res.ok) return { status: UNREACHABLE, version: null };
+
+  const body = await res.json();
+  if (body?.name !== PACKAGE_NAME) return { status: NOT_FOUND, version: null };
+  const version = typeof body.version === 'string' ? body.version : null;
+  if (!version) return { status: UNREACHABLE, version: null };
+
+  setCachedLatestVersion(version, PACKAGE_NAME);
+  return { status: OK, version, source: GITHUB };
 }
 
 /**

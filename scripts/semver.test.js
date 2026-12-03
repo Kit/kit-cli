@@ -16,6 +16,7 @@ import {
   bumpType,
   requiredBumpForBreaking,
   bumpSatisfies,
+  newestVersion,
 } from '../src/semver.js';
 import {
   captureSurface,
@@ -133,6 +134,38 @@ describe('bumpSatisfies', () => {
 
   test('no bump satisfies nothing', () => {
     assert.equal(bumpSatisfies('none', 'patch'), false);
+  });
+});
+
+// ── newestVersion: the previous release, read from git tags ────────────────
+
+describe('newestVersion', () => {
+  test('picks the highest version, not the last one listed', () => {
+    assert.equal(newestVersion(['v0.2.0', 'v0.10.0', 'v0.9.1']), '0.10.0');
+  });
+
+  test('strips the v prefix', () => {
+    assert.equal(newestVersion(['v1.2.3']), '1.2.3');
+  });
+
+  test('skips tags that are not versions', () => {
+    assert.equal(newestVersion(['stable', 'v0.1.0', 'not-a-version']), '0.1.0');
+  });
+
+  test('counts a prerelease by default', () => {
+    assert.equal(newestVersion(['v0.1.0', 'v0.2.0-rc.1']), '0.2.0-rc.1');
+  });
+
+  test('skips prereleases when asked for stable versions only', () => {
+    assert.equal(newestVersion(['v0.1.0', 'v0.2.0-rc.1'], { stable: true }), '0.1.0');
+  });
+
+  test('returns null for an empty list', () => {
+    assert.equal(newestVersion([]), null);
+  });
+
+  test('returns null when nothing parses', () => {
+    assert.equal(newestVersion(['stable', 'latest']), null);
   });
 });
 

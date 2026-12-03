@@ -65,6 +65,8 @@ npm test
 - If you add, remove or rename a command, argument or flag, run
   `npm run surface` and commit the updated `spec/cli-surface.json`. Removing or
   renaming one breaks people's scripts, so call it out in the pull request.
+- Leave the version in `package.json` alone. Maintainers set it when they cut a
+  release, with the Prepare release workflow.
 - Kit CLI has no build step, and the published package is the source tree.
   Please keep it that way. [`docs/RELEASING.md`](docs/RELEASING.md) explains why.
 - New dependencies need a permissive license such as MIT, ISC, BSD or

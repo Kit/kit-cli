@@ -1,12 +1,20 @@
 name: Release
 
-# What makes this publish: pushing a version tag, and nothing else.
+# What starts this: a version tag, and nothing else.
 #
-#   npm version patch      # bumps package.json, commits, creates the tag
-#   git push --follow-tags # pushing the tag starts this workflow
+#   1. Prepare release opens a pull request that bumps the version.
+#   2. Merging it makes Tag release tag the merge commit and start this
+#      workflow on the tag, with workflow_dispatch.
 #
-# The publish job then waits for a manual approval on the `npm-publish`
-# environment. A push on its own cannot ship a release.
+# A version tag that a maintainer pushes by hand starts it too.
+#
+# The release job then waits for a manual approval on the `npm-publish`
+# environment. A tag on its own cannot ship a release. The environment keeps
+# its npm name because npm trusted publishing is set up against it.
+#
+# Until the package is on npm, a release is the GitHub Release plus the
+# `stable` branch, which GitHub installs track. Setting the repository variable
+# NPM_PUBLISH to `true` adds the npm publish. See docs/RELEASING.md.
 #
 # Third-party and first-party actions alike are pinned to a commit SHA. A tag is
 # mutable, so `@v7` is a promise, not a guarantee. The comment names the version
@@ -16,6 +24,9 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-*'   # prereleases, e.g. v0.1.0-rc.1
+  # Tag release starts this on the new tag. The jobs below refuse any ref that
+  # is not a version tag, so running it by hand on a branch ships nothing.
+  workflow_dispatch:
 
 # Nothing gets written unless a job asks for it.
 permissions:
@@ -24,6 +35,7 @@ permissions:
 jobs:
   # ── Gate 1: the tests pass on every supported Node ────────────────────────
   verify:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -41,6 +53,7 @@ jobs:
 
   # ── Gate 2: the version is legal, and the tarball equals the source ───────
   verify-package:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,8 +67,9 @@ jobs:
 
       - run: npm ci
 
-      # Valid semver, tag matches package.json, newer than what npm serves, and
-      # a breaking CLI surface change carries a big enough bump.
+      # Valid semver, tag matches package.json, newer than the last release on
+      # npm and in the git tags, and a breaking CLI surface change carries a big
+      # enough bump.
       - name: Semantic versioning gate
         run: node scripts/check-semver.js --tag "$GITHUB_REF_NAME"
 
@@ -100,13 +114,13 @@ jobs:
             ./*.tgz
             checksum.txt
 
-  # ── Publish. Needs a human to approve the environment. ────────────────────
-  publish:
+  # ── Release. Needs a human to approve the environment. ────────────────────
+  release:
     needs: [verify, verify-package]
     runs-on: ubuntu-latest
     environment: npm-publish
     permissions:
-      contents: write      # create the GitHub Release
+      contents: write      # create the GitHub Release, move the stable branch
       id-token: write      # OIDC, for npm provenance and trusted publishing
       attestations: write  # GitHub artifact attestation
     steps:
@@ -119,7 +133,8 @@ jobs:
           cache: npm
 
       # Trusted publishing needs npm 11.5.1 or later, and Node 22 ships npm 10.
-      - run: npm install -g npm@11.21.2
+      - if: vars.NPM_PUBLISH == 'true'
+        run: npm install -g npm@11.21.2
 
       - run: npm ci
 
@@ -138,7 +153,11 @@ jobs:
       #
       # A prerelease publishes under the `next` dist-tag. Publishing it as `latest`
       # would push every `kit upgrade` onto an unstable version.
+      #
+      # Off until the package is on npm. Set the repository variable NPM_PUBLISH
+      # to `true` after the one-time setup in docs/RELEASING.md.
       - name: Publish to npm
+        if: vars.NPM_PUBLISH == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -164,7 +183,12 @@ jobs:
             exit 1
           fi
 
+      # GitHub only offers artifact attestations for a private repository on
+      # Enterprise Cloud. Kit's plan doesn't have them, so a release cut while
+      # the repository is private skips this step.
       - name: Attest the tarball
+        id: attest
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ./*.tgz
@@ -174,57 +198,92 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
+          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          ATTESTED: ${{ steps.attest.outcome == 'success' }}
         run: |
           version="$(node -p 'require("./package.json").version')"
           name="$(node -p 'require("./package.json").name')"
           tarball="$(ls ./*.tgz | head -1)"
           sha="$(sha256sum "$tarball" | cut -d' ' -f1)"
-          integrity="$(npm view "$name@$version" dist.integrity 2>/dev/null || true)"
-          [ -n "$integrity" ] || integrity="(not yet propagated)"
-
           prerelease_flag=""
           install_tag=""
           if [ "$version" != "${version%%-*}" ]; then
             prerelease_flag="--prerelease"
-            install_tag=" (prerelease, published under the next tag)"
+            install_tag=" (prerelease)"
           fi
 
-          cat > notes.md <<EOF
-          ## Install$install_tag
+          {
+            if [ "$NPM_PUBLISH" = "true" ]; then
+              integrity="$(npm view "$name@$version" dist.integrity 2>/dev/null || true)"
+              [ -n "$integrity" ] || integrity="(not yet propagated)"
+              if [ -n "$install_tag" ]; then
+                install_tag=" (prerelease, published under the next tag)"
+              fi
+              printf '## Install%s\n\n```\nnpm install -g %s@%s\n```\n\n' "$install_tag" "$name" "$version"
+              printf 'Already installed? Run `kit upgrade`.\n\n'
+              printf '## Verify this release\n\n'
+              printf 'npm provenance, which links the package to this workflow and commit:\n\n'
+              printf '```\nnpm audit signatures\n```\n\n'
+            else
+              integrity=""
+              printf '## Install%s\n\n' "$install_tag"
+              printf 'This exact version:\n\n```\nnpm install -g "github:%s#v%s"\n```\n\n' "$REPO" "$version"
+              if [ -z "$prerelease_flag" ]; then
+                printf 'Or the newest release, which `kit upgrade` keeps current:\n\n```\nnpm install -g "github:%s#stable"\n```\n\n' "$REPO"
+              fi
+              printf 'Already installed? Run `kit upgrade`.\n\n'
+              printf '## Verify this release\n\n'
+            fi
+            if [ "$ATTESTED" = "true" ]; then
+              printf 'The release tarball attestation:\n\n```\ngh attestation verify %s --repo %s\n```\n\n' "$(basename "$tarball")" "$REPO"
+            fi
+            printf '| | |\n|---|---|\n'
+            printf '| Commit | `%s` |\n' "$COMMIT"
+            printf '| Tarball SHA-256 | `%s` |\n' "$sha"
+            if [ -n "$integrity" ]; then
+              printf '| npm integrity | `%s` |\n' "$integrity"
+            fi
+            printf '\nBefore releasing, CI proved this tarball equals the source tree at that\n'
+            printf 'commit. The asset below is the same bytes.\n'
+          } > notes.md
 
-          \`\`\`
-          npm install -g $name@$version
-          \`\`\`
-
-          Already installed? Run \`kit upgrade\`.
-
-          ## Verify this release
-
-          npm provenance, which links the package to this workflow and commit:
-
-          \`\`\`
-          npm audit signatures
-          \`\`\`
-
-          The release tarball attestation:
-
-          \`\`\`
-          gh attestation verify $(basename "$tarball") --repo $REPO
-          \`\`\`
-
-          | | |
-          |---|---|
-          | Commit | \`$COMMIT\` |
-          | Tarball SHA-256 | \`$sha\` |
-          | npm integrity | \`$integrity\` |
-
-          Before publishing, CI proved this tarball equals the source tree at that
-          commit. The npm package, the attested artifact, and the asset below are
-          the same bytes.
-          EOF
-
+          # --generate-notes appends the merged pull requests since the last tag.
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \
+            --generate-notes \
             $prerelease_flag \
             "$tarball"
+
+      # GitHub installs use `npm install -g "github:<repo>#stable"`, and the
+      # update check reads the version on this branch. Moving it is what ships
+      # the release to them, so it comes last. A prerelease leaves it alone.
+      #
+      # The move is a fast-forward along main, so it never rewrites history. If
+      # GitHub refuses it, a maintainer can run the command the error prints.
+      - name: Move the stable branch to this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$version" != "${version%%-*}" ]; then
+            echo "Prerelease $version, so stable stays where it is."
+            exit 0
+          fi
+
+          if gh api "repos/$REPO/git/ref/heads/stable" --silent 2>/dev/null; then
+            moved="$(gh api -X PATCH "repos/$REPO/git/refs/heads/stable" -f sha="$COMMIT" -F force=false --silent 2>&1)" || {
+              echo "::error::Could not move stable to $COMMIT: $moved"
+              echo "::error::Move it by hand: git push origin $COMMIT:refs/heads/stable"
+              exit 1
+            }
+          else
+            moved="$(gh api "repos/$REPO/git/refs" -f ref=refs/heads/stable -f sha="$COMMIT" --silent 2>&1)" || {
+              echo "::error::Could not create stable at $COMMIT: $moved"
+              echo "::error::Create it by hand: git push origin $COMMIT:refs/heads/stable"
+              exit 1
+            }
+          fi
+          echo "stable now points at $GITHUB_REF_NAME ($COMMIT)." | tee -a "$GITHUB_STEP_SUMMARY"

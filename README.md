@@ -13,20 +13,28 @@ Requires Node.js 22+. Every method installs the same `kit` command.
 ### From GitHub
 
 ```
-npm install -g github:Kit/kit-cli
+npm install -g "github:Kit/kit-cli#stable"
 ```
 
-This installs the current `main`. To move to a newer `main`, run the same command
-again. `kit upgrade` cannot help until the package is on npm, and it says so.
+This installs the newest release, because the `stable` branch always points at
+it. Keep the quotes. Some zsh setups treat `#` as a pattern and fail without
+them.
+
+`kit upgrade` keeps it current. It reads the version on `stable` and runs the same
+install command when a newer release exists.
 
 To remove it, run `npm uninstall -g @kit/cli`. npm names the install after the
 package, not the GitHub repository.
 
-Pin to a commit or tag if you want a fixed version:
+To install one exact release, name its tag:
 
 ```
-npm install -g github:Kit/kit-cli#<commit-or-tag>
+npm install -g "github:Kit/kit-cli#v0.1.0"
 ```
+
+Without `#stable`, npm installs `main`, which holds changes that are not in a
+release yet. The [Releases page](https://github.com/Kit/kit-cli/releases) lists
+each release and its changes.
 
 ### From a clone, for development
 
@@ -582,7 +590,8 @@ upgrade --dry-run             Show the command that would run
 ```
 
 `kit upgrade` detects how the CLI was installed and delegates to that package
-manager. It never downloads or unpacks a release itself.
+manager. It never downloads or unpacks a release itself. Until the package is on
+npm, it installs the newest release from the `stable` branch on GitHub.
 
 The CLI also prints a one-line notice on stderr when a newer version exists. If
 you run the CLI from a git checkout, the notice tells you to run
@@ -594,7 +603,9 @@ message and the command to upgrade. It appears even when no newer version is
 cached.
 
 Both notices read cached data, so they never delay a command. A background
-request refreshes the cache at most once a day. Turn the check off with
+request refreshes the cache at most once a day. It asks the npm registry. Until
+the package is on npm, it reads `package.json` on the `stable` branch from GitHub
+instead. Turn the check off with
 `kit config set-update-check false`, or with `KIT_NO_UPDATE_CHECK=1`. It stays off
 whenever `CI` is set.
 
@@ -723,9 +734,10 @@ public issue for it.
   when the callback carries the `state` value that this login sent.
 - All IDs are validated before URL interpolation to prevent path traversal.
 - Auto-pagination is capped at 100 pages.
-- Releases publish only from a tagged commit, and only after a manual approval.
-- Published packages carry npm provenance. CI proves the tarball equals the
-  source before publishing. See [`docs/RELEASING.md`](docs/RELEASING.md).
+- Releases come only from a tagged commit, and only after a manual approval.
+- CI proves the release tarball equals the source before every release. Once the
+  package is on npm, it also carries npm provenance. See
+  [`docs/RELEASING.md`](docs/RELEASING.md).
 - `kit upgrade` delegates to your package manager. It never fetches and executes
   code on its own.
 

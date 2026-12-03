@@ -27,9 +27,14 @@ Don't include real API keys, OAuth tokens or subscriber data in a report.
 
 ## Supported versions
 
-Security fixes go into the latest version. To get it, run the command you
-installed with again, such as `npm install -g github:Kit/kit-cli`. Once Kit CLI
-is on npm, `kit upgrade` does this for you.
+Security fixes go into the latest release. Run `kit upgrade` to get it.
+
+A copy installed before the first release can't upgrade itself. Run this once to
+move it onto releases:
+
+```
+npm install -g "github:Kit/kit-cli#stable"
+```
 
 ## What happens next
 

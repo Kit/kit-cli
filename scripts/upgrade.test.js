@@ -20,6 +20,9 @@ import {
   NOT_FOUND,
   UNREACHABLE,
   DISABLED,
+  NPM,
+  GITHUB,
+  STABLE_BRANCH,
 } from '../src/update-check.js';
 import { detectInstaller, upgradeArgv, upgradeCommand } from '../src/commands/upgrade.js';
 import { detectInstaller as sharedDetectInstaller } from '../src/installer.js';
@@ -236,7 +239,7 @@ describe('cacheIsStale', () => {
 describe('refreshLatest', () => {
   test('reads the version and caches it', async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: '3.2.1' }) });
-    assert.deepEqual(await refreshLatest({ force: true }), { status: OK, version: '3.2.1' });
+    assert.deepEqual(await refreshLatest({ force: true }), { status: OK, version: '3.2.1', source: NPM });
     assert.equal(config.get('updateLatestVersion'), '3.2.1');
     assert.ok(config.get('updateCheckedAt') > 0);
   });
@@ -328,6 +331,79 @@ describe('refreshLatest', () => {
   });
 });
 
+// ── refreshLatest falls back to GitHub until the package is on npm ─────────
+
+describe('refreshLatest from GitHub', () => {
+  // Answers each request in order: npm first, then GitHub.
+  function respond(...replies) {
+    const urls = [];
+    const headers = [];
+    globalThis.fetch = async (u, opts = {}) => {
+      urls.push(String(u));
+      headers.push(opts.headers || {});
+      const r = replies[Math.min(urls.length - 1, replies.length - 1)];
+      return { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => r.body ?? {} };
+    };
+    return { urls, headers };
+  }
+
+  const npm404 = { status: 404 };
+  const stable = (version, name = PACKAGE_NAME) => ({ status: 200, body: { name, version } });
+
+  test('reads the version on the stable branch when npm has no package', async () => {
+    respond(npm404, stable('0.3.0'));
+    assert.deepEqual(await refreshLatest({ force: true }), { status: OK, version: '0.3.0', source: GITHUB });
+  });
+
+  test('caches the GitHub version, so the notice can use it', async () => {
+    respond(npm404, stable('0.3.0'));
+    await refreshLatest({ force: true });
+    assert.equal(config.get('updateLatestVersion'), '0.3.0');
+    assert.equal(config.get('updateLatestPackage'), PACKAGE_NAME);
+  });
+
+  test('asks for package.json on the stable branch of the repository', async () => {
+    const { urls } = respond(npm404, stable('0.3.0'));
+    await refreshLatest({ force: true });
+    assert.equal(urls[1], `https://raw.githubusercontent.com/${REPOSITORY}/${STABLE_BRANCH}/package.json`);
+  });
+
+  test('sends the same User-Agent to GitHub', async () => {
+    const { headers } = respond(npm404, stable('0.3.0'));
+    await refreshLatest({ force: true });
+    assert.match(headers[1]['User-Agent'], /^kit-cli\//);
+  });
+
+  test('does not ask GitHub when npm has the package', async () => {
+    const { urls } = respond({ status: 200, body: { version: '1.0.0' } });
+    const r = await refreshLatest({ force: true });
+    assert.equal(r.source, NPM);
+    assert.equal(urls.length, 1);
+  });
+
+  test('reports not-found when GitHub has no stable branch either', async () => {
+    respond(npm404, { status: 404 });
+    assert.equal((await refreshLatest({ force: true })).status, NOT_FOUND);
+  });
+
+  test('ignores a stable branch that holds another package', async () => {
+    respond(npm404, stable('9.0.0', 'some-other-package'));
+    const r = await refreshLatest({ force: true });
+    assert.equal(r.status, NOT_FOUND);
+    assert.equal(config.get('updateLatestVersion'), '');
+  });
+
+  test('reports unreachable when GitHub fails', async () => {
+    respond(npm404, { status: 500 });
+    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+  });
+
+  test('reports unreachable on a stable package.json with no version', async () => {
+    respond(npm404, { status: 200, body: { name: PACKAGE_NAME } });
+    assert.equal((await refreshLatest({ force: true })).status, UNREACHABLE);
+  });
+});
+
 // ── detectInstaller ────────────────────────────────────────────────────────
 
 describe('detectInstaller', () => {
@@ -385,12 +461,27 @@ describe('upgradeArgv', () => {
     assert.equal(upgradeArgv('source'), null);
   });
 
+  test('a GitHub release installs the stable branch', () => {
+    assert.deepEqual(upgradeArgv('npm', GITHUB), ['npm', 'install', '-g', `github:${REPOSITORY}#${STABLE_BRANCH}`]);
+  });
+
+  test('every manager but brew can install the stable branch', () => {
+    for (const m of ['npm', 'pnpm', 'yarn', 'bun']) {
+      const argv = upgradeArgv(m, GITHUB);
+      assert.ok(Array.isArray(argv), `no GitHub command for ${m}`);
+      assert.ok(argv.includes(`github:${REPOSITORY}#${STABLE_BRANCH}`), `${m} does not install the stable branch`);
+    }
+    assert.equal(upgradeArgv('brew', GITHUB), null);
+  });
+
   test('no command goes through a shell string', () => {
     // argv arrays reach execve directly. A string would invite quoting bugs.
-    for (const m of ['npm', 'pnpm', 'yarn', 'bun', 'brew']) {
-      for (const part of upgradeArgv(m)) {
-        assert.equal(typeof part, 'string');
-        assert.ok(!/[;&|`$]/.test(part), `shell metacharacter in ${m}: ${part}`);
+    for (const source of [NPM, GITHUB]) {
+      for (const m of ['npm', 'pnpm', 'yarn', 'bun', 'brew']) {
+        for (const part of upgradeArgv(m, source) ?? []) {
+          assert.equal(typeof part, 'string');
+          assert.ok(!/[;&|`$]/.test(part), `shell metacharacter in ${m}: ${part}`);
+        }
       }
     }
   });
@@ -424,16 +515,25 @@ describe('kit upgrade', () => {
     assert.match(res.err, /KIT_REGISTRY/);
   });
 
-  test('says the package is unpublished on a 404, not "unreachable"', async () => {
+  test('says there is no release yet when npm and GitHub both 404, not "unreachable"', async () => {
     const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 404 } });
     assert.equal(res.exitCode, 1);
-    assert.match(res.err, /is not published to npm yet/);
+    assert.match(res.err, /has no release on npm or GitHub yet/);
     assert.doesNotMatch(res.err, /Could not reach the registry/);
   });
 
-  test('points at the GitHub install when unpublished', async () => {
+  test('points at the GitHub install when there is no release', async () => {
     const res = await runCommand(upgradeCommand, ['--check'], { responses: { __status: 404 } });
     assert.match(res.err, new RegExp(`npm install -g github:${REPOSITORY}`));
+  });
+
+  test('--check finds a newer release on the stable branch when npm has none', async () => {
+    const res = await runCommand(upgradeCommand, ['--check'], {
+      responses: [{ __status: 404 }, { name: PACKAGE_NAME, version: '99.0.0' }],
+    });
+    assert.match(res.out, /Update available/);
+    assert.match(res.out, /99\.0\.0/);
+    assert.equal(res.exitCode, undefined);
   });
 
   test('is registered with --check and --dry-run', () => {

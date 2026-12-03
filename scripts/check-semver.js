@@ -6,11 +6,14 @@
  *
  * 1. The version is valid semver.
  * 2. The git tag matches package.json.
- * 3. The version is newer than what npm already serves.
+ * 3. The version is newer than the last release, on npm and in the git tags.
  * 4. A breaking change to the CLI surface carries a big enough bump.
  *
  * Check 4 is the only one that enforces the *semantic* part of semantic
  * versioning. The first three enforce the syntax and the ordering.
+ *
+ * Until the package is on npm, the git tags are the only record of earlier
+ * releases. Checks 3 and 4 read them, so the gate still works.
  *
  * Usage:
  *   node scripts/check-semver.js                 # local, checks the working tree
@@ -28,6 +31,7 @@ import {
   bumpType,
   requiredBumpForBreaking,
   bumpSatisfies,
+  newestVersion,
 } from '../src/semver.js';
 import { captureSurface, diffSurface, classifySurfaceDiff } from './cli-surface.js';
 
@@ -83,7 +87,7 @@ if (tag) {
   notes.push('No tag given, so the tag check was skipped.');
 }
 
-// ── 3. newer than what npm serves ──────────────────────────────────────────
+// ── 3. newer than the last release ─────────────────────────────────────────
 
 const published = (() => {
   const given = arg('--published');
@@ -100,19 +104,39 @@ const published = (() => {
   }
 })();
 
+// The earlier releases in git. The tag for this version is left out, because
+// the release workflow creates the tag before it runs this gate.
+const tags = (git('tag', '--list', 'v*') || '')
+  .split('\n')
+  .map((t) => t.trim())
+  .filter((t) => t && t !== `v${version}`);
+const newestTag = newestVersion(tags);
+const newestStableTag = newestVersion(tags, { stable: true });
+
 if (published) {
   if (!isNewer(version, published)) {
     fail(`Version ${version} is not newer than the published ${published}.`);
   } else {
     notes.push(`${version} is newer than the published ${published}.`);
   }
-} else {
-  notes.push('Nothing published yet, so the ordering check was skipped.');
+}
+
+if (newestTag) {
+  if (!isNewer(version, newestTag)) {
+    fail(`Version ${version} is not newer than the newest tag, v${newestTag}.`);
+  } else {
+    notes.push(`${version} is newer than the newest tag, v${newestTag}.`);
+  }
+}
+
+if (!published && !newestTag) {
+  notes.push('No earlier release on npm or in the git tags, so the ordering check was skipped.');
 }
 
 // ── 4. a breaking surface change needs a big enough bump ───────────────────
 
-const baseline = arg('--against') || published;
+// npm's latest version when there is one, or else the newest release tag.
+const baseline = arg('--against') || published || newestStableTag;
 
 if (!baseline) {
   notes.push('No baseline version, so the surface check was skipped.');
