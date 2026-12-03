@@ -183,7 +183,7 @@ export function broadcastsCommand() {
 
       const res = await post('/broadcasts', body);
       const bc = res.broadcast || res;
-      printSuccess(`Broadcast created: ${bc.id}`);
+      printSuccess(`Broadcast created: ${bc.id}`, opts);
       printDetail(bc, DETAIL_FIELDS, opts);
     })
   );
@@ -227,7 +227,7 @@ export function broadcastsCommand() {
 
       const res = await put(`/broadcasts/${safeId}`, body);
       const bc = res.broadcast || res;
-      printSuccess(`Broadcast ${id} updated.`);
+      printSuccess(`Broadcast ${id} updated.`, opts);
       printDetail(bc, DETAIL_FIELDS, opts);
     })
   );

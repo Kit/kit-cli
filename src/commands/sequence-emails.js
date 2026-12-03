@@ -166,7 +166,7 @@ export function sequenceEmailsCommand() {
       const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
       const res = await post(`/sequences/${safeSeqId}/emails`, buildEmailBody(opts));
       const email = res.email || res;
-      printSuccess(`Sequence email created: ${email.id}`);
+      printSuccess(`Sequence email created: ${email.id}`, opts);
       printDetail(email, DETAIL_FIELDS, opts);
     })
   );
@@ -195,7 +195,7 @@ export function sequenceEmailsCommand() {
       if (opts.allowContentLoss) body.allow_content_loss = true;
       const res = await put(`/sequences/${safeSeqId}/emails/${safeId}`, body);
       const email = res.email || res;
-      printSuccess(`Sequence email ${id} updated.`);
+      printSuccess(`Sequence email ${id} updated.`, opts);
       printDetail(email, DETAIL_FIELDS, opts);
     })
   );
