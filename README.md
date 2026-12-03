@@ -4,9 +4,10 @@ A fully featured CLI for the [Kit](https://kit.com) (ConvertKit) email marketing
 
 ## Install
 
-> **Not on npm yet.** The release pipeline is ready but nothing is published, so
-> install from GitHub for now. The version is `0.0.x` and the command surface may
-> still change. See [`docs/RELEASING.md`](docs/RELEASING.md).
+> **Releases are on GitHub.** Each one has a version tag and a
+> [GitHub Release](https://github.com/Kit/kit-cli/releases). The package isn't on
+> npm. Until 1.0.0, commands and flags may still change. See
+> [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Requires Node.js 22+. Every method installs the same `kit` command.
 
