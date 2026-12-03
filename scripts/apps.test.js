@@ -161,6 +161,19 @@ describe('apps get', () => {
     assert.match(res.out, /Line one \[31m\nLine two/);
     assert.match(res.out, /Short summary/);
   });
+
+  test('removes bidi overrides and zero-width characters, and flattens Unicode line separators', async () => {
+    const res = await run(['get', '1245', '--format', 'table'], {
+      app: {
+        ...APP_DETAIL,
+        name: 'Safe\u202eppA\u200b',
+        description: 'Line one\u2028Line two\u2066hidden\u2069',
+      },
+    });
+    assert.doesNotMatch(res.out, /[\u202e\u200b\u2028\u2066\u2069]/);
+    assert.match(res.out, /SafeppA/);
+    assert.match(res.out, /Line one Line twohidden/);
+  });
 });
 
 // ── wiring ───────────────────────────────────────────────────────────────

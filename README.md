@@ -299,9 +299,14 @@ account created. `--category` takes one or more categories, comma-separated,
 such as `e_commerce,scheduling`. `--query` searches the App Store and ranks
 results by relevance.
 
+To get the next or previous page, pass the same `--query` and `--category`
+with `--after` or `--before`. A cursor doesn't remember them. If you change
+them between pages, the API skips or repeats apps without an error.
+
 To install an app, open the Install URL from `get` in a browser. The API has no
 install call, so the CLI has no install command. The Install URL is empty when
-your account can't install the app.
+your account can't install the app. The app installs into the Kit account that
+is signed in to that browser, which may not be the account the CLI uses.
 
 #### broadcasts
 

@@ -33,19 +33,28 @@ const CATEGORIES = [
 
 // App names, summaries and descriptions are written by third-party
 // developers, so a terminal escape sequence in them could rewrite the screen.
-// Table and detail output replace control characters with a space. JSON
-// output stays raw.
+// Table and detail output replace control characters and Unicode line
+// separators with a space. They also remove invisible format characters, such
+// as bidi overrides and zero-width spaces, which can reorder or hide text.
+// JSON output stays raw.
+const FORMAT_CHARS = /\p{Cf}+/gu;
 
 /** One-line developer text: every control character becomes a space. */
 function cleanLine(text) {
   if (text === null || text === undefined) return text;
-  return String(text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+  return String(text)
+    .replace(FORMAT_CHARS, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+    .trim();
 }
 
 /** Multi-line developer text: like cleanLine, but tabs and newlines stay. */
 function cleanBlock(text) {
   if (text === null || text === undefined) return text;
-  return String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]+/g, ' ').trim();
+  return String(text)
+    .replace(FORMAT_CHARS, '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+    .trim();
 }
 
 const yesNo = (value) => (value === undefined || value === null ? null : value ? 'yes' : 'no');
@@ -99,7 +108,10 @@ export function appsCommand() {
     .addHelpText(
       'after',
       '\nTo install an app, open the Install URL from `kit apps get <id>` in a browser.\n' +
-        'The API has no install call.\n'
+        'It installs into the Kit account signed in to that browser, which may not be\n' +
+        'the account the CLI uses. The API has no install call.\n' +
+        '\nTo page through `kit apps list`, repeat the same --query and --category with\n' +
+        '--after or --before. A cursor does not remember them.\n'
     );
 
   // List apps

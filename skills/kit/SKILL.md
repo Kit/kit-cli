@@ -167,8 +167,8 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit purchases create --file <path>` — Record a purchase from JSON
 
 **Apps (Kit App Store):**
-- `kit apps list` — List App Store apps the account can see (filters: `-c/--category <a,b>`, `-q/--query <text>`, `--include-total-count`)
-- `kit apps get <id>` — Get an app's details, including its install URL. To install, give the user the install URL to open in a browser. There is no install command
+- `kit apps list` — List App Store apps the account can see (filters: `-c/--category <a,b>`, `-q/--query <text>`, `--include-total-count`). To page, pass the same `--query` and `--category` with `--after`/`--before`. Changing them between pages skips or repeats apps
+- `kit apps get <id>` — Get an app's details, including its install URL. To install, give the user the install URL to open in a browser. It installs into whichever Kit account is signed in to that browser, so tell the user to check that account first. There is no install command
 
 **Webhooks:**
 - `kit webhooks list` — List all webhooks
