@@ -146,6 +146,8 @@ export const COVERAGE = {
   'DELETE /v4/webhook_endpoints/{id}': 'webhooks delete',
   'POST /v4/webhook_endpoints/{id}/rotate_secret': 'webhooks rotate-secret',
   'POST /v4/webhook_endpoints/{id}/revoke_previous_secret': 'webhooks revoke-previous-secret',
+  'GET /v4/webhook_endpoints/{id}/deliveries': 'webhooks deliveries list',
+  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}': 'webhooks deliveries get',
 };
 
 /** Operations the CLI leaves alone on purpose, with the reason. */
@@ -168,8 +170,6 @@ export const NOT_EXPOSED = {
 export const PENDING = [
   'GET /v4/kit_fields',
   'PATCH /v4/subscribers/{subscriber_id}/kit_fields',
-  'GET /v4/webhook_endpoints/{id}/deliveries',
-  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
 ];
 
 /** Lists every operation key in a spec document, in the same shape as COVERAGE. */

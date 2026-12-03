@@ -1079,6 +1079,45 @@
         "--format"
       ]
     },
+    "webhooks deliveries": {
+      "arguments": [],
+      "options": []
+    },
+    "webhooks deliveries list": {
+      "arguments": [
+        {
+          "name": "webhookId",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--after",
+        "--before",
+        "--event-type",
+        "--format",
+        "--per-page",
+        "--status"
+      ]
+    },
+    "webhooks deliveries get": {
+      "arguments": [
+        {
+          "name": "webhookId",
+          "required": true,
+          "variadic": false
+        },
+        {
+          "name": "deliveryId",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--format",
+        "--include-payload"
+      ]
+    },
     "segments": {
       "arguments": [],
       "options": []

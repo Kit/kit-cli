@@ -480,11 +480,20 @@ update [options] <id>          --name, --url, --description, --status, --events
 delete [--force] <id>          Asks first
 rotate-secret [options] <id>   --force
 revoke-previous-secret [options] <id>   Asks first, --force skips
+deliveries list [options] <webhookId>   --status <pending|delivered|failed|retrying>, --event-type
+deliveries get [options] <webhookId> <deliveryId>   --include-payload
 ```
 
 `create` and `rotate-secret` are the only two responses that ever include the
 signing `secret` in plaintext — store it right away. `update --events`
 replaces the webhook's entire subscription list, not just the additions.
+
+`deliveries list` shows a webhook's delivery log, newest first. Kit keeps
+delivery history for 30 days. `deliveries get` shows one delivery and every
+attempt to send it: when it ran, the HTTP status code, how long it took, and
+the start of the response body (or the connection error). `--format json`
+returns each full response body. `--include-payload` adds the events that
+were sent.
 
 `rotate-secret` does not ask. Its `--force` tells the API to rotate even while a
 previous rotation's overlap window is open, which expires the older secret
