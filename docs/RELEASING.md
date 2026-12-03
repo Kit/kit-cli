@@ -7,10 +7,6 @@ Until then, install it from the GitHub repository with
 `npm install -g github:Kit/kit-cli`. npm uses the `name` in `package.json` for
 that install too, so `npm uninstall -g @kit/cli` removes it.
 
-Before the first publish, Kit must control the `@kit` scope on npm. Today it
-belongs to an unrelated account. The unscoped `kit-cli` belongs to another
-author, so it is not an option.
-
 The installed command is still `kit`, because `bin` names it separately from the
 package.
 
