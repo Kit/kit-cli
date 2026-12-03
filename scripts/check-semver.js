@@ -17,8 +17,8 @@
  * never the newest tag: Tag release creates a tag before anything is checked,
  * so a tag whose release failed would hide the change that failed it.
  *
- * On the github release channel the gate never asks npm. Kit doesn't own the
- * `@kit` scope there yet, and a stranger's version would skew both checks.
+ * On the github release channel the gate never asks npm, because releases on
+ * that channel don't go there.
  *
  * Usage:
  *   node scripts/check-semver.js                 # local, checks the working tree

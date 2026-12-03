@@ -144,9 +144,9 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           cache: npm
 
-      # `kit.releaseChannel` in package.json: `github` until Kit owns the `@kit`
-      # scope on npm, then `npm`. Read from the tagged commit, so the setting
-      # went through review like any other change.
+      # `kit.releaseChannel` in package.json: `github` while releases go only to
+      # GitHub, `npm` once they go to npm too. Read from the tagged commit, so
+      # the setting went through review like any other change.
       - name: Read the release channel
         id: channel
         run: |

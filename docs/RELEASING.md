@@ -96,11 +96,8 @@ releases, move `stable` with a GitHub App token that can write workflows.
 | `github` | Read `package.json` on `stable` | Asks nothing | Never asks npm | Doesn't publish to npm |
 | `npm` | Ask the npm registry | Asks npm | Compares with npm's version | Publishes to npm |
 
-On the `github` channel nothing asks npm about `@kit/cli`. Kit doesn't own the
-`@kit` scope on npm yet. Anyone who publishes `@kit/cli` there first could
-otherwise offer every install an "upgrade" to their package. They could also
-mark a version deprecated with their own text, which the CLI would print before
-every command.
+On the `github` channel nothing asks npm about `@kit/cli`. Releases go only to
+GitHub, so the CLI reads releases only from GitHub.
 
 Each installed copy reads the channel from its own `package.json`. A change to
 the channel reaches users with the release that carries it. Any value other than
@@ -186,7 +183,7 @@ it. It keeps its npm name because the npm trusted publishing setup names it.
 
 ### To publish to npm
 
-Do this once Kit owns the `@kit` scope on npm.
+Do this when we're ready to publish the package on npm.
 
 1. Create an npm granular access token with read and write access to the `@kit`
    scope.
