@@ -4,9 +4,10 @@ A fully featured CLI for the [Kit](https://kit.com) (ConvertKit) email marketing
 
 ## Install
 
-> **Not on npm yet.** The release pipeline is ready but nothing is published, so
-> install from GitHub for now. The version is `0.0.x` and the command surface may
-> still change. See [`docs/RELEASING.md`](docs/RELEASING.md).
+> **Releases are on GitHub.** Each one has a version tag and a
+> [GitHub Release](https://github.com/Kit/kit-cli/releases). The package isn't on
+> npm. Until 1.0.0, commands and flags may still change. See
+> [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Requires Node.js 22+. Every method installs the same `kit` command.
 
@@ -51,26 +52,26 @@ rather than trying to install over your checkout.
 
 Run `npm unlink -g @kit/cli` to undo it.
 
-### From npm, once published
-
-```
-npm install -g @kit/cli
-```
-
-Then `kit upgrade` keeps it current. It hands the work to whichever package
-manager installed the CLI, so npm keeps verifying the download.
-
 ### Verifying what you installed
 
-A GitHub install carries no attestation, because npm builds it from the git tree
-on your machine. Published releases do:
+A GitHub install has no attestation, because npm builds it from the git tree on
+your machine. Each GitHub Release also attaches the packed tarball, with an
+attestation that ties it to the release workflow and the tagged commit. To use
+it, download the tarball and verify it:
 
 ```
-npm audit signatures
+gh release download v0.1.0 --repo Kit/kit-cli --pattern '*.tgz'
+gh attestation verify kit-cli-0.1.0.tgz --repo Kit/kit-cli
 ```
 
-CI also proves the published tarball is byte-for-byte the source tree before it
-publishes. See [`docs/RELEASING.md`](docs/RELEASING.md).
+Then install that file:
+
+```
+npm install -g ./kit-cli-0.1.0.tgz
+```
+
+Before each release, CI checks that the tarball matches the source tree at the
+tagged commit, byte for byte. See [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Authentication
 
