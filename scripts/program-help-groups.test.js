@@ -59,6 +59,7 @@ const EXPECTED = {
     'custom-fields',
     'email-templates',
     'forms',
+    'kit-fields',
     'posts',
     'purchases',
     'segments',

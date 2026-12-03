@@ -1,6 +1,6 @@
 ---
 name: kit
-description: Manage your Kit (ConvertKit) email marketing account. Use this skill when the user wants to manage subscribers, tags, forms, sequences, sequence emails, broadcasts, posts, snippets, custom fields, purchases, webhooks, segments, email templates, or bulk operations via the Kit API. Examples - "list my subscribers", "create a broadcast", "tag a subscriber", "show my account", "check broadcast stats", "bulk import subscribers".
+description: Manage your Kit (ConvertKit) email marketing account. Use this skill when the user wants to manage subscribers, tags, forms, sequences, sequence emails, broadcasts, posts, snippets, custom fields, Kit Fields, purchases, webhooks, segments, email templates, or bulk operations via the Kit API. Examples - "list my subscribers", "create a broadcast", "tag a subscriber", "show my account", "check broadcast stats", "bulk import subscribers".
 argument-hint: "[action or question about your Kit account]"
 allowed-tools: Bash
 ---
@@ -103,6 +103,7 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit subscribers get <id>` — Get subscriber details
 - `kit subscribers create <email>` — Create/upsert subscriber (`-n/--first-name`, `--fields '{"key":"val"}'`)
 - `kit subscribers update <id>` — Update subscriber (`-e/--email`, `-n/--first-name`, `--fields`)
+- `kit subscribers update-kit-fields <id> --fields '{"age":34,"gender":"female"}'` — Set a subscriber's Kit Field values. Keys are names from `kit kit-fields list`. `null` removes a value set this way, not values from other sources
 - `kit subscribers unsubscribe <id>` — Unsubscribe a subscriber. Confirm first
 - `kit subscribers tags <id>` — List tags for a subscriber
 - `kit subscribers stats <id>` — Get engagement stats
@@ -160,6 +161,9 @@ Use the `kit` CLI to fulfill the user's request: `$ARGUMENTS`
 - `kit custom-fields create <label>` — Create a custom field
 - `kit custom-fields update <id> <label>` — Update a custom field label
 - `kit custom-fields delete <id>` — Delete a custom field and every subscriber's value for it. Confirm first
+
+**Kit Fields:**
+- `kit kit-fields list` — List the Kit Fields (Subscriber Signals data such as job title and demographics) with each one's data type and allowed values. Needs Subscriber Signals on a paid Pro plan. Other accounts get a 422
 
 **Purchases:**
 - `kit purchases list` — List all purchases

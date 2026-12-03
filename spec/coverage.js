@@ -73,6 +73,9 @@ export const COVERAGE = {
   'POST /v4/forms/{form_id}/subscribers': 'forms add-by-email',
   'POST /v4/forms/{form_id}/subscribers/{id}': 'forms add',
 
+  // ── Kit Fields ───────────────────────────────────────────────────────────
+  'GET /v4/kit_fields': 'kit-fields list',
+
   // ── Posts ────────────────────────────────────────────────────────────────
   'GET /v4/posts': 'posts list',
   'GET /v4/posts/{id}': 'posts get',
@@ -120,6 +123,7 @@ export const COVERAGE = {
   'PATCH /v4/subscribers/{subscriber_id}/location': 'subscribers location update',
   'DELETE /v4/subscribers/{subscriber_id}/location': 'subscribers location delete',
   'GET /v4/subscribers/{subscriber_id}/tags': 'subscribers tags',
+  'PATCH /v4/subscribers/{subscriber_id}/kit_fields': 'subscribers update-kit-fields',
 
   // ── Tags ─────────────────────────────────────────────────────────────────
   'GET /v4/tags': 'tags list',
@@ -164,8 +168,6 @@ export const NOT_EXPOSED = {
 export const PENDING = [
   'GET /v4/apps',
   'GET /v4/apps/{id}',
-  'GET /v4/kit_fields',
-  'PATCH /v4/subscribers/{subscriber_id}/kit_fields',
   'GET /v4/webhook_endpoints/{id}/deliveries',
   'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
 ];

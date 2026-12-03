@@ -9,6 +9,7 @@ import { formsCommand } from './commands/forms.js';
 import { sequencesCommand } from './commands/sequences.js';
 import { broadcastsCommand } from './commands/broadcasts.js';
 import { customFieldsCommand } from './commands/custom-fields.js';
+import { kitFieldsCommand } from './commands/kit-fields.js';
 import { purchasesCommand } from './commands/purchases.js';
 import { webhooksCommand } from './commands/webhooks.js';
 import { segmentsCommand } from './commands/segments.js';
@@ -77,6 +78,7 @@ export function buildProgram() {
   program.addCommand(customFieldsCommand());
   program.addCommand(emailTemplatesCommand());
   program.addCommand(formsCommand());
+  program.addCommand(kitFieldsCommand());
   program.addCommand(postsCommand());
   program.addCommand(purchasesCommand());
   program.addCommand(segmentsCommand());
