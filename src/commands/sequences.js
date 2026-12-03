@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import {
   get,
   post,
+  postWithStatus,
   put,
   del,
   validatePathSegment,
@@ -156,6 +157,14 @@ function buildExcludes(opts) {
   return excludes;
 }
 
+// Kit answers 201 when it adds the subscriber and 200 when the subscriber was
+// already in the sequence.
+function sequenceAddMessage(status, who, sequenceId) {
+  return status === 200
+    ? `Subscriber ${who} is already in sequence ${sequenceId}.`
+    : `Subscriber ${who} added to sequence ${sequenceId}.`;
+}
+
 export function sequencesCommand() {
   const cmd = new Command('sequences').description('Manage sequences');
 
@@ -268,8 +277,8 @@ export function sequencesCommand() {
       withErrorHandler(async (sequenceId, subscriberId) => {
         const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
         const safeSubId = validatePathSegment(subscriberId, 'subscriber ID');
-        await post(`/sequences/${safeSeqId}/subscribers/${safeSubId}`);
-        printSuccess(`Subscriber ${subscriberId} added to sequence ${sequenceId}.`);
+        const { status } = await postWithStatus(`/sequences/${safeSeqId}/subscribers/${safeSubId}`);
+        printSuccess(sequenceAddMessage(status, subscriberId, sequenceId));
       })
     );
 
@@ -280,8 +289,8 @@ export function sequencesCommand() {
     .action(
       withErrorHandler(async (sequenceId, email) => {
         const safeSeqId = validatePathSegment(sequenceId, 'sequence ID');
-        await post(`/sequences/${safeSeqId}/subscribers`, { email_address: email });
-        printSuccess(`Subscriber ${email} added to sequence ${sequenceId}.`);
+        const { status } = await postWithStatus(`/sequences/${safeSeqId}/subscribers`, { email_address: email });
+        printSuccess(sequenceAddMessage(status, email, sequenceId));
       })
     );
 
