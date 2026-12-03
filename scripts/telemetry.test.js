@@ -209,7 +209,7 @@ describe('trackCommand', () => {
 
   test('sends nothing when no write key is configured', async () => {
     let called = false;
-    delete process.env.KIT_SEGMENT_WRITE_KEY;
+    process.env.KIT_SEGMENT_WRITE_KEY = '';
     globalThis.fetch = async () => { called = true; return { ok: true, status: 200, json: async () => ({}) }; };
     _seq += 1;
     const { trackCommand, flushTelemetry } = await import(`../src/telemetry.js?t=${Date.now()}-${_seq}`);
