@@ -1,5 +1,5 @@
 ---
-name: kit
+name: kit-cli
 description: Manage your Kit (ConvertKit) email marketing account. Use this skill when the user wants to manage subscribers, tags, forms, sequences, sequence emails, broadcasts, posts, snippets, custom fields, Kit Fields, purchases, webhooks, segments, email templates, App Store apps, or bulk operations via the Kit API. Examples - "list my subscribers", "create a broadcast", "tag a subscriber", "show my account", "check broadcast stats", "bulk import subscribers".
 argument-hint: "[action or question about your Kit account]"
 allowed-tools: Bash

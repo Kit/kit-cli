@@ -266,7 +266,7 @@ kit init                      Set up authentication interactively
 kit login                     Authenticate via OAuth (PKCE)
 kit logout                    Clear stored OAuth tokens
 kit config show               Show all config and auth status
-kit setup-skill               Install the Claude Code /kit skill
+kit setup-skill               Install the Claude Code /kit-cli skill
 kit completion <shell>        Print a completion script (bash, zsh, fish)
 ```
 
@@ -662,12 +662,12 @@ command.
 kit setup-skill
 ```
 
-Installs the `/kit` skill to `~/.claude/skills/kit/`. Then in Claude Code:
+Installs the `/kit-cli` skill to `~/.claude/skills/kit-cli/`. Then in Claude Code:
 
 ```
-/kit list my subscribers
-/kit create a broadcast about our new product launch
-/kit tag subscriber jane@example.com with "vip"
+/kit-cli list my subscribers
+/kit-cli create a broadcast about our new product launch
+/kit-cli tag subscriber jane@example.com with "vip"
 ```
 
 ## Telemetry
