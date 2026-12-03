@@ -55,6 +55,7 @@ function sections(help) {
 const EXPECTED = {
   'Setup:': ['init', 'login', 'logout', 'account', 'config', 'setup-skill', 'completion'],
   'Resources:': [
+    'apps',
     'broadcasts',
     'custom-fields',
     'email-templates',

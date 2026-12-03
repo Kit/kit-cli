@@ -214,9 +214,9 @@ Completions cover command and subcommand names, plus flags — not argument valu
 
 ```
 Setup:        init, login, logout, account, config, setup-skill, completion
-Resources:    broadcasts, custom-fields, email-templates, forms, kit-fields,
-              posts, purchases, segments, sequences, snippets, subscribers,
-              tags, webhooks
+Resources:    apps, broadcasts, custom-fields, email-templates, forms,
+              kit-fields, posts, purchases, segments, sequences, snippets,
+              subscribers, tags, webhooks
 Advanced:     api, bulk
 Maintenance:  doctor, upgrade, help
 ```
@@ -286,6 +286,27 @@ account growth-stats [options]
 ```
 
 ### Resources
+
+#### apps
+
+```
+list [options]                --category, --query, --include-total-count
+get [options] <id>            Includes the install URL
+```
+
+`list` shows the Kit App Store apps your account can see, plus any app your
+account created. `--category` takes one or more categories, comma-separated,
+such as `e_commerce,scheduling`. `--query` searches the App Store and ranks
+results by relevance.
+
+To get the next or previous page, pass the same `--query` and `--category`
+with `--after` or `--before`. A cursor doesn't remember them. If you change
+them between pages, the API skips or repeats apps without an error.
+
+To install an app, open the Install URL from `get` in a browser. The API has no
+install call, so the CLI has no install command. The Install URL is empty when
+your account can't install the app. The app installs into the Kit account that
+is signed in to that browser, which may not be the account the CLI uses.
 
 #### broadcasts
 
@@ -480,11 +501,20 @@ update [options] <id>          --name, --url, --description, --status, --events
 delete [--force] <id>          Asks first
 rotate-secret [options] <id>   --force
 revoke-previous-secret [options] <id>   Asks first, --force skips
+deliveries list [options] <webhookId>   --status <pending|delivered|failed|retrying>, --event-type
+deliveries get [options] <webhookId> <deliveryId>   --include-payload
 ```
 
 `create` and `rotate-secret` are the only two responses that ever include the
 signing `secret` in plaintext — store it right away. `update --events`
 replaces the webhook's entire subscription list, not just the additions.
+
+`deliveries list` shows a webhook's delivery log, newest first. Kit keeps
+delivery history for 30 days. `deliveries get` shows one delivery and every
+attempt to send it: when it ran, the HTTP status code, how long it took, and
+the start of the response body (or the connection error). `--format json`
+returns each full response body. `--include-payload` adds the events that
+were sent.
 
 `rotate-secret` does not ask. Its `--force` tells the API to rotate even while a
 previous rotation's overlap window is open, which expires the older secret

@@ -785,6 +785,34 @@
         "--force"
       ]
     },
+    "apps": {
+      "arguments": [],
+      "options": []
+    },
+    "apps list": {
+      "arguments": [],
+      "options": [
+        "--after",
+        "--before",
+        "--category",
+        "--format",
+        "--include-total-count",
+        "--per-page",
+        "--query"
+      ]
+    },
+    "apps get": {
+      "arguments": [
+        {
+          "name": "id",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--format"
+      ]
+    },
     "broadcasts": {
       "arguments": [],
       "options": []
@@ -1072,6 +1100,45 @@
       "options": [
         "--force",
         "--format"
+      ]
+    },
+    "webhooks deliveries": {
+      "arguments": [],
+      "options": []
+    },
+    "webhooks deliveries list": {
+      "arguments": [
+        {
+          "name": "webhookId",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--after",
+        "--before",
+        "--event-type",
+        "--format",
+        "--per-page",
+        "--status"
+      ]
+    },
+    "webhooks deliveries get": {
+      "arguments": [
+        {
+          "name": "webhookId",
+          "required": true,
+          "variadic": false
+        },
+        {
+          "name": "deliveryId",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--format",
+        "--include-payload"
       ]
     },
     "segments": {

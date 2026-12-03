@@ -36,6 +36,10 @@ export const COVERAGE = {
   'GET /v4/account/email_stats': 'account email-stats',
   'GET /v4/account/growth_stats': 'account growth-stats',
 
+  // ── Apps ─────────────────────────────────────────────────────────────────
+  'GET /v4/apps': 'apps list',
+  'GET /v4/apps/{id}': 'apps get',
+
   // ── Broadcasts ───────────────────────────────────────────────────────────
   'GET /v4/broadcasts': 'broadcasts list',
   'POST /v4/broadcasts': 'broadcasts create',
@@ -146,6 +150,8 @@ export const COVERAGE = {
   'DELETE /v4/webhook_endpoints/{id}': 'webhooks delete',
   'POST /v4/webhook_endpoints/{id}/rotate_secret': 'webhooks rotate-secret',
   'POST /v4/webhook_endpoints/{id}/revoke_previous_secret': 'webhooks revoke-previous-secret',
+  'GET /v4/webhook_endpoints/{id}/deliveries': 'webhooks deliveries list',
+  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}': 'webhooks deliveries get',
 };
 
 /** Operations the CLI leaves alone on purpose, with the reason. */
@@ -165,12 +171,7 @@ export const NOT_EXPOSED = {
  * scripts/spec-pending.js edits this list one line per entry and keeps its
  * order: a new entry goes before the first entry that sorts after it.
  */
-export const PENDING = [
-  'GET /v4/apps',
-  'GET /v4/apps/{id}',
-  'GET /v4/webhook_endpoints/{id}/deliveries',
-  'GET /v4/webhook_endpoints/{id}/deliveries/{delivery_id}',
-];
+export const PENDING = [];
 
 /** Lists every operation key in a spec document, in the same shape as COVERAGE. */
 export function specOperations(spec) {
