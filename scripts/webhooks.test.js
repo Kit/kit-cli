@@ -429,6 +429,14 @@ describe('webhooks deliveries get', () => {
     assert.doesNotMatch(res.out, /\u001b\]0/);
   });
 
+  test('removes bidi overrides and zero-width characters from a response body', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], {
+      delivery: { ...DELIVERY, attempts: [{ ...ATTEMPTS[0], response_body: 'ok\u202edeliahc\u200b\u2028next' }] },
+    });
+    assert.doesNotMatch(res.out, /[\u202e\u200b\u2028]/);
+    assert.match(res.out, /okdeliahc next/);
+  });
+
   test('says so when there are no attempts yet', async () => {
     const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], {
       delivery: { ...DELIVERY, status: 'pending', attempt_count: 0, attempts: [] },

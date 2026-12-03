@@ -77,12 +77,17 @@ const PAYLOAD_COLUMNS = [
 
 /**
  * One line of a response body for the table. The body comes from the
- * receiving server, so control characters (newlines, ANSI escapes) become
- * spaces before it reaches the terminal.
+ * receiving server, so control characters (newlines, ANSI escapes) and
+ * Unicode line separators become spaces before it reaches the terminal.
+ * Invisible format characters, such as bidi overrides and zero-width spaces,
+ * are removed, because they can reorder or hide text.
  */
 function preview(text) {
   if (text === null || text === undefined || text === '') return null;
-  const line = String(text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+  const line = String(text)
+    .replace(/\p{Cf}+/gu, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+    .trim();
   return line.length > RESPONSE_PREVIEW_LENGTH ? `${line.slice(0, RESPONSE_PREVIEW_LENGTH)}...` : line;
 }
 
