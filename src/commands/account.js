@@ -296,22 +296,22 @@ export function configCommand() {
 
 export function setupSkillCommand() {
   const cmd = new Command('setup-skill')
-    .description('Install the Claude Code /kit skill')
-    .addHelpText('after', '\nInstalls to ~/.claude/skills/kit/\n');
+    .description('Install the Claude Code /kit-cli skill')
+    .addHelpText('after', '\nInstalls to ~/.claude/skills/kit-cli/\n');
 
   cmd.action(
     withErrorHandler(async () => {
-      const src = join(__dirname, '..', '..', 'skills', 'kit');
-      const dest = join(homedir(), '.claude', 'skills', 'kit');
+      const src = join(__dirname, '..', '..', 'skills', 'kit-cli');
+      const dest = join(homedir(), '.claude', 'skills', 'kit-cli');
 
       if (!existsSync(join(src, 'SKILL.md'))) {
-        throw new Error('Skill source not found. Ensure the skills/kit/ directory exists in the kit-cli package.');
+        throw new Error('Skill source not found. Ensure the skills/kit-cli/ directory exists in the kit-cli package.');
       }
 
       mkdirSync(dest, { recursive: true });
       cpSync(src, dest, { recursive: true });
       printSuccess(`Claude Code skill installed to ${dest}`);
-      console.log(chalk.dim('You can now use /kit in Claude Code to manage your Kit account.'));
+      console.log(chalk.dim('You can now use /kit-cli in Claude Code to manage your Kit account.'));
     })
   );
 
