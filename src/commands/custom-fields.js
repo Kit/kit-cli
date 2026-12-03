@@ -29,7 +29,7 @@ export function customFieldsCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get('/custom_fields', query);
       formatOutput(res.custom_fields, CF_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

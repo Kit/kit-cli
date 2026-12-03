@@ -128,7 +128,7 @@ export function sequenceEmailsCommand() {
         };
         const res = await get(`/sequences/${safeSeqId}/emails`, query);
         formatOutput(res.emails, EMAIL_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 

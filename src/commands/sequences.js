@@ -175,7 +175,7 @@ export function sequencesCommand() {
         };
         const res = await get('/sequences', query);
         formatOutput(res.sequences, SEQ_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -256,7 +256,7 @@ export function sequencesCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get(`/sequences/${safeId}/subscribers`, query);
       formatOutput(res.subscribers, SUB_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

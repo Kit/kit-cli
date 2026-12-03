@@ -60,7 +60,7 @@ export function postsCommand() {
         };
         const res = await get('/posts', query);
         formatOutput(res.posts, POST_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 

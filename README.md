@@ -604,6 +604,10 @@ whenever `CI` is set.
 --before <cursor>           previous page cursor
 ```
 
+When there's another page, a list command prints a `Pagination:` line with the
+`--after` or `--before` cursor to use. With `--format json`, that line goes to
+stderr, so stdout stays one JSON document you can pipe to `jq`.
+
 Run `kit <command> --help` for full flag details on any command.
 
 ## Rate limits and retries

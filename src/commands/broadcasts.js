@@ -129,7 +129,7 @@ export function broadcastsCommand() {
         };
         const res = await get('/broadcasts', query);
         formatOutput(res.broadcasts, BROADCAST_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -275,7 +275,7 @@ export function broadcastsCommand() {
         };
         const res = await get('/broadcasts/stats', query);
         formatOutput(res.broadcasts, STATS_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -290,7 +290,7 @@ export function broadcastsCommand() {
       const res = await get(`/broadcasts/${safeId}/clicks`);
       const data = res.broadcast || res;
       formatOutput(data.clicks, CLICK_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

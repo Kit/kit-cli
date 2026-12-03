@@ -26,7 +26,7 @@ export function segmentsCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get('/segments', query);
       formatOutput(res.segments, SEG_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

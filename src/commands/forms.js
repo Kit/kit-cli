@@ -48,7 +48,7 @@ export function formsCommand() {
         };
         const res = await get('/forms', query);
         formatOutput(res.forms, FORM_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -70,7 +70,7 @@ export function formsCommand() {
       };
       const res = await get(`/forms/${safeId}/subscribers`, query);
       formatOutput(res.subscribers, SUB_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

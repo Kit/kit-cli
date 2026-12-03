@@ -83,7 +83,7 @@ export function snippetsCommand() {
         };
         const res = await get('/snippets', query);
         formatOutput(res.snippets, SNIPPET_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
