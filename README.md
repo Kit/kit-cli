@@ -54,15 +54,24 @@ Run `npm unlink -g @kit/cli` to undo it.
 
 ### Verifying what you installed
 
-A GitHub install carries no attestation, because npm builds it from the git tree
-on your machine. Published releases do:
+A GitHub install has no attestation, because npm builds it from the git tree on
+your machine. Each GitHub Release also attaches the packed tarball, with an
+attestation that ties it to the release workflow and the tagged commit. To use
+it, download the tarball and verify it:
 
 ```
-npm audit signatures
+gh release download v0.1.0 --repo Kit/kit-cli --pattern '*.tgz'
+gh attestation verify kit-cli-0.1.0.tgz --repo Kit/kit-cli
 ```
 
-CI also proves the published tarball is byte-for-byte the source tree before it
-publishes. See [`docs/RELEASING.md`](docs/RELEASING.md).
+Then install that file:
+
+```
+npm install -g ./kit-cli-0.1.0.tgz
+```
+
+Before each release, CI checks that the tarball matches the source tree at the
+tagged commit, byte for byte. See [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Authentication
 
