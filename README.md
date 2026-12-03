@@ -19,6 +19,9 @@ npm install -g github:Kit/kit-cli
 This installs the current `main`. To move to a newer `main`, run the same command
 again. `kit upgrade` cannot help until the package is on npm, and it says so.
 
+To remove it, run `npm uninstall -g @kit/cli`. npm names the install after the
+package, not the GitHub repository.
+
 Pin to a commit or tag if you want a fixed version:
 
 ```
@@ -38,12 +41,12 @@ npm link
 with no reinstall. `kit upgrade` detects this and tells you to use `git pull`
 rather than trying to install over your checkout.
 
-Run `npm unlink -g @convertkit/cli` to undo it.
+Run `npm unlink -g @kit/cli` to undo it.
 
 ### From npm, once published
 
 ```
-npm install -g @convertkit/cli
+npm install -g @kit/cli
 ```
 
 Then `kit upgrade` keeps it current. It hands the work to whichever package

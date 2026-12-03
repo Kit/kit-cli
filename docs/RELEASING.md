@@ -2,9 +2,14 @@
 
 ## The package name
 
-The package publishes as `@convertkit/cli`, in Kit's `convertkit` npm
-organization. The `@kit` scope on npm belongs to an unrelated account, and the
-unscoped `kit-cli` belongs to another author, so neither name is available.
+The package name is `@kit/cli`, and it will publish to npm under that name.
+Until then, install it from the GitHub repository with
+`npm install -g github:Kit/kit-cli`. npm uses the `name` in `package.json` for
+that install too, so `npm uninstall -g @kit/cli` removes it.
+
+Before the first publish, Kit must control the `@kit` scope on npm. Today it
+belongs to an unrelated account. The unscoped `kit-cli` belongs to another
+author, so it is not an option.
 
 The installed command is still `kit`, because `bin` names it separately from the
 package.
@@ -58,10 +63,10 @@ its own cannot ship anything.
    reviewers on a private repository, so add the reviewer as soon as the
    repository is public, and before step 2.
 2. For the first publish, create an npm granular access token with read and
-   write access to the `@convertkit` scope. Store it in the `npm-publish`
+   write access to the `@kit` scope. Store it in the `npm-publish`
    environment as the `NPM_TOKEN` secret. npm only lets you set up trusted
    publishing for a package that already exists.
-3. After the first publish, set up npm trusted publishing for `@convertkit/cli`
+3. After the first publish, set up npm trusted publishing for `@kit/cli`
    on npmjs.com: repository `Kit/kit-cli`, workflow `release.yml`, environment
    `npm-publish`. Then delete the `NPM_TOKEN` secret and revoke the token. From
    then on the workflow publishes with its OIDC token, which needs npm 11.5.1 or
@@ -215,13 +220,13 @@ prints your message when someone installs a deprecated version.
 2. Deprecate every affected version with a semver range that excludes the fix:
 
    ```
-   npm deprecate @convertkit/cli@"<1.0.2" "Security fix in 1.0.2."
+   npm deprecate @kit/cli@"<1.0.2" "Security fix in 1.0.2."
    ```
 
 3. Check the result:
 
    ```
-   npm view @convertkit/cli@1.0.1 deprecated
+   npm view @kit/cli@1.0.1 deprecated
    ```
 
 Write the message for the person who sees it. Say what is wrong and which
@@ -236,7 +241,7 @@ Users who turned the update check off, or who run in CI, do not see it.
 To remove a deprecation, pass an empty message:
 
 ```
-npm deprecate @convertkit/cli@"<1.0.2" ""
+npm deprecate @kit/cli@"<1.0.2" ""
 ```
 
 ## Update notices in the CLI
