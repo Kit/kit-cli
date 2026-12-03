@@ -52,15 +52,6 @@ rather than trying to install over your checkout.
 
 Run `npm unlink -g @kit/cli` to undo it.
 
-### From npm, once published
-
-```
-npm install -g @kit/cli
-```
-
-Then `kit upgrade` keeps it current. It hands the work to whichever package
-manager installed the CLI, so npm keeps verifying the download.
-
 ### Verifying what you installed
 
 A GitHub install carries no attestation, because npm builds it from the git tree
