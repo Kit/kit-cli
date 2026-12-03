@@ -37,6 +37,73 @@ const DETAIL_FIELDS = [
   { label: 'Secret', accessor: (d) => d.secret },
 ];
 
+const DELIVERY_STATUSES = ['pending', 'delivered', 'failed', 'retrying'];
+
+const DELIVERY_COLUMNS = [
+  { header: 'ID', accessor: (d) => d.id },
+  { header: 'Event Type', accessor: (d) => d.event_type },
+  { header: 'Status', accessor: (d) => d.status },
+  { header: 'Attempts', accessor: (d) => d.attempt_count },
+  { header: 'Created', accessor: (d) => d.created_at },
+  { header: 'Completed', accessor: (d) => d.completed_at },
+];
+
+const DELIVERY_FIELDS = [
+  { label: 'ID', accessor: (d) => d.id },
+  { label: 'Event Type', accessor: (d) => d.event_type },
+  { label: 'Status', accessor: (d) => d.status },
+  { label: 'Attempt Count', accessor: (d) => d.attempt_count },
+  { label: 'Created At', accessor: (d) => d.created_at },
+  { label: 'Completed At', accessor: (d) => d.completed_at },
+];
+
+// How much of each response body the attempts table shows. JSON output keeps
+// the whole body.
+const RESPONSE_PREVIEW_LENGTH = 80;
+
+const ATTEMPT_COLUMNS = [
+  { header: '#', accessor: (a) => a.attempt_number },
+  { header: 'Attempted At', accessor: (a) => a.attempted_at },
+  { header: 'HTTP Status', accessor: (a) => a.status_code },
+  { header: 'Duration', accessor: (a) => (a.duration_ms == null ? null : `${a.duration_ms} ms`) },
+  { header: 'Response', accessor: (a) => preview(a.response_body) ?? preview(a.error_message) },
+];
+
+const PAYLOAD_COLUMNS = [
+  { header: 'Event ID', accessor: (e) => e.id },
+  { header: 'Type', accessor: (e) => e.type },
+  { header: 'Created', accessor: (e) => e.created },
+];
+
+/**
+ * One line of a response body for the table. The body comes from the
+ * receiving server, so control characters (newlines, ANSI escapes) become
+ * spaces before it reaches the terminal.
+ */
+function preview(text) {
+  if (text === null || text === undefined || text === '') return null;
+  const line = String(text).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+  return line.length > RESPONSE_PREVIEW_LENGTH ? `${line.slice(0, RESPONSE_PREVIEW_LENGTH)}...` : line;
+}
+
+function printDeliveryDetail(delivery, opts) {
+  printDetail(delivery, DELIVERY_FIELDS, opts);
+  if ((opts.format || 'table') === 'json') return;
+
+  console.log(chalk.cyan('\nAttempts'));
+  if (!delivery.attempts?.length) {
+    console.log(chalk.dim('No attempts yet.'));
+  } else {
+    formatOutput(delivery.attempts, ATTEMPT_COLUMNS, opts);
+  }
+
+  if (delivery.payload) {
+    console.log(chalk.cyan('\nPayload'));
+    formatOutput(delivery.payload, PAYLOAD_COLUMNS, opts);
+    console.log(chalk.dim('Use --format json to see each event\'s data.'));
+  }
+}
+
 function assertValidUrl(url) {
   try {
     new URL(url);
@@ -206,6 +273,59 @@ export function webhooksCommand() {
       printDetail(webhook, DETAIL_FIELDS, opts);
     })
   );
+
+  cmd.addCommand(deliveriesCommand());
+
+  return cmd;
+}
+
+/** `kit webhooks deliveries ...`: the delivery log for one webhook. */
+function deliveriesCommand() {
+  const cmd = new Command('deliveries')
+    .description("Inspect a webhook's deliveries")
+    .addHelpText('after', '\nKit keeps delivery history for 30 days.\n');
+
+  // List deliveries
+  const list = cmd.command('list <webhookId>').description('List the deliveries for a webhook, newest first');
+  addFormatOption(list);
+  addPaginationOptions(list);
+  list
+    .option('-s, --status <status>', `filter by status (${DELIVERY_STATUSES.join(', ')})`)
+    .option('--event-type <type>', 'filter by event type, e.g. subscriber.activated')
+    .action(
+      withErrorHandler(async (webhookId, opts) => {
+        const safeId = validatePathSegment(webhookId, 'webhook ID');
+        if (opts.status) validateEnum(opts.status, DELIVERY_STATUSES, 'status');
+        const query = {
+          per_page: opts.perPage,
+          after: opts.after,
+          before: opts.before,
+          status: opts.status,
+          event_type: opts.eventType,
+        };
+        const res = await get(`/webhook_endpoints/${safeId}/deliveries`, query);
+        formatOutput(res.deliveries, DELIVERY_COLUMNS, opts);
+        printPagination(res.pagination);
+      })
+    );
+
+  // Get delivery
+  const show = cmd
+    .command('get <webhookId> <deliveryId>')
+    .description('Get one delivery with its full attempt history');
+  addFormatOption(show);
+  show
+    .option('--include-payload', 'include the events that were sent')
+    .action(
+      withErrorHandler(async (webhookId, deliveryId, opts) => {
+        const safeId = validatePathSegment(webhookId, 'webhook ID');
+        const safeDeliveryId = validatePathSegment(deliveryId, 'delivery ID');
+        const res = await get(`/webhook_endpoints/${safeId}/deliveries/${safeDeliveryId}`, {
+          include_payload: opts.includePayload ? 'true' : undefined,
+        });
+        printDeliveryDetail(res.delivery || res, opts);
+      })
+    );
 
   return cmd;
 }

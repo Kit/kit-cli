@@ -2,9 +2,10 @@
  * Tests for src/commands/webhooks.js
  *
  * Covers the current-generation /webhook_endpoints resource, exposed as
- * `kit webhooks`: list, get, create, update, delete, rotate-secret, and
- * revoke-previous-secret. The legacy /webhooks resource is intentionally
- * not exposed (see spec/coverage.js).
+ * `kit webhooks`: list, get, create, update, delete, rotate-secret,
+ * revoke-previous-secret, and the delivery log from issues #75 and #76
+ * (deliveries list, deliveries get). The legacy /webhooks resource is
+ * intentionally not exposed (see spec/coverage.js).
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -249,6 +250,212 @@ describe('webhooks revoke-previous-secret', () => {
   });
 });
 
+// ── deliveries list ──────────────────────────────────────────────────────
+
+const DELIVERY = {
+  id: 4,
+  event_type: 'subscriber.activated',
+  status: 'delivered',
+  attempt_count: 2,
+  created_at: '2023-02-17T11:43:55Z',
+  completed_at: '2023-02-17T11:44:10Z',
+};
+
+const ATTEMPTS = [
+  {
+    id: 1,
+    attempt_number: 2,
+    status_code: 200,
+    error_message: null,
+    response_body: 'ok',
+    duration_ms: 150,
+    attempted_at: '2023-02-17T11:44:10Z',
+  },
+  {
+    id: 2,
+    attempt_number: 1,
+    status_code: null,
+    error_message: 'Connection refused',
+    response_body: null,
+    duration_ms: null,
+    attempted_at: '2023-02-17T11:43:55Z',
+  },
+];
+
+const PAYLOAD = [
+  {
+    id: '9b2f6a3e-4c1d-4e8a-9f0b-1a2b3c4d5e6f',
+    data: { subscriber: { id: 123, email_address: 'alice@example.com' } },
+    type: 'subscriber.activated',
+    created: '2026-01-01T00:00:00Z',
+  },
+];
+
+describe('webhooks deliveries list', () => {
+  const page = { deliveries: [DELIVERY], pagination: { has_next_page: false, has_previous_page: false } };
+
+  test('GETs /webhook_endpoints/{id}/deliveries', async () => {
+    const res = await run(['deliveries', 'list', '13'], page);
+    const call = onlyCall(res);
+    assert.equal(call.method, 'GET');
+    assert.equal(call.path, '/v4/webhook_endpoints/13/deliveries');
+  });
+
+  test('forwards the status and event type filters', async () => {
+    const res = await run(
+      ['deliveries', 'list', '13', '--status', 'failed', '--event-type', 'subscriber.activated'],
+      page
+    );
+    const { query } = onlyCall(res);
+    assert.equal(query.status, 'failed');
+    assert.equal(query.event_type, 'subscriber.activated');
+  });
+
+  test('forwards the pagination flags', async () => {
+    const res = await run(
+      ['deliveries', 'list', '13', '--per-page', '50', '--after', 'WzFd', '--before', 'WzNd'],
+      page
+    );
+    const { query } = onlyCall(res);
+    assert.equal(query.per_page, '50');
+    assert.equal(query.after, 'WzFd');
+    assert.equal(query.before, 'WzNd');
+  });
+
+  test('accepts every documented status', async () => {
+    for (const status of ['pending', 'delivered', 'failed', 'retrying']) {
+      const res = await run(['deliveries', 'list', '13', '--status', status], page);
+      assert.equal(onlyCall(res).query.status, status);
+    }
+  });
+
+  test('rejects an unknown status', async () => {
+    const res = await run(['deliveries', 'list', '13', '--status', 'bounced'], page);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
+  test('rejects a path-traversing webhook ID', async () => {
+    const res = await run(['deliveries', 'list', '../account'], page);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
+  test('prints a row per delivery', async () => {
+    const res = await run(['deliveries', 'list', '13', '--format', 'table'], page);
+    assert.match(res.out, /subscriber\.activated/);
+    assert.match(res.out, /delivered/);
+  });
+
+  test('prints the next-page cursor', async () => {
+    const res = await run(['deliveries', 'list', '13', '--format', 'table'], {
+      deliveries: [DELIVERY],
+      pagination: { has_next_page: true, end_cursor: 'WzFd' },
+    });
+    assert.match(res.out, /--after WzFd/);
+  });
+
+  test('--format json prints the deliveries array', async () => {
+    const res = await run(['deliveries', 'list', '13', '--format', 'json'], page);
+    assert.deepEqual(JSON.parse(res.out), [DELIVERY]);
+  });
+});
+
+// ── deliveries get ───────────────────────────────────────────────────────
+
+describe('webhooks deliveries get', () => {
+  const one = { delivery: { ...DELIVERY, attempts: ATTEMPTS } };
+
+  test('GETs /webhook_endpoints/{id}/deliveries/{delivery_id}', async () => {
+    const res = await run(['deliveries', 'get', '13', '4'], one);
+    const call = onlyCall(res);
+    assert.equal(call.method, 'GET');
+    assert.equal(call.path, '/v4/webhook_endpoints/13/deliveries/4');
+  });
+
+  test('leaves out include_payload by default', async () => {
+    const res = await run(['deliveries', 'get', '13', '4'], one);
+    assert.equal(onlyCall(res).query.include_payload, undefined);
+  });
+
+  test('sends include_payload=true with --include-payload', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--include-payload'], {
+      delivery: { ...DELIVERY, attempts: ATTEMPTS, payload: PAYLOAD },
+    });
+    assert.equal(onlyCall(res).query.include_payload, 'true');
+  });
+
+  test('rejects a path-traversing webhook ID', async () => {
+    const res = await run(['deliveries', 'get', '../account', '4'], one);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
+  test('rejects a path-traversing delivery ID', async () => {
+    const res = await run(['deliveries', 'get', '13', '4?include_payload=true'], one);
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+  });
+
+  test('prints each attempt with its time, status code, and response', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], one);
+    assert.match(res.out, /Attempts/);
+    assert.match(res.out, /2023-02-17T11:44:10Z/);
+    assert.match(res.out, /200/);
+    assert.match(res.out, /150 ms/);
+    assert.match(res.out, /\bok\b/);
+  });
+
+  test('shows the error message for an attempt that never got a response', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], one);
+    assert.match(res.out, /Connection refused/);
+  });
+
+  test('trims a long response body to one line', async () => {
+    const body = `<html>\n<body>${'x'.repeat(500)}</body>\n</html>`;
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], {
+      delivery: { ...DELIVERY, attempts: [{ ...ATTEMPTS[0], status_code: 500, response_body: body }] },
+    });
+    assert.match(res.out, /<html> <body>x+\.\.\./);
+    assert.doesNotMatch(res.out, /x{100}/);
+    assert.doesNotMatch(res.out, /<\/html>/);
+  });
+
+  test('strips terminal escape codes from a response body', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], {
+      delivery: { ...DELIVERY, attempts: [{ ...ATTEMPTS[0], response_body: 'ok\u001b]0;pwned\u0007' }] },
+    });
+    assert.doesNotMatch(res.out, /\u0007/);
+    assert.doesNotMatch(res.out, /\u001b\]0/);
+  });
+
+  test('says so when there are no attempts yet', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--format', 'table'], {
+      delivery: { ...DELIVERY, status: 'pending', attempt_count: 0, attempts: [] },
+    });
+    assert.match(res.out, /No attempts yet/);
+  });
+
+  test('lists the payload events with --include-payload', async () => {
+    const res = await run(['deliveries', 'get', '13', '4', '--include-payload', '--format', 'table'], {
+      delivery: { ...DELIVERY, attempts: ATTEMPTS, payload: PAYLOAD },
+    });
+    assert.match(res.out, /Payload/);
+    assert.match(res.out, /9b2f6a3e-4c1d-4e8a-9f0b-1a2b3c4d5e6f/);
+  });
+
+  test('--format json prints the whole delivery, untrimmed', async () => {
+    const long = 'y'.repeat(500);
+    const delivery = {
+      ...DELIVERY,
+      attempts: [{ ...ATTEMPTS[0], response_body: long }],
+      payload: PAYLOAD,
+    };
+    const res = await run(['deliveries', 'get', '13', '4', '--include-payload', '--format', 'json'], { delivery });
+    assert.deepEqual(JSON.parse(res.out), delivery);
+  });
+});
+
 // ── wiring ───────────────────────────────────────────────────────────────
 
 describe('webhooks command wiring', () => {
@@ -265,6 +472,27 @@ describe('webhooks command wiring', () => {
     ]) {
       assert.ok(findSubcommand(cmd, name), `missing subcommand: ${name}`);
     }
+  });
+
+  test('deliveries exposes list and get', () => {
+    const deliveries = findSubcommand(webhooksCommand(), 'deliveries');
+    assert.ok(deliveries, 'missing subcommand: deliveries');
+    assert.ok(findSubcommand(deliveries, 'list'));
+    assert.ok(findSubcommand(deliveries, 'get'));
+  });
+
+  test('deliveries list exposes every documented query parameter', () => {
+    const deliveries = findSubcommand(webhooksCommand(), 'deliveries');
+    const flags = optionFlags(findSubcommand(deliveries, 'list'));
+    for (const flag of ['--status', '--event-type', '--per-page', '--after', '--before']) {
+      assert.ok(flags.includes(flag), `missing flag: ${flag}`);
+    }
+  });
+
+  test('deliveries get exposes --include-payload', () => {
+    const deliveries = findSubcommand(webhooksCommand(), 'deliveries');
+    const flags = optionFlags(findSubcommand(deliveries, 'get'));
+    assert.ok(flags.includes('--include-payload'));
   });
 
   test('list exposes the status filter', () => {
