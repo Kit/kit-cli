@@ -1,19 +1,24 @@
 /**
- * Plain, committed defaults for two third-party identifiers that are meant
- * to be embedded in a shipped client — a Segment write key and a Sentry
- * DSN carry the same public trust model as a Stripe publishable key, not a
- * secret.
+ * Kit's Segment write key and Sentry DSN, committed as plain defaults. Both
+ * are identifiers meant to be embedded in a shipped client, with the same
+ * public trust model as a Stripe publishable key: anyone can read them, and
+ * they can only send data. The Segment source routes to Mixpanel only.
  *
  * There's no publish-time injection step here on purpose: docs/RELEASING.md
  * guarantees no build step and no generated files, so the published tarball
- * stays byte-for-byte the checked-in source. Both default to empty, which
- * leaves telemetry and error reporting off (see telemetryAllowed() in
- * telemetry.js). Turning them on for a real release is a one-line, plain,
- * reviewable edit to the literal default below — set the env var instead
- * for local testing without touching source.
+ * stays byte-for-byte the checked-in source.
+ *
+ * Nothing is sent until the user opts in (see telemetryAllowed() in
+ * telemetry-consent.js). KIT_SEGMENT_WRITE_KEY and KIT_SENTRY_DSN override
+ * the defaults, and setting either to an empty string turns that destination
+ * off. The test suite runs with both empty (see scripts/block-network.js).
  */
-export const SEGMENT_WRITE_KEY = (process.env.KIT_SEGMENT_WRITE_KEY || '').trim();
-export const SENTRY_DSN = (process.env.KIT_SENTRY_DSN || '').trim();
+export const DEFAULT_SEGMENT_WRITE_KEY = 'yxEpJGuyzkLj2AYKkT0yhlO7NvtHV7DU';
+export const DEFAULT_SENTRY_DSN =
+  'https://10a9c1085db0851299ede63fdbb3056f@o4508813230211072.ingest.us.sentry.io/4512419685466112';
+
+export const SEGMENT_WRITE_KEY = (process.env.KIT_SEGMENT_WRITE_KEY ?? DEFAULT_SEGMENT_WRITE_KEY).trim();
+export const SENTRY_DSN = (process.env.KIT_SENTRY_DSN ?? DEFAULT_SENTRY_DSN).trim();
 
 /**
  * Re-imports this module fresh, forwarding the caller's own cache-busting

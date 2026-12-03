@@ -26,7 +26,7 @@ describe('maybeReportError', () => {
   });
   after(() => {
     globalThis.fetch = _originalFetch;
-    delete process.env.KIT_SENTRY_DSN;
+    process.env.KIT_SENTRY_DSN = '';
   });
 
   test('sends an envelope for a plain Error', async () => {
@@ -76,7 +76,7 @@ describe('maybeReportError', () => {
 
   test('does nothing when no DSN is configured', async () => {
     let called = false;
-    delete process.env.KIT_SENTRY_DSN;
+    process.env.KIT_SENTRY_DSN = '';
     globalThis.fetch = async () => { called = true; return { ok: true, status: 200, text: async () => '{}' }; };
     _seq += 1;
     const { maybeReportError } = await import(`../src/error-reporting.js?t=${Date.now()}-${_seq}`);

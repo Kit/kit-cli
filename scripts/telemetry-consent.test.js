@@ -14,7 +14,7 @@ import config, { getTelemetryConsent, setTelemetryEnabled } from '../src/config.
 import { capture } from './helpers.js';
 
 process.env.KIT_SEGMENT_WRITE_KEY = 'test-write-key';
-delete process.env.KIT_SENTRY_DSN;
+process.env.KIT_SENTRY_DSN = '';
 
 const requests = [];
 const originalFetch = globalThis.fetch;
@@ -72,7 +72,7 @@ async function waitFor(predicate, ms = 1000) {
 
 after(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.KIT_SEGMENT_WRITE_KEY;
+  process.env.KIT_SEGMENT_WRITE_KEY = '';
 });
 
 describe('shouldAskForConsent', () => {
@@ -307,6 +307,6 @@ describe('nothing is sent without consent', () => {
     setTelemetryEnabled(true);
     await maybeReportError(new Error('Boom'), { command: 'tags list' });
     assert.equal(sentryRequests().length, 1);
-    delete process.env.KIT_SENTRY_DSN;
+    process.env.KIT_SENTRY_DSN = '';
   });
 });
