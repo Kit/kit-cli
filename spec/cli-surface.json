@@ -762,6 +762,34 @@
         "--force"
       ]
     },
+    "apps": {
+      "arguments": [],
+      "options": []
+    },
+    "apps list": {
+      "arguments": [],
+      "options": [
+        "--after",
+        "--before",
+        "--category",
+        "--format",
+        "--include-total-count",
+        "--per-page",
+        "--query"
+      ]
+    },
+    "apps get": {
+      "arguments": [
+        {
+          "name": "id",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": [
+        "--format"
+      ]
+    },
     "broadcasts": {
       "arguments": [],
       "options": []

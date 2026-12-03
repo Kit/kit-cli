@@ -36,6 +36,10 @@ export const COVERAGE = {
   'GET /v4/account/email_stats': 'account email-stats',
   'GET /v4/account/growth_stats': 'account growth-stats',
 
+  // ── Apps ─────────────────────────────────────────────────────────────────
+  'GET /v4/apps': 'apps list',
+  'GET /v4/apps/{id}': 'apps get',
+
   // ── Broadcasts ───────────────────────────────────────────────────────────
   'GET /v4/broadcasts': 'broadcasts list',
   'POST /v4/broadcasts': 'broadcasts create',
@@ -162,8 +166,6 @@ export const NOT_EXPOSED = {
  * order: a new entry goes before the first entry that sorts after it.
  */
 export const PENDING = [
-  'GET /v4/apps',
-  'GET /v4/apps/{id}',
   'GET /v4/kit_fields',
   'PATCH /v4/subscribers/{subscriber_id}/kit_fields',
   'GET /v4/webhook_endpoints/{id}/deliveries',

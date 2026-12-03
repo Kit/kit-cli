@@ -214,9 +214,9 @@ Completions cover command and subcommand names, plus flags — not argument valu
 
 ```
 Setup:        init, login, logout, account, config, setup-skill, completion
-Resources:    broadcasts, custom-fields, email-templates, forms, posts,
-              purchases, segments, sequences, snippets, subscribers, tags,
-              webhooks
+Resources:    apps, broadcasts, custom-fields, email-templates, forms,
+              posts, purchases, segments, sequences, snippets, subscribers,
+              tags, webhooks
 Advanced:     api, bulk
 Maintenance:  doctor, upgrade, help
 ```
@@ -286,6 +286,22 @@ account growth-stats [options]
 ```
 
 ### Resources
+
+#### apps
+
+```
+list [options]                --category, --query, --include-total-count
+get [options] <id>            Includes the install URL
+```
+
+`list` shows the Kit App Store apps your account can see, plus any app your
+account created. `--category` takes one or more categories, comma-separated,
+such as `e_commerce,scheduling`. `--query` searches the App Store and ranks
+results by relevance.
+
+To install an app, open the Install URL from `get` in a browser. The API has no
+install call, so the CLI has no install command. The Install URL is empty when
+your account can't install the app.
 
 #### broadcasts
 
