@@ -16,7 +16,7 @@ import {
 } from '../src/output.js';
 import { KitApiError } from '../src/client.js';
 import { setCurrentCommand, getCurrentCommand } from '../src/current-command.js';
-import { getPerPage, setPerPage } from '../src/config.js';
+import { getPerPage, setPerPage, getDefaultFormat, setDefaultFormat } from '../src/config.js';
 
 // ── addPaginationOptions ───────────────────────────────────────────────────
 
@@ -177,6 +177,39 @@ describe('printPagination', () => {
     printPagination({ has_next_page: true, end_cursor: 'eyJpZCI6OTl9' });
     c.restore();
     assert.ok(c.logs[0].includes('eyJpZCI6OTl9'));
+  });
+
+  // Issue #94: under JSON the hint went to stdout after the JSON, so scripts
+  // that parsed stdout failed whenever there was another page.
+  test('writes the hint to stderr under --format json, so stdout stays valid JSON', () => {
+    const c = capture();
+    printPagination({ has_next_page: true, end_cursor: 'abc123' }, { format: 'json' });
+    c.restore();
+    assert.equal(c.logs.length, 0);
+    assert.equal(c.errors.length, 1);
+    assert.ok(c.errors[0].includes('--after abc123'));
+  });
+
+  test('writes the hint to stdout under --format table', () => {
+    const c = capture();
+    printPagination({ has_next_page: true, end_cursor: 'abc123' }, { format: 'table' });
+    c.restore();
+    assert.equal(c.errors.length, 0);
+    assert.equal(c.logs.length, 1);
+  });
+
+  test('follows the configured default format when no --format is given', () => {
+    const saved = getDefaultFormat();
+    setDefaultFormat('json');
+    try {
+      const c = capture();
+      printPagination({ has_next_page: true, end_cursor: 'abc123' });
+      c.restore();
+      assert.equal(c.logs.length, 0);
+      assert.equal(c.errors.length, 1);
+    } finally {
+      setDefaultFormat(saved);
+    }
   });
 });
 

@@ -157,7 +157,7 @@ export function webhooksCommand() {
         };
         const res = await get('/webhook_endpoints', query);
         formatOutput(res.webhook_endpoints, WEBHOOK_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -310,7 +310,7 @@ function deliveriesCommand() {
         };
         const res = await get(`/webhook_endpoints/${safeId}/deliveries`, query);
         formatOutput(res.deliveries, DELIVERY_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 

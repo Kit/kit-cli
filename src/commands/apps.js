@@ -136,7 +136,7 @@ export function appsCommand() {
         formatOutput(res.apps, APP_COLUMNS, opts);
         const total = res.pagination?.total_count;
         if (total !== undefined && opts.format !== 'json') console.log(chalk.dim(`Total: ${total}`));
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 

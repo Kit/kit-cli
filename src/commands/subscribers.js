@@ -280,7 +280,7 @@ export function subscribersCommand() {
         };
         const res = await get('/subscribers', query);
         formatOutput(res.subscribers, COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -322,7 +322,7 @@ export function subscribersCommand() {
         const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
         const res = await post('/subscribers/filter', body, query);
         formatOutput(res.subscribers, FILTER_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -420,7 +420,7 @@ export function subscribersCommand() {
         { header: 'Name', accessor: (d) => d.name },
         { header: 'Tagged At', accessor: (d) => d.tagged_at?.slice(0, 10) },
       ], opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

@@ -27,6 +27,29 @@ function tempJson(value) {
   return path;
 }
 
+// ── tags list ──────────────────────────────────────────────────────────────
+
+describe('tags list', () => {
+  // Issue #94: every list command printed the pagination hint to stdout after
+  // the JSON, which broke `kit ... --format json | jq` on any page but the last.
+  test('--format json keeps stdout one JSON document when there is a next page', async () => {
+    const res = await tags(['list', '--format', 'json'], {
+      tags: [TAG],
+      pagination: { has_next_page: true, end_cursor: 'next-cur', has_previous_page: false },
+    });
+    assert.deepEqual(JSON.parse(res.out), [TAG]);
+    assert.match(res.err, /--after next-cur/);
+  });
+
+  test('--format table prints the hint under the table', async () => {
+    const res = await tags(['list', '--format', 'table'], {
+      tags: [TAG],
+      pagination: { has_next_page: true, end_cursor: 'next-cur', has_previous_page: false },
+    });
+    assert.match(res.out, /--after next-cur/);
+  });
+});
+
 // ── tags update ────────────────────────────────────────────────────────────
 
 describe('tags update', () => {

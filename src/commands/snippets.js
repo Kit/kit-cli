@@ -83,7 +83,7 @@ export function snippetsCommand() {
         };
         const res = await get('/snippets', query);
         formatOutput(res.snippets, SNIPPET_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -125,7 +125,7 @@ export function snippetsCommand() {
       });
       const res = await post('/snippets', body);
       const snippet = res.snippet || res;
-      printSuccess(`Snippet created: ${snippet.id} - ${snippet.name} (key: ${snippet.key})`);
+      printSuccess(`Snippet created: ${snippet.id} - ${snippet.name} (key: ${snippet.key})`, opts);
       printDetail(snippet, DETAIL_FIELDS, opts);
     })
   );
@@ -163,7 +163,7 @@ export function snippetsCommand() {
       }
       const res = await put(`/snippets/${safeId}`, body);
       const snippet = res.snippet || res;
-      printSuccess(`Snippet ${id} updated.`);
+      printSuccess(`Snippet ${id} updated.`, opts);
       printDetail(snippet, DETAIL_FIELDS, opts);
     })
   );

@@ -175,7 +175,7 @@ export function sequencesCommand() {
         };
         const res = await get('/sequences', query);
         formatOutput(res.sequences, SEQ_COLUMNS, opts);
-        printPagination(res.pagination);
+        printPagination(res.pagination, opts);
       })
     );
 
@@ -207,7 +207,7 @@ export function sequencesCommand() {
     withErrorHandler(async (opts) => {
       const res = await post('/sequences', buildSequenceBody(opts));
       const seq = res.sequence || res;
-      printSuccess(`Sequence created: ${seq.id}`);
+      printSuccess(`Sequence created: ${seq.id}`, opts);
       printDetail(seq, DETAIL_FIELDS, opts);
     })
   );
@@ -228,7 +228,7 @@ export function sequencesCommand() {
       }
       const res = await put(`/sequences/${safeId}`, body);
       const seq = res.sequence || res;
-      printSuccess(`Sequence ${id} updated.`);
+      printSuccess(`Sequence ${id} updated.`, opts);
       printDetail(seq, DETAIL_FIELDS, opts);
     })
   );
@@ -256,7 +256,7 @@ export function sequencesCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get(`/sequences/${safeId}/subscribers`, query);
       formatOutput(res.subscribers, SUB_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

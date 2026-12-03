@@ -25,7 +25,7 @@ export function emailTemplatesCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get('/email_templates', query);
       formatOutput(res.email_templates, TMPL_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 

@@ -96,12 +96,22 @@ export function printError(err) {
   }
 }
 
-export function printPagination(pagination) {
+/**
+ * Prints the cursors for the previous and next page, if there are any.
+ *
+ * Under JSON the hint goes to stderr, so stdout stays one JSON document that
+ * a script can parse. A person at the terminal still sees the cursors.
+ */
+export function printPagination(pagination, opts = {}) {
   if (!pagination) return;
   const parts = [];
   if (pagination.has_previous_page) parts.push(`prev: --before ${pagination.start_cursor}`);
   if (pagination.has_next_page) parts.push(`next: --after ${pagination.end_cursor}`);
-  if (parts.length) console.log(chalk.dim(`\nPagination: ${parts.join('  |  ')}`));
+  if (!parts.length) return;
+  const line = chalk.dim(`\nPagination: ${parts.join('  |  ')}`);
+  const format = opts.format || getDefaultFormat();
+  if (format === 'json') console.error(line);
+  else console.log(line);
 }
 
 export function addFormatOption(cmd) {

@@ -97,7 +97,7 @@ export function purchasesCommand() {
       const query = { per_page: opts.perPage, after: opts.after, before: opts.before };
       const res = await get('/purchases', query);
       formatOutput(res.purchases, PURCHASE_COLUMNS, opts);
-      printPagination(res.pagination);
+      printPagination(res.pagination, opts);
     })
   );
 
