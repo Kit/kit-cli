@@ -25,7 +25,8 @@ them.
 install command when a newer release exists.
 
 To remove it, run `npm uninstall -g @kit/cli`. npm names the install after the
-package, not the GitHub repository.
+package, not the GitHub repository. With any other name, npm prints "up to date"
+and removes nothing. See [Uninstall](#uninstall) to remove your credentials too.
 
 To install one exact release, name its tag:
 
@@ -47,8 +48,8 @@ npm link
 ```
 
 `npm link` points the global `kit` at your working tree, so edits take effect
-with no reinstall. `kit upgrade` detects this and tells you to use `git pull`
-rather than trying to install over your checkout.
+with no reinstall. When a newer release exists, `kit upgrade` tells you to run
+`git pull && npm install` and doesn't install over your checkout.
 
 Run `npm unlink -g @kit/cli` to undo it.
 
@@ -72,6 +73,26 @@ npm install -g ./kit-cli-0.1.0.tgz
 
 Before each release, CI checks that the tarball matches the source tree at the
 tagged commit, byte for byte. See [`docs/RELEASING.md`](docs/RELEASING.md).
+
+### Uninstall
+
+`npm uninstall -g @kit/cli` removes the `kit` command. It keeps your config
+file and your saved credentials. `kit logout` doesn't remove them all either,
+because it clears OAuth tokens and keeps an API key.
+
+To remove everything:
+
+1. Run `kit config show` and note the path on its `configPath` line.
+2. Run `npm uninstall -g @kit/cli`.
+3. Delete the directory that holds that config file.
+4. On macOS, delete the Keychain item:
+
+   ```
+   security delete-generic-password -s kit-cli
+   ```
+
+   Each profile you used with `KIT_CONFIG_DIR` has its own item. Run the
+   command again until it says it can't find the item.
 
 ## Authentication
 
