@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import { accountCommand, configCommand, setupSkillCommand } from './commands/account.js';
 import { loginCommand, logoutCommand } from './commands/auth.js';
+import { appsCommand } from './commands/apps.js';
 import { bulkCommand } from './commands/bulk.js';
 import { subscribersCommand } from './commands/subscribers.js';
 import { tagsCommand } from './commands/tags.js';
@@ -73,6 +74,7 @@ export function buildProgram() {
   program.addCommand(completionCommand());
 
   program.commandsGroup('Resources:');
+  program.addCommand(appsCommand());
   program.addCommand(broadcastsCommand());
   program.addCommand(customFieldsCommand());
   program.addCommand(emailTemplatesCommand());
