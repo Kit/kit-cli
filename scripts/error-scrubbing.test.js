@@ -17,7 +17,7 @@ const FAKE = {
   username: 'fakeuser',
   firstName: 'Zelda',
 };
-const PACKAGE_ROOT = `${FAKE.home}/.npm/_npx/0a1b2c/node_modules/@convertkit/cli/`;
+const PACKAGE_ROOT = `${FAKE.home}/.npm/_npx/0a1b2c/node_modules/@kit/cli/`;
 
 const ctx = scrubContext({
   env: { KIT_API_KEY: FAKE.envSecret, KIT_NO_TELEMETRY: '1', LANG: 'en_US.UTF-8' },

@@ -40,7 +40,7 @@ export const REPOSITORY = (() => {
  * update-check.js.
  *
  * The product token stays `kit-cli` whatever the npm package is called.
- * Stripping the scope from `@convertkit/cli` would leave a bare `cli`, and an
+ * Stripping the scope from `@kit/cli` would leave a bare `cli`, and an
  * HTTP product token can't contain `@` or `/`.
  */
 const UA_PRODUCT = 'kit-cli';
