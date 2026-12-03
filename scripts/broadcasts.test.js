@@ -252,6 +252,21 @@ describe('broadcasts create and update still work', () => {
     assert.deepEqual(onlyCall(res).body.subscriber_filter, [{ type: 'tag', ids: [3, 4] }]);
   });
 
+  test('create rejects --tag-ids with --segment-ids', async () => {
+    const res = await run(
+      ['create', '--subject', 'Hi', '--tag-ids', '3', '--segment-ids', '5'],
+      { broadcast: BROADCAST }
+    );
+    assert.equal(res.calls.length, 0);
+    assert.equal(res.exitCode, 1);
+    assert.match(res.err, /not both/);
+  });
+
+  test('create maps --segment-ids to a subscriber filter', async () => {
+    const res = await run(['create', '--subject', 'Hi', '--segment-ids', '5'], { broadcast: BROADCAST });
+    assert.deepEqual(onlyCall(res).body.subscriber_filter, [{ type: 'segment', ids: [5] }]);
+  });
+
   test('create rejects a non-numeric tag ID', async () => {
     const res = await run(['create', '--subject', 'Hi', '--tag-ids', 'vip'], { broadcast: BROADCAST });
     assert.equal(res.calls.length, 0);
