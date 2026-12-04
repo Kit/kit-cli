@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { get, post, put, del, validatePathSegment, validateEnum } from '../client.js';
+import { get, postWithStatus, put, del, validatePathSegment, validateEnum } from '../client.js';
 import {
   formatOutput,
   printSuccess,
@@ -27,6 +27,14 @@ const SUB_COLUMNS = [
   { header: 'Tagged At', accessor: (d) => d.tagged_at?.slice(0, 10) },
 ];
 
+// Kit answers 201 when it tags the subscriber and 200 when the subscriber
+// already had the tag.
+function tagAddMessage(status, who, tagId) {
+  return status === 200
+    ? `Subscriber ${who} already has tag ${tagId}.`
+    : `Subscriber ${who} tagged with tag ${tagId}.`;
+}
+
 export function tagsCommand() {
   const cmd = new Command('tags').description('Manage tags');
 
@@ -50,10 +58,16 @@ export function tagsCommand() {
   addFormatOption(create);
   create.action(
     withErrorHandler(async (name, opts) => {
-      const res = await post('/tags', { name });
-      const tag = res.tag || res;
+      // 201 means Kit made the tag. 200 means a tag with this name already
+      // existed, and Kit returned it unchanged.
+      const { status, data } = await postWithStatus('/tags', { name });
+      const tag = data.tag || data;
+      const existed = status === 200;
       if ((opts.format || 'table') === 'json') {
         console.log(JSON.stringify(tag, null, 2));
+        if (existed) console.error(`Tag already exists: ${tag.id} - ${tag.name}`);
+      } else if (existed) {
+        printSuccess(`Tag already exists: ${tag.id} - ${tag.name}`);
       } else {
         printSuccess(`Tag created: ${tag.id} - ${tag.name}`);
       }
@@ -139,8 +153,8 @@ export function tagsCommand() {
       withErrorHandler(async (tagId, subscriberId) => {
         const safeTagId = validatePathSegment(tagId, 'tag ID');
         const safeSubId = validatePathSegment(subscriberId, 'subscriber ID');
-        await post(`/tags/${safeTagId}/subscribers/${safeSubId}`);
-        printSuccess(`Subscriber ${subscriberId} tagged with tag ${tagId}.`);
+        const { status } = await postWithStatus(`/tags/${safeTagId}/subscribers/${safeSubId}`);
+        printSuccess(tagAddMessage(status, subscriberId, tagId));
       })
     );
 
@@ -151,8 +165,8 @@ export function tagsCommand() {
     .action(
       withErrorHandler(async (tagId, email) => {
         const safeTagId = validatePathSegment(tagId, 'tag ID');
-        await post(`/tags/${safeTagId}/subscribers`, { email_address: email });
-        printSuccess(`Subscriber ${email} tagged with tag ${tagId}.`);
+        const { status } = await postWithStatus(`/tags/${safeTagId}/subscribers`, { email_address: email });
+        printSuccess(tagAddMessage(status, email, tagId));
       })
     );
 

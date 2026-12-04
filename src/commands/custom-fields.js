@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { get, post, put, del, validatePathSegment } from '../client.js';
+import { get, postWithStatus, put, del, validatePathSegment } from '../client.js';
 import {
   formatOutput,
   printSuccess,
@@ -39,9 +39,12 @@ export function customFieldsCommand() {
     .description('Create a new custom field')
     .action(
       withErrorHandler(async (label) => {
-        const res = await post('/custom_fields', { label });
-        const cf = res.custom_field || res;
-        printSuccess(`Custom field created: ${cf.id} - ${cf.label} (key: ${cf.key})`);
+        // 201 means Kit made the field. 200 means one with this label
+        // already existed, and Kit returned it unchanged.
+        const { status, data } = await postWithStatus('/custom_fields', { label });
+        const cf = data.custom_field || data;
+        const verb = status === 200 ? 'already exists' : 'created';
+        printSuccess(`Custom field ${verb}: ${cf.id} - ${cf.label} (key: ${cf.key})`);
       })
     );
 
