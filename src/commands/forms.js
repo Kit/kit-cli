@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { get, post, validatePathSegment } from '../client.js';
+import { get, postWithStatus, validatePathSegment } from '../client.js';
 import {
   formatOutput,
   printSuccess,
@@ -26,6 +26,14 @@ const SUB_COLUMNS = [
   { header: 'State', accessor: (d) => d.state },
   { header: 'Added At', accessor: (d) => d.added_at?.slice(0, 10) || d.created_at?.slice(0, 10) },
 ];
+
+// Kit answers 201 when it adds the subscriber and 200 when the subscriber was
+// already added to the form.
+function formAddMessage(status, who, formId) {
+  return status === 200
+    ? `Subscriber ${who} was already added to form ${formId}.`
+    : `Subscriber ${who} added to form ${formId}.`;
+}
 
 export function formsCommand() {
   const cmd = new Command('forms').description('Manage forms');
@@ -82,8 +90,8 @@ export function formsCommand() {
       withErrorHandler(async (formId, subscriberId) => {
         const safeFormId = validatePathSegment(formId, 'form ID');
         const safeSubId = validatePathSegment(subscriberId, 'subscriber ID');
-        await post(`/forms/${safeFormId}/subscribers/${safeSubId}`);
-        printSuccess(`Subscriber ${subscriberId} added to form ${formId}.`);
+        const { status } = await postWithStatus(`/forms/${safeFormId}/subscribers/${safeSubId}`);
+        printSuccess(formAddMessage(status, subscriberId, formId));
       })
     );
 
@@ -94,8 +102,8 @@ export function formsCommand() {
     .action(
       withErrorHandler(async (formId, email) => {
         const safeFormId = validatePathSegment(formId, 'form ID');
-        await post(`/forms/${safeFormId}/subscribers`, { email_address: email });
-        printSuccess(`Subscriber ${email} added to form ${formId}.`);
+        const { status } = await postWithStatus(`/forms/${safeFormId}/subscribers`, { email_address: email });
+        printSuccess(formAddMessage(status, email, formId));
       })
     );
 

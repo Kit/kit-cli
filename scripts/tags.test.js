@@ -50,6 +50,46 @@ describe('tags list', () => {
   });
 });
 
+// ── tags create ────────────────────────────────────────────────────────────
+
+// POST /tags answers 201 when it makes the tag and 200 when a tag with that
+// name already exists. Both return the tag. The CLI used to say "Tag created"
+// either way.
+describe('tags create', () => {
+  test('POSTs the name to /tags', async () => {
+    const res = await tags(['create', 'vip'], { __status: 201, tag: TAG });
+    const call = onlyCall(res);
+    assert.equal(call.method, 'POST');
+    assert.equal(call.path, '/v4/tags');
+    assert.deepEqual(call.body, { name: 'vip' });
+  });
+
+  test('says the tag was created on a 201', async () => {
+    const res = await tags(['create', 'vip'], { __status: 201, tag: TAG });
+    assert.match(res.out, /Tag created: 8 - vip/);
+    assert.equal(res.exitCode, undefined);
+  });
+
+  test('says the tag already exists on a 200', async () => {
+    const res = await tags(['create', 'vip'], { __status: 200, tag: TAG });
+    assert.match(res.out, /Tag already exists: 8 - vip/);
+    assert.doesNotMatch(res.out, /created/);
+    assert.equal(res.exitCode, undefined);
+  });
+
+  test('--format json prints only the tag on stdout for a new tag', async () => {
+    const res = await tags(['create', 'vip', '--format', 'json'], { __status: 201, tag: TAG });
+    assert.deepEqual(JSON.parse(res.out), TAG);
+    assert.equal(res.err, '');
+  });
+
+  test('--format json keeps stdout the tag and notes an existing tag on stderr', async () => {
+    const res = await tags(['create', 'vip', '--format', 'json'], { __status: 200, tag: TAG });
+    assert.deepEqual(JSON.parse(res.out), TAG);
+    assert.match(res.err, /already exists/);
+  });
+});
+
 // ── tags update ────────────────────────────────────────────────────────────
 
 describe('tags update', () => {

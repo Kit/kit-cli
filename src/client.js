@@ -290,7 +290,7 @@ function announceRetry(reason, delayMs, nextAttempt, totalAttempts) {
   console.error(`${reason}, retrying in ${formatDelay(delayMs)} (attempt ${nextAttempt} of ${totalAttempts})`);
 }
 
-async function request(method, path, { body, query } = {}) {
+async function request(method, path, { body, query, withStatus = false } = {}) {
   const url = new URL(`${getBaseUrl()}${path}`);
 
   if (query) {
@@ -341,8 +341,11 @@ async function request(method, path, { body, query } = {}) {
       continue;
     }
 
-    if (res.status === 204) return null;
-    if (res.ok) return res.json();
+    if (res.status === 204) return withStatus ? { status: 204, data: null } : null;
+    if (res.ok) {
+      const data = await res.json();
+      return withStatus ? { status: res.status, data } : data;
+    }
 
     const retryable = res.status === 429 || (res.status >= 500 && canRetryFailure);
 
@@ -373,6 +376,15 @@ export async function get(path, query) {
 
 export async function post(path, body, query) {
   return request('POST', path, { body, query });
+}
+
+/**
+ * POST that also returns the HTTP status, as `{ status, data }`. Some create
+ * endpoints answer 201 when they make something and 200 when it already
+ * existed, with the same body. Use this where that difference matters.
+ */
+export async function postWithStatus(path, body, query) {
+  return request('POST', path, { body, query, withStatus: true });
 }
 
 export async function put(path, body, query) {
