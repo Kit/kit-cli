@@ -326,7 +326,9 @@ npm audit signatures
    Tests and DCO runs until then. Wait for them to pass.
 9. Approve and merge the pull request.
 10. Open Actions > Tag release. Make sure it tagged the merge commit and started
-    Release.
+    Release. The merge also starts Tests on `main`, like any merge. The Actions
+    list shows Release as "Manually run by github-actions[bot]" on the version
+    tag, because Tag release starts it with `workflow_dispatch`.
 11. Wait for the `verify` and `verify-package` jobs to pass.
 12. Approve the `npm-publish` environment.
 13. If the step that moves `stable` fails, re-run the `release` job. If it fails
