@@ -63,13 +63,12 @@ export function tagsCommand() {
       const { status, data } = await postWithStatus('/tags', { name });
       const tag = data.tag || data;
       const existed = status === 200;
+      const msg = `Tag ${existed ? 'already exists' : 'created'}: ${tag.id} - ${tag.name}`;
       if ((opts.format || 'table') === 'json') {
         console.log(JSON.stringify(tag, null, 2));
-        if (existed) console.error(`Tag already exists: ${tag.id} - ${tag.name}`);
-      } else if (existed) {
-        printSuccess(`Tag already exists: ${tag.id} - ${tag.name}`);
+        if (existed) console.error(msg);
       } else {
-        printSuccess(`Tag created: ${tag.id} - ${tag.name}`);
+        printSuccess(msg);
       }
     })
   );
