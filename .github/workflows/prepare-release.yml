@@ -77,8 +77,10 @@ jobs:
           A maintainer then approves the \`npm-publish\` environment, and the release
           moves the \`stable\` branch, which GitHub installs track.
 
-          A pull request opened by a workflow does not start the Tests workflow. The
-          Release workflow runs the full test suite before anything ships.
+          GitHub holds the Tests and DCO runs on a pull request that a workflow opens.
+          Select **Approve workflows to run** in the merge box. Wait for the runs to
+          pass before you merge. The Release workflow runs the full test suite again
+          before anything ships.
 
           See [docs/RELEASING.md](https://github.com/$REPO/blob/main/docs/RELEASING.md).
           EOF

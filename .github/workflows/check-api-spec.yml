@@ -65,11 +65,11 @@ jobs:
       # updates the branch rebuilds it from main and drops any commit pushed to
       # it by hand.
       #
-      # A PR opened with GITHUB_TOKEN does not start the Tests workflow. Run
-      # `npm test` on the branch. It still fails when the spec drops an endpoint
-      # that COVERAGE or NOT_EXPOSED names, because a person has to decide what
-      # happens to that command. Push that change to this branch and merge the
-      # PR before the next run.
+      # GitHub holds the Tests and DCO runs on a PR that GITHUB_TOKEN opens.
+      # Select "Approve workflows to run" on the PR to start them. Tests still
+      # fails when the spec drops an endpoint that COVERAGE or NOT_EXPOSED
+      # names, because a person has to decide what happens to that command.
+      # Push that change to this branch and merge the PR before the next run.
       - name: Open or update the spec pull request
         if: steps.diff.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
