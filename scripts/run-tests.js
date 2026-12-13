@@ -37,7 +37,11 @@ const failed = [];
 
 function runFile(file, index) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--test', file], {
+    // Ask for TAP explicitly. The totals below are parsed from TAP's
+    // `# tests N` summary lines, and from Node 24 the default reporter for
+    // piped output is spec (`ℹ tests N`), so leaving it to the default
+    // silently counts nothing.
+    const child = spawn(process.execPath, ['--test', '--test-reporter=tap', file], {
       env: {
         ...process.env,
         KIT_CONFIG_DIR: join(scratch, `cfg-${index}`),
