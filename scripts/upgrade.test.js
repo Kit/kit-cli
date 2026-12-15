@@ -111,6 +111,12 @@ describe('isNewer', () => {
     ['2.0.0', '2.0.0-rc.1', true, 'release beats its prerelease'],
     ['2.0.0-rc.1', '2.0.0', false, 'prerelease loses to its release'],
     ['2.0.0-rc.2', '2.0.0-rc.1', true, 'later prerelease'],
+    ['2.0.0-rc.10', '2.0.0-rc.9', true, 'prerelease number, not lexical'],
+    ['2.0.0-rc.9', '2.0.0-rc.10', false, 'earlier prerelease number'],
+    ['2.0.0-beta.2', '2.0.0-alpha.11', true, 'alphanumeric identifier decides first'],
+    ['2.0.0-rc.1', '2.0.0-rc', true, 'more identifiers win a tie'],
+    ['2.0.0-rc', '2.0.0-rc.1', false, 'fewer identifiers lose a tie'],
+    ['2.0.0-alpha', '2.0.0-1', true, 'alphanumeric outranks numeric'],
     ['v1.0.1', '1.0.0', true, 'leading v tolerated'],
   ];
 
