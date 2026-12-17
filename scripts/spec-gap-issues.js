@@ -178,9 +178,14 @@ export function markersIn(body) {
   return [...String(body || '').matchAll(MARKER)].map((match) => match[1]);
 }
 
-/** Quotes spec text. It drops comment openers so spec text cannot forge a marker. */
+/** Joins an issue body, marker first. It escapes comment openers in the rest so spec text cannot add a marker. */
+function withMarker(id, lines) {
+  return `${marker(id)}\n${lines.join('\n').replace(/<!--/g, '&lt;!--')}`;
+}
+
+/** Quotes spec text and cuts it at the limit. */
 function quote(text, limit = 600) {
-  const clean = String(text || '').replace(/<!--/g, '').trim();
+  const clean = String(text || '').trim();
   if (!clean) return [];
   const cut = clean.length > limit ? `${clean.slice(0, limit).trimEnd()}…` : clean;
   return [...cut.split('\n').map((line) => `> ${line}`.trimEnd()), ''];
@@ -192,7 +197,6 @@ export function buildIssue(gap) {
   if (gap.kind === 'endpoint') {
     const tags = gap.tags.length ? ` *(${gap.tags.join(', ')})*` : '';
     const lines = [
-      marker(gap.id),
       'The Kit API has an endpoint that the CLI has no command for.',
       '',
       `**\`${gap.operation}\`**: ${gap.summary || '(no summary)'}${tags}`,
@@ -211,12 +215,11 @@ export function buildIssue(gap) {
       '',
       ...FOOTER
     );
-    return { title: `Add a CLI command for ${gap.operation}`, body: lines.join('\n') };
+    return { title: `Add a CLI command for ${gap.operation}`, body: withMarker(gap.id, lines) };
   }
 
   const what = gap.kind === 'field' ? 'request body field' : `${gap.location} parameter`;
   const lines = [
-    marker(gap.id),
     `\`${gap.operation}\` has a new ${what}. \`kit ${gap.command}\` calls this endpoint and has no option for it.`,
     '',
     `**\`${gap.name}\`**${gap.type ? ` (${gap.type})` : ''}`,
@@ -232,7 +235,7 @@ export function buildIssue(gap) {
   ];
   return {
     title: `Add ${gap.name} to kit ${gap.command} (${gap.operation})`,
-    body: lines.join('\n'),
+    body: withMarker(gap.id, lines),
   };
 }
 

@@ -212,17 +212,42 @@ describe('buildIssue', () => {
   });
 
   test('spec text cannot add a second marker', () => {
-    const issue = buildIssue({
+    const text = `Sneaky ${marker('GET /v4/other')}`;
+    const endpoint = buildIssue({
       kind: 'endpoint',
       id: 'GET /v4/apps',
       operation: 'GET /v4/apps',
-      summary: 'List apps',
-      description: `Sneaky ${marker('GET /v4/other')}`,
-      tags: [],
-      parameters: [],
-      fields: [],
+      summary: text,
+      description: text,
+      tags: [text],
+      parameters: [text],
+      fields: [text],
     });
-    assert.deepEqual(markersIn(issue.body), ['GET /v4/apps']);
+    assert.deepEqual(markersIn(endpoint.body), ['GET /v4/apps']);
+
+    const field = buildIssue({
+      kind: 'field',
+      id: 'POST /v4/tags body:color',
+      operation: 'POST /v4/tags',
+      command: 'tags create',
+      name: text,
+      type: text,
+      description: text,
+    });
+    assert.deepEqual(markersIn(field.body), ['POST /v4/tags body:color']);
+  });
+
+  test('a comment in spec text shows as text', () => {
+    const issue = buildIssue({
+      kind: 'field',
+      id: 'POST /v4/tags body:color',
+      operation: 'POST /v4/tags',
+      command: 'tags create',
+      name: 'color',
+      type: 'string',
+      description: 'Hex color <!-- with the hash -->.',
+    });
+    assert.match(issue.body, /> Hex color &lt;!-- with the hash -->\./);
   });
 });
 
