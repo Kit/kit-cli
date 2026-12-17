@@ -5,7 +5,7 @@ import { withErrorHandler } from '../output.js';
 const BASH_SCRIPT = `_kit_completion() {
   local words
   words=("\${COMP_WORDS[@]:1:COMP_CWORD}")
-  COMPREPLY=($(kit __complete "\${words[@]}"))
+  COMPREPLY=($(kit __complete -- "\${words[@]}"))
 }
 complete -F _kit_completion kit
 `;
@@ -13,7 +13,7 @@ complete -F _kit_completion kit
 const ZSH_SCRIPT = `#compdef kit
 _kit_completion() {
   local -a completions
-  completions=("\${(@f)$(kit __complete "\${words[@]:1}")}")
+  completions=("\${(@f)$(kit __complete -- "\${words[@]:1}")}")
   compadd -a completions
 }
 compdef _kit_completion kit
@@ -21,7 +21,7 @@ compdef _kit_completion kit
 
 const FISH_SCRIPT = `function __kit_complete
   set -l words (commandline -opc)
-  kit __complete $words[2..-1] (commandline -ct)
+  kit __complete -- $words[2..-1] (commandline -ct)
 end
 complete -c kit -f -a '(__kit_complete)'
 `;

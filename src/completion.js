@@ -28,6 +28,7 @@ export function complete(program, words) {
 
   if (partial.startsWith('-')) {
     const flags = node.options
+      .filter((o) => !o.hidden)
       .flatMap((o) => [o.long, o.short])
       .filter(Boolean)
       .filter((f) => f.startsWith(partial));

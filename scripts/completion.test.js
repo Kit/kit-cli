@@ -62,6 +62,12 @@ describe('complete', () => {
     assert.ok(results.includes('--per-page'));
   });
 
+  test('does not suggest hidden option flags', () => {
+    const results = complete(buildProgram(), ['subscribers', 'list', '--']);
+    assert.ok(results.includes('--no-slim'));
+    assert.ok(!results.includes('--slim'));
+  });
+
   test('does not suggest flags for a non-dash partial', () => {
     const results = complete(buildProgram(), ['subscribers', 'list', 'pe']);
     assert.ok(!results.includes('--per-page'));
@@ -105,6 +111,27 @@ describe('kit __complete (hidden command)', () => {
     }).trim().split('\n').sort();
     assert.deepEqual(out, ['list', 'location']);
   });
+
+  for (const [partial, expected] of [
+    ['--', '--per-page'],
+    ['--f', '--format'],
+  ]) {
+    test(`completes flags for a "${partial}" word after the -- separator`, () => {
+      const out = execFileSync(process.execPath, [BIN, '__complete', '--', 'subscribers', 'list', partial], {
+        env: { ...process.env, KIT_CONFIG_DIR: scratchConfigDir() },
+        encoding: 'utf8',
+      }).trim().split('\n');
+      assert.ok(out.includes(expected));
+    });
+  }
+
+  test('treats a "--help" word after the -- separator as a word, not its own help', () => {
+    const out = execFileSync(process.execPath, [BIN, '__complete', '--', 'subscribers', 'list', '--help'], {
+      env: { ...process.env, KIT_CONFIG_DIR: scratchConfigDir() },
+      encoding: 'utf8',
+    });
+    assert.equal(out, '');
+  });
 });
 
 describe('the generated bash script, run against the real CLI', () => {
@@ -129,5 +156,28 @@ describe('the generated bash script, run against the real CLI', () => {
     }).trim();
 
     assert.deepEqual(result.split(' ').sort(), ['list', 'location']);
+  });
+
+  test('completes a partial flag end to end', () => {
+    const scriptOutput = execFileSync(process.execPath, [BIN, 'completion', 'bash'], {
+      env: { ...process.env, KIT_CONFIG_DIR: scratchConfigDir() },
+      encoding: 'utf8',
+    });
+
+    const bashSession = `
+      kit() { "${process.execPath}" "${BIN}" "$@"; }
+      ${scriptOutput}
+      COMP_WORDS=(kit subscribers list --f)
+      COMP_CWORD=3
+      _kit_completion
+      echo "\${COMPREPLY[@]}"
+    `;
+
+    const result = execFileSync('bash', ['-c', bashSession], {
+      env: { ...process.env, KIT_CONFIG_DIR: scratchConfigDir() },
+      encoding: 'utf8',
+    }).trim();
+
+    assert.equal(result, '--format');
   });
 });
