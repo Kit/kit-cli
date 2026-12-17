@@ -156,6 +156,10 @@ describe('newestVersion', () => {
     assert.equal(newestVersion(['v0.1.0', 'v0.2.0-rc.1']), '0.2.0-rc.1');
   });
 
+  test('orders prerelease numbers numerically', () => {
+    assert.equal(newestVersion(['v0.2.0-rc.9', 'v0.2.0-rc.10']), '0.2.0-rc.10');
+  });
+
   test('returns null for an empty list', () => {
     assert.equal(newestVersion([]), null);
   });

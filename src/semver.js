@@ -47,7 +47,31 @@ export function isNewer(candidate, current) {
   if (a.prerelease === b.prerelease) return false;
   if (a.prerelease === null) return true;
   if (b.prerelease === null) return false;
-  return a.prerelease > b.prerelease;
+  return comparePrerelease(a.prerelease, b.prerelease) > 0;
+}
+
+const NUMERIC_IDENTIFIER = /^\d+$/;
+
+/** Orders two prerelease tags the way semver does. Negative when `a` is older. */
+function comparePrerelease(a, b) {
+  const left = a.split('.');
+  const right = b.split('.');
+  const length = Math.min(left.length, right.length);
+
+  for (let i = 0; i < length; i += 1) {
+    if (left[i] === right[i]) continue;
+
+    const leftIsNumber = NUMERIC_IDENTIFIER.test(left[i]);
+    const rightIsNumber = NUMERIC_IDENTIFIER.test(right[i]);
+
+    if (leftIsNumber && rightIsNumber) return Number(left[i]) - Number(right[i]);
+    // Numeric identifiers rank below alphanumeric ones.
+    if (leftIsNumber !== rightIsNumber) return leftIsNumber ? -1 : 1;
+    return left[i] < right[i] ? -1 : 1;
+  }
+
+  // All equal so far, so the longer tag wins: rc.1 beats rc.
+  return left.length - right.length;
 }
 
 /**
