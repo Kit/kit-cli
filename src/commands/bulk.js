@@ -27,14 +27,21 @@ function countOf(items, singular, plural) {
   return `${items.length} ${items.length === 1 ? singular : plural}`;
 }
 
-function printResult(result, itemKey) {
+/**
+ * Prints how many items succeeded and lists the failures.
+ *
+ * `itemKey` names the list of successes in the response. The DELETE endpoints
+ * return only `failures`, so for them pass null and the items that were sent.
+ * Every item without a failure succeeded.
+ */
+function printResult(result, itemKey, sent) {
   if (!result || Object.keys(result).length === 0) {
     console.log(chalk.yellow('Queued for async processing. Results will be POSTed to callback_url when complete.'));
     return;
   }
-  const items = result[itemKey] || [];
   const failures = result.failures || [];
-  console.log(chalk.green(`\u2713 ${items.length} succeeded, ${failures.length} failed.`));
+  const succeeded = itemKey ? (result[itemKey] || []).length : sent.length - failures.length;
+  console.log(chalk.green(`\u2713 ${succeeded} succeeded, ${failures.length} failed.`));
   if (failures.length > 0) {
     console.log(chalk.red('\nFailures:'));
     for (const f of failures) {
@@ -115,7 +122,7 @@ export function bulkCommand() {
     const body = { taggings: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await del('/bulk/tags/subscribers', body);
-    printResult(result, 'failures');
+    printResult(result, null, items);
   }));
 
   addBulkOptions(
@@ -134,7 +141,7 @@ export function bulkCommand() {
     const body = { tags: items };
     if (opts.callbackUrl) body.callback_url = opts.callbackUrl;
     const result = await del('/bulk/tags', body);
-    printResult(result, 'tags');
+    printResult(result, null, items);
   }));
 
   bulk.addCommand(tags);
